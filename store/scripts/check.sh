@@ -11,12 +11,15 @@ while IFS= read -r f; do
     */6.9/*) want='1320x2868' ;;  # iPhone with Dynamic Island, large display (6.9")
     */6.3/*) want='1206x2622' ;;  # iPhone with Dynamic Island, medium display (6.3")
     icon/*) want='1024x1024' ;;
+    creative/header*) want='3840x1646' ;;  # product page header (21:9, PNG only)
+    creative/search*) want='3840x2560' ;;  # search results (3:2, the largest size accepted)
     *) want='?' ;;
   esac
   read -r size type color alpha < <(magick identify -format '%wx%h %m %[colorspace] %A\n' "$f" | head -1)
   result=ok
   [[ "$size" == "$want" ]] || result="size should be $want"
   [[ "$type" == JPEG || "$type" == PNG ]] || result="type $type"
+  [[ "$f" != creative/header* || "$type" == PNG ]] || result="header must be PNG"
   [[ "$color" == sRGB ]] || result="color $color"
   [[ "$alpha" == False || "$alpha" == Undefined ]] || result="has alpha"
   [[ "$result" == ok ]] || fail=1
