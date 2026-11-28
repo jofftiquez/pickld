@@ -1,11 +1,12 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-
 import type { ReactNode } from 'react';
 
 import { colors } from '@/theme/tokens';
 
 import { t } from '~/i18n/t';
+
+import guidelines from '../../content/legal/guidelines.md' with { type: 'text' };
+import privacy from '../../content/legal/privacy.md' with { type: 'text' };
+import terms from '../../content/legal/terms.md' with { type: 'text' };
 
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -15,16 +16,11 @@ export type LegalSlug = 'terms' | 'privacy' | 'guidelines';
 
 /**
  * Terms, Privacy Policy and Community Guidelines (FR-PRV-04), from apps/web/content/legal/<slug>.md
- * (drafted by the founders and a lawyer, M1-27). Until a draft exists the page says it is being prepared.
+ * (drafted by the founders and a lawyer, M1-27). The text is bundled at build time: the Worker renders these
+ * pages per request and has no content/ folder to read. An empty file shows that the page is being prepared.
  * Only the Markdown the drafts need is supported: # headings, - lists and paragraphs.
  */
-async function draft(slug: LegalSlug): Promise<string | null> {
-  try {
-    return await readFile(path.join(process.cwd(), 'content/legal', `${slug}.md`), 'utf8');
-  } catch {
-    return null;
-  }
-}
+const drafts: Record<LegalSlug, string> = { terms, privacy, guidelines };
 
 function render(markdown: string): ReactNode[] {
   return markdown
@@ -50,8 +46,8 @@ function render(markdown: string): ReactNode[] {
     });
 }
 
-export async function LegalPage({ slug }: { slug: LegalSlug }) {
-  const text = await draft(slug);
+export function LegalPage({ slug }: { slug: LegalSlug }) {
+  const text = drafts[slug].trim();
   return (
     <div style={column}>
       <Header getAppUrl="/" />
