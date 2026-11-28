@@ -122,6 +122,7 @@ before(async () => {
     cwd: path.join(here, '..'),
     env: { ...process.env, SUPABASE_URL: status.API_URL, SUPABASE_ANON_KEY: status.ANON_KEY },
     stdio: 'ignore',
+    detached: true,
   });
   for (let i = 0; i < 60; i++) {
     try {
@@ -138,7 +139,8 @@ before(async () => {
 
 after(async () => {
   await browser?.close();
-  web?.kill();
+  // The whole group: killing npx alone leaves next-server on the port for the next run.
+  if (web) process.kill(-web.pid);
   // The owner's profile, jar, moments and queue items go with the account; the moderator stays (see top).
   if (ownerId) await admin.auth.admin.deleteUser(ownerId);
 });
