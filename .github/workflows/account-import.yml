@@ -1,0 +1,54 @@
+name: account-import
+
+# Copies one person's exported local account into production, by hand (Actions → account-import → Run workflow).
+# The repo is public and so is this log: rows, photos and ids never go into either.
+#   inspect  read-only: what production holds for the account, the database connection and the photo bucket.
+#   import   backs up production's data to the private photo bucket, then uploads the photos and writes the rows
+#            in one transaction. The bundle travels encrypted: this run makes a one-time age key, publishes only
+#            the public key as a commit status, waits for the bundle on a draft release named after the run, and
+#            the private key is gone when the runner is. scripts/deploy/account-import.sh.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [inspect, import]
+        default: inspect
+      email_sha256:
+        description: sha256 of the account's lowercase email
+        required: true
+      username:
+        description: the account's username
+        required: true
+      bundle_sha256:
+        description: import only, sha256 of the unencrypted bundle
+        required: false
+
+concurrency:
+  group: account-import
+  cancel-in-progress: false
+
+permissions:
+  contents: write # read and delete the run's draft release
+  statuses: write # publish the run's public key
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    env:
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      MODERATION_CLOSED_BETA: ${{ vars.MODERATION_CLOSED_BETA }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq age >/dev/null
+      - name: Account import
+        # Inputs are read from the event file, not expanded here, so the step header shows no values.
+        run: scripts/deploy/account-import.sh production
