@@ -34,7 +34,7 @@ appId: com.teamops.apps.Pickld
     id: settings-discoverable
 - scrollUntilVisible:
     element:
-      text: 'Pickld 2\.0\.0-dev\.\d+'
+      text: 'Pickld \d+\.\d+\.\d+-dev\.\d+'
     direction: DOWN
 - takeScreenshot: SettingsVersion-ios
 - scrollUntilVisible:

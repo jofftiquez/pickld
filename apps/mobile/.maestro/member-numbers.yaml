@@ -1,0 +1,78 @@
+# MEM-01 (0182): member numbers. iOS reads the number by its label, "Member number N". Dale's profile shows his number (#000000101 and up, nine digits); Show my member
+# number in Settings hides it from his profile and turns it back on. Mika's profile shows hers. Leaves it on.
+# Needs the seed data (every seed account let in, so numbered) and dale signed in:
+#   maestro test apps/mobile/.maestro/member-numbers.yaml
+appId: com.teamops.apps.Pickld
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-today
+    timeout: 60000
+- openLink: pickld://u/mika
+- runFlow:
+    when:
+      visible: Open
+    commands:
+      - tapOn: Open
+- extendedWaitUntil:
+    visible:
+      id: profile-member-number
+      text: 'Member number \d+'
+    timeout: 20000
+- openLink: pickld://u/dale
+- extendedWaitUntil:
+    visible:
+      id: profile-member-number
+      text: 'Member number \d+'
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: MemberNumber-profile-ios
+# Hide it in Settings: the profile drops it.
+- openLink: pickld://settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: settings-member-number
+    direction: DOWN
+    centerElement: true
+- assertVisible: '.*#\d{9} on your profile.*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: MemberNumber-settings-ios
+- tapOn:
+    id: settings-member-number
+- waitForAnimationToEnd:
+    timeout: 3000
+- openLink: pickld://u/dale
+- extendedWaitUntil:
+    visible:
+      id: profile-username
+    timeout: 20000
+- assertNotVisible:
+    id: profile-member-number
+# Back on.
+- openLink: pickld://settings
+- extendedWaitUntil:
+    visible:
+      id: settings-screen
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: settings-member-number
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: settings-member-number
+- waitForAnimationToEnd:
+    timeout: 3000
+- openLink: pickld://u/dale
+- extendedWaitUntil:
+    visible:
+      id: profile-member-number
+      text: 'Member number \d+'
+    timeout: 20000
