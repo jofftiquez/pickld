@@ -14,7 +14,7 @@ Production uses the same scripts as staging (`scripts/deploy/`, `docs/runbooks/s
 
 Every step is safe to re-run. pickld.me's DNS is on Cloudflare, so the Workers serve `pickld.me`, `www.pickld.me`, `photos.pickld.me` and `mod.pickld.me` as custom domains.
 
-**Photos stay in Checking in production** until `OPENAI_API_KEY` and an approved child-safety matcher are configured: `fn:moderate` refuses auto-approve and the hash-list stand-in when `APP_ENV=production` (`supabase/functions/moderate/config.ts`).
+**Photos stay in Checking in production** until `OPENAI_API_KEY` and an approved child-safety matcher are configured: `fn:moderate` refuses auto-approve and the hash-list stand-in when `APP_ENV=production` (`supabase/functions/moderate/config.ts`). For the closed beta, where only invited testers post, the `production` variable `MODERATION_CLOSED_BETA=true` lifts that guard: photos are auto-approved without `OPENAI_API_KEY`, and checked by OpenAI without the matcher once the key is set. Delete the variable and redeploy before public launch.
 
 ## Setup, in order (founders)
 

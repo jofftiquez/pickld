@@ -178,12 +178,19 @@ Deno.test('text: harassing comments are queued, ordinary ones approved', async (
 });
 
 // ---------------------------------------------------------------- config
-Deno.test('config: auto-approve without a key locally; production refuses it and the hash-list stand-in', () => {
+Deno.test('config: auto-approve without a key locally; production refuses it (unless switched on for the closed beta) and the hash-list stand-in', () => {
   const env = (vars: Record<string, string>) => ({ get: (n: string) => vars[n] });
   const s3 = () => ({ endpoint: 'http://x', region: 'r', bucket: 'b', accessKeyId: 'a', secretAccessKey: 's' });
   assertEquals(selectProvider(env({}), s3).name, 'auto-approve');
   assertEquals(selectProvider(env({ OPENAI_API_KEY: 'k' }), s3).name, 'full-check/hash-list/openai-moderation');
   assertThrows(() => selectProvider(env({ APP_ENV: 'production' }), s3), Error, 'OPENAI_API_KEY');
+  const beta = { APP_ENV: 'production', MODERATION_CLOSED_BETA: 'true' };
+  assertThrows(() => selectProvider(env({ ...beta, MODERATION_CLOSED_BETA: 'false' }), s3), Error, 'OPENAI_API_KEY');
+  assertEquals(selectProvider(env(beta), s3).name, 'auto-approve');
+  assertEquals(
+    selectProvider(env({ ...beta, OPENAI_API_KEY: 'k' }), s3).name,
+    'full-check/hash-list/openai-moderation',
+  );
   assertThrows(() => selectProvider(env({ APP_ENV: 'production', OPENAI_API_KEY: 'k' }), s3), Error, 'stand-in');
   assertThrows(() => selectProvider(env({ OPENAI_API_KEY: 'k', CSAM_MATCHER: 'nope' }), s3), Error, 'unknown');
 });
