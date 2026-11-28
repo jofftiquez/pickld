@@ -1,6 +1,6 @@
 # Community Guidelines
 
-Draft for founder review. Last updated 13 November 2026.
+Last updated 13 November 2026.
 
 Pickld is a photo diary. Each day you fill a jar with up to 8 moments from your own life, and the people who read you see your day. These guidelines say what belongs in a jar and what happens when something doesn't.
 
