@@ -13,6 +13,10 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # The install step is the only install: otherwise a later `pnpm run` that thinks node_modules is stale
+      # reinstalls, and pnpm 12's hoisted install can fail on a staging folder (as in deploy-production.yml).
+      pnpm_config_verify_deps_before_run: false
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
