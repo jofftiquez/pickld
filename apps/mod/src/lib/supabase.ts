@@ -22,6 +22,17 @@ export async function supabase() {
   });
 }
 
+/**
+ * The same client with a newly issued access token, for founder actions: Postgres reads `founder` from the token's
+ * app_metadata, and a token issued before the flag was set doesn't carry it until it's refreshed. Only server
+ * actions may call this, since they can save the rotated refresh token to the cookies.
+ */
+export async function freshSupabase() {
+  const client = await supabase();
+  await client.auth.refreshSession();
+  return client;
+}
+
 /** Same check as public.is_moderator(): the role in app_metadata, which only the service role can set. */
 export function isModerator(user: User | null): boolean {
   return user?.app_metadata?.role === 'moderator';
