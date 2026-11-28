@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { REMOVE_RESULTS, SEND_ERRORS, type RemoveResult, type SendResult } from '~/lib/waitlist';
-import { supabase } from '~/lib/supabase';
+import { freshSupabase, supabase } from '~/lib/supabase';
 
 const Input = z.object({ email: z.string().trim().min(3).max(254), note: z.string().trim().min(1).max(500) });
 const Reply = z.object({ result: z.enum(REMOVE_RESULTS) });
@@ -54,7 +54,7 @@ export async function sendPicked(_prev: SendResult | null, form: FormData): Prom
 }
 
 async function send(body: { count: number; resendExpired: boolean } | { emails: string[] }): Promise<SendResult> {
-  const { data, error } = await (await supabase()).functions.invoke('waitlist-send', { body });
+  const { data, error } = await (await freshSupabase()).functions.invoke('waitlist-send', { body });
   revalidatePath('/waitlist');
   if (!error) {
     const sent = Sent.safeParse((data as { data?: unknown } | null)?.data).data;

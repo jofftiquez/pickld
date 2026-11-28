@@ -189,18 +189,14 @@ test('a moderator who is not a founder cannot let people in early', async () => 
   assert.equal(profile.status, 'waiting');
 });
 
-test('a founder chooses how many waiting accounts to let in', async () => {
+test('a founder chooses how many waiting accounts to let in, even if made a founder after signing in', async () => {
   const { users } = must(await admin.auth.admin.listUsers({ perPage: 1000 }));
-  // Long-lived like the moderator: admit_waiting leaves audit rows that keep the account.
+  // Long-lived like the moderator: admit_waiting leaves audit rows that keep the account. It signs in as a plain
+  // moderator and becomes a founder afterwards, so its session's first token lacks the flag.
   const founder =
     users.find((u) => u.email === FOUNDER_EMAIL) ??
-    must(
-      await admin.auth.admin.createUser({
-        email: FOUNDER_EMAIL,
-        email_confirm: true,
-        app_metadata: { role: 'moderator', founder: true },
-      }),
-    ).user;
+    must(await admin.auth.admin.createUser({ email: FOUNDER_EMAIL, email_confirm: true })).user;
+  must(await admin.auth.admin.updateUserById(founder.id, { app_metadata: { role: 'moderator', founder: false } }));
   must(
     await admin.from('profiles').upsert(
       {
@@ -222,6 +218,7 @@ test('a founder chooses how many waiting accounts to let in', async () => {
 
   const founderPage = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   await signInWithCode(founderPage, { base, admin, email: FOUNDER_EMAIL });
+  must(await admin.auth.admin.updateUserById(founder.id, { app_metadata: { role: 'moderator', founder: true } }));
   await founderPage.goto(`${base}/invites`);
   const card = founderPage.getByRole('region', { name: 'Let people in early' });
   await card.getByLabel('How many').fill('1');

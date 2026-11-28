@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { endOfDay, type LetInResult, type MakeCodeResult } from '~/lib/invites';
-import { supabase } from '~/lib/supabase';
+import { freshSupabase, supabase } from '~/lib/supabase';
 
 const NewCode = z.object({
   note: z.string().trim().min(1).max(200),
@@ -47,7 +47,7 @@ export async function switchCode(form: FormData): Promise<void> {
 export async function letIn(_prev: LetInResult | null, form: FormData): Promise<LetInResult> {
   const count = z.coerce.number().int().min(1).max(1000).safeParse(form.get('count'));
   if (!count.success) return { result: 'count' };
-  const { data, error } = await (await supabase()).rpc('admit_waiting', { p_count: count.data });
+  const { data, error } = await (await freshSupabase()).rpc('admit_waiting', { p_count: count.data });
   if (error) return { result: error.code === '42501' ? 'founders' : 'unknown' };
   revalidatePath('/', 'layout');
   return { result: 'done', count: z.number().catch(0).parse(data) };
