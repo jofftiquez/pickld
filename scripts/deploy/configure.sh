@@ -45,6 +45,9 @@ anon="$(anon_key)"
 
 add_secret APP_ENV "$env"
 add_secret CSAM_MATCHER hash-list
+# Closed beta: "true" on the GitHub environment lifts fn:moderate's production guard (moderate/config.ts). Always
+# written, so deleting the variable switches the guard back on at the next deploy.
+add_secret MODERATION_CLOSED_BETA "${MODERATION_CLOSED_BETA:-false}"
 # Links in emails (fn:waitlist-send) point at this environment's web site.
 add_secret SITE_URL "${WEB_URL:-https://pickld.me}"
 # Optional keys: set on the GitHub environment when the account exists, and the next deploy passes them on.
