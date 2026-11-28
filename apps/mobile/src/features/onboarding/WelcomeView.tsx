@@ -9,16 +9,16 @@ import { useLargeText } from '@/lib/useLargeText';
 import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, radius, sizes, space } from '@/theme/tokens';
 
-import { onboardingPhotos, type OnboardingPhoto } from './photos';
+import { welcomePhotos, type WelcomePhoto } from './photos';
 
 const logo = require('../../../assets/brand/splash-logo.png');
 const LOGO_ASPECT = 1200 / 496;
 
 /** Three columns of photos, each nudged up by a different amount (Welcome). */
-const COLUMNS: { offset: number; photos: OnboardingPhoto[] }[] = [
+const COLUMNS: { offset: number; photos: WelcomePhoto[] }[] = [
   { offset: -30, photos: ['morning', 'ootd', 'evening'] },
-  { offset: -90, photos: ['selfie', 'food', 'whereami'] },
-  { offset: -10, photos: ['afternoon', 'whoamiwith', 'busy'] },
+  { offset: -90, photos: ['coffee', 'food', 'whereami'] },
+  { offset: -10, photos: ['afternoon', 'whoamiwith', 'lemonade'] },
 ];
 
 export type WelcomeViewProps = {
@@ -47,7 +47,7 @@ export function WelcomeView({ insets, onGetStarted, onSignIn }: WelcomeViewProps
         {COLUMNS.map((column, i) => (
           <View key={i} style={[styles.column, { marginTop: column.offset }]}>
             {column.photos.map((p) => (
-              <Image key={p} source={onboardingPhotos[p]} style={styles.photo} contentFit="cover" accessible={false} />
+              <Image key={p} source={welcomePhotos[p]} style={styles.photo} contentFit="cover" accessible={false} />
             ))}
           </View>
         ))}
