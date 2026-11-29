@@ -548,6 +548,7 @@
       "done_other": "Let {{count}} people in.",
       "errors": {
         "founders": "Only founders can let people in early.",
+        "no_profile": "Your account has no Pickld profile yet. Sign up in the app with this email, then try again.",
         "count": "Nobody is waiting.",
         "unknown": "That didn't work. Try again."
       }
@@ -632,6 +633,7 @@
         "none": "Nobody is waiting for a code.",
         "send_failed": "Sent {{sent}} of {{total}}, then the email service failed. Send again later; the rest keep their codes.",
         "not_founder": "Only founders can send codes.",
+        "no_profile": "Your account has no Pickld profile yet. Sign up in the app with this email, then send again.",
         "email_not_configured": "Email isn't set up yet. See the waitlist codes runbook.",
         "invalid_input": "Enter a number from 1 to 500.",
         "unknown": "That didn't work. Try again."

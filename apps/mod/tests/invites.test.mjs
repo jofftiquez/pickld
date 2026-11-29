@@ -189,6 +189,28 @@ test('a moderator who is not a founder cannot let people in early', async () => 
   assert.equal(profile.status, 'waiting');
 });
 
+test('a founder without a Pickld profile is told to sign up in the app', async () => {
+  const email = `founder-noprofile@inv-${tag}.pickld.test`;
+  const user = must(
+    await admin.auth.admin.createUser({
+      email,
+      email_confirm: true,
+      app_metadata: { role: 'moderator', founder: true },
+    }),
+  ).user;
+  people.push(user.id);
+  const founderPage = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  await signInWithCode(founderPage, { base, admin, email });
+  await founderPage.goto(`${base}/invites`);
+  const card = founderPage.getByRole('region', { name: 'Let people in early' });
+  await card.getByRole('button', { name: /^Let in the oldest \d+$/ }).click();
+  await card
+    .getByRole('alert')
+    .getByText(/has no Pickld profile yet/)
+    .waitFor();
+  await founderPage.context().close();
+});
+
 test('a founder chooses how many waiting accounts to let in, even if made a founder after signing in', async () => {
   const { users } = must(await admin.auth.admin.listUsers({ perPage: 1000 }));
   // Long-lived like the moderator: admit_waiting leaves audit rows that keep the account. It signs in as a plain

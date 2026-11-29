@@ -8,7 +8,7 @@
 //
 // POST { count: 1–500, resendExpired?: boolean } | { emails: 1–100 }   (Authorization: Bearer <founder JWT>)
 //   → { data: { sent, total } }   total: how many got a code; ticked emails that don't need one are left out
-//   → { error: { code, message } }   400 invalid, 401 signed out, 403 not_founder, 405 method,
+//   → { error: { code, message } }   400 invalid, 401 signed out, 403 not_founder or no_profile, 405 method,
 //                                    502 send_failed (details: { sent, total }), 503 email_not_configured
 import { z } from '../_shared/deps.ts';
 import { bearerToken, fail, ok, readJson } from '../_shared/http.ts';
@@ -18,6 +18,16 @@ export const sendInput = z.union([
   z.strictObject({ count: z.number().int().min(1).max(500), resendExpired: z.boolean().optional() }),
   z.strictObject({ emails: z.array(z.string().trim().min(3).max(254)).min(1).max(100) }),
 ]);
+
+/**
+ * Postgres refused the founder (invite_founder, 0143): `not_founder` when the token lacks the flag, `no_profile`
+ * when the account has no Pickld profile, which audit rows and the codes it makes need.
+ */
+export class Refused extends Error {
+  constructor(readonly code: 'not_founder' | 'no_profile') {
+    super(code);
+  }
+}
 
 export interface Released {
   email: string;
@@ -84,9 +94,17 @@ export async function handleWaitlistSend(req: Request, deps: WaitlistSendDeps): 
   const config = deps.email();
   if (!config) return fail(503, 'email_not_configured', 'Email isn’t set up yet (RESEND_API_KEY and EMAIL_FROM).');
 
-  const rows = 'emails' in input.data
-    ? await deps.releaseTo(jwt, input.data.emails)
-    : await deps.release(jwt, input.data.count, input.data.resendExpired ?? false);
+  let rows: Released[];
+  try {
+    rows = 'emails' in input.data
+      ? await deps.releaseTo(jwt, input.data.emails)
+      : await deps.release(jwt, input.data.count, input.data.resendExpired ?? false);
+  } catch (e) {
+    if (!(e instanceof Refused)) throw e;
+    return e.code === 'no_profile'
+      ? fail(403, 'no_profile', 'Founders need a Pickld profile to send codes. Sign up in the app first.')
+      : fail(403, 'not_founder', 'Only founders can send waitlist codes.');
+  }
   const site = deps.site();
   let sent = 0;
   for (let i = 0; i < rows.length; i += BATCH) {

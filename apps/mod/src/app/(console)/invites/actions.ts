@@ -48,7 +48,8 @@ export async function letIn(_prev: LetInResult | null, form: FormData): Promise<
   const count = z.coerce.number().int().min(1).max(1000).safeParse(form.get('count'));
   if (!count.success) return { result: 'count' };
   const { data, error } = await (await freshSupabase()).rpc('admit_waiting', { p_count: count.data });
-  if (error) return { result: error.code === '42501' ? 'founders' : 'unknown' };
+  if (error?.code === '42501') return { result: error.message.includes('profile') ? 'no_profile' : 'founders' };
+  if (error) return { result: 'unknown' };
   revalidatePath('/', 'layout');
   return { result: 'done', count: z.number().catch(0).parse(data) };
 }
