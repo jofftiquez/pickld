@@ -1592,7 +1592,11 @@
       "apple": "Sign in with Apple",
       "hint": "We’ll email you a 6-digit code. No password needed.",
       "send": "Send sign-in code",
-      "newHere": "New here? Create an account"
+      "newHere": "New here? Create an account",
+      "usePassword": "Sign in with a password",
+      "useCode": "Sign in with an email code",
+      "password": "Password",
+      "submitPassword": "Sign in"
     },
     "checkEmail": {
       "title": "Check your email",
@@ -1616,6 +1620,7 @@
       "noAccount": "No account uses that email yet. Create one instead?",
       "wrongCode": "That code isn’t right.",
       "codeExpired": "That code has expired. Send a new one.",
+      "wrongPassword": "That email and password don’t match.",
       "rateLimited": "Too many tries. Wait a minute and try again.",
       "cancelled": "Sign in was cancelled.",
       "failed": "Something went wrong. Check your connection and try again."

@@ -5,7 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { track } from '@/lib/analytics';
-import { appleSignInAvailable, AuthFlowError, openLegal, sendEmailCode, signInWithApple } from '@/lib/auth';
+import {
+  appleSignInAvailable,
+  AuthFlowError,
+  openLegal,
+  sendEmailCode,
+  signInWithApple,
+  signInWithPassword,
+} from '@/lib/auth';
 import { useAuthStore } from '@/lib/authStore';
 import { JoinCodeCard, type JoinCode } from '@/features/invite/JoinCodeCard';
 import { fetchInvitePreview, inviteTokenFrom, usePendingInvite } from '@/features/invite/join';
@@ -70,6 +77,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const insets = useSafeAreaInsets();
   const status = useAuthStore((s) => s.status);
   const [email, setEmail] = useState('');
+  // Sign in with a password instead of a code: null while the code is used.
+  const [password, setPassword] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const signUp = mode === 'signUp';
@@ -111,9 +120,24 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
       onApple={apple ? () => void run(signInWithApple) : null}
       onSubmitEmail={() =>
         void run(async () => {
+          // The session reaches useAuthStore and the redirect above takes over.
+          if (!signUp && password !== null) return signInWithPassword(email, password);
           const sent = await sendEmailCode(email, mode);
           router.push({ pathname: '/check-email', params: { email: sent, mode } });
         })
+      }
+      password={signUp ? null : password}
+      onChangePassword={(v) => {
+        setPassword(v);
+        setError(null);
+      }}
+      onTogglePassword={
+        signUp
+          ? undefined
+          : () => {
+              setPassword((p) => (p === null ? '' : null));
+              setError(null);
+            }
       }
       onSwitchMode={() => router.replace(mode === 'signUp' ? '/sign-in' : '/sign-up')}
       onLegal={openLegal}

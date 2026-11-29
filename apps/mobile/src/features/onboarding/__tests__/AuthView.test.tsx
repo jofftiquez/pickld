@@ -47,3 +47,35 @@ describe('AuthView email field (M5-01: at large text Continue can sit under the 
     expect(busy.onSubmitEmail).not.toHaveBeenCalled();
   });
 });
+
+describe('AuthView password sign-in (the App Review account)', () => {
+  it('stays on the emailed code until the toggle is used, and Sign up never offers it', async () => {
+    const onTogglePassword = jest.fn();
+    await setup({ mode: 'signIn', onTogglePassword }).render();
+    expect(screen.queryByTestId('auth-password')).toBeNull();
+    await fireEvent.press(screen.getByTestId('auth-password-toggle'));
+    expect(onTogglePassword).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+
+    await setup({ mode: 'signUp', onTogglePassword, password: 'pw' }).render();
+    expect(screen.queryByTestId('auth-password-toggle')).toBeNull();
+    expect(screen.queryByTestId('auth-password')).toBeNull();
+  });
+
+  it('needs a password before it submits, and submits from the password field, not the email field', async () => {
+    const empty = setup({ mode: 'signIn', email: 'review@pickld.me', password: '', onTogglePassword: jest.fn() });
+    await empty.render();
+    const field = screen.getByTestId('auth-password');
+    expect(field.props.secureTextEntry).toBe(true);
+    await fireEvent(field, 'submitEditing');
+    expect(empty.onSubmitEmail).not.toHaveBeenCalled();
+    await screen.unmount();
+
+    const typed = setup({ mode: 'signIn', email: 'review@pickld.me', password: 'pw', onTogglePassword: jest.fn() });
+    await typed.render();
+    await fireEvent(screen.getByTestId('auth-email'), 'submitEditing');
+    expect(typed.onSubmitEmail).not.toHaveBeenCalled();
+    await fireEvent(screen.getByTestId('auth-password'), 'submitEditing');
+    expect(typed.onSubmitEmail).toHaveBeenCalledTimes(1);
+  });
+});

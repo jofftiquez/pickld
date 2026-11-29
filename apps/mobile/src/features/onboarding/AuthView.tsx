@@ -52,9 +52,15 @@ export type AuthViewProps = {
   codeCard?: ReactNode;
   /** False hides the photo fan (Sign up with a friend's invite). */
   showFan?: boolean;
+  /** Sign in only: the password typed, or null while signing in with an emailed code. */
+  password?: string | null;
+  onChangePassword?: (password: string) => void;
+  /** Sign in only: switches between the emailed code and a password (the App Review account). */
+  onTogglePassword?: () => void;
 };
 
-/** Sign up and Sign in (FR-ACC-01, FR-ACC-02, FR-PRV-04): Apple (iOS) or a 6-digit email code. */
+/** Sign up and Sign in (FR-ACC-01, FR-ACC-02, FR-PRV-04): Apple (iOS) or a 6-digit email code. Sign in also takes
+ * a password, which only an account given one in the Supabase dashboard has (the App Review account). */
 export function AuthView({
   mode,
   insets,
@@ -69,9 +75,14 @@ export function AuthView({
   onLegal,
   codeCard,
   showFan = true,
+  password = null,
+  onChangePassword,
+  onTogglePassword,
 }: AuthViewProps) {
   const { t } = useTranslation();
   const k = mode === 'signUp' ? 'auth.signUp' : 'auth.signIn';
+  const withPassword = mode === 'signIn' && password !== null;
+  const canSubmit = !busy && email.trim().length > 0 && (!withPassword || password.length > 0);
   return (
     <KeyboardAvoidingView
       style={styles.screen}
@@ -129,26 +140,63 @@ export function AuthView({
           keyboardType="email-address"
           autoCorrect={false}
           // Send from the keyboard: at large text the button can sit under it.
-          returnKeyType="send"
+          returnKeyType={withPassword ? 'next' : 'send'}
           onSubmitEditing={() => {
-            if (!busy && email.trim().length > 0) onSubmitEmail();
+            if (!withPassword && canSubmit) onSubmitEmail();
           }}
           testID="auth-email"
         />
+        {withPassword ? (
+          <TextField
+            label={t('auth.signIn.password')}
+            value={password}
+            onChangeText={(v) => onChangePassword?.(v)}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+            autoCorrect={false}
+            returnKeyType="go"
+            onSubmitEditing={() => {
+              if (canSubmit) onSubmitEmail();
+            }}
+            testID="auth-password"
+          />
+        ) : null}
         {error ? (
           <Text accessibilityLiveRegion="polite" accessibilityRole="alert" style={[textStyle('caption'), styles.error]}>
             {error}
           </Text>
-        ) : mode === 'signIn' ? (
+        ) : mode === 'signIn' && !withPassword ? (
           <Text style={[textStyle('caption'), styles.hint]}>{t('auth.signIn.hint')}</Text>
         ) : null}
         <View style={styles.spacer} />
         <PrimaryButton
-          label={mode === 'signUp' ? t('auth.signUp.email') : t('auth.signIn.send')}
+          label={
+            mode === 'signUp'
+              ? t('auth.signUp.email')
+              : withPassword
+                ? t('auth.signIn.submitPassword')
+                : t('auth.signIn.send')
+          }
           onPress={onSubmitEmail}
-          disabled={busy || email.trim().length === 0}
+          disabled={!canSubmit}
           testID="auth-submit"
         />
+        {mode === 'signIn' && onTogglePassword ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={withPassword ? t('auth.signIn.useCode') : t('auth.signIn.usePassword')}
+            onPress={onTogglePassword}
+            disabled={busy}
+            hitSlop={hitSlopFor(undefined, 24)}
+            style={styles.switch}
+            testID="auth-password-toggle"
+          >
+            <Text style={[textStyle('caption'), styles.link]}>
+              {withPassword ? t('auth.signIn.useCode') : t('auth.signIn.usePassword')}
+            </Text>
+          </Pressable>
+        ) : null}
         {mode === 'signUp' ? (
           <View style={styles.footer}>
             <Text style={[textStyle('caption'), styles.footerText]}>

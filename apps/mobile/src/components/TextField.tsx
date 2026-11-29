@@ -25,6 +25,8 @@ export type TextFieldProps = {
   autoComplete?: TextInputProps['autoComplete'];
   keyboardType?: TextInputProps['keyboardType'];
   autoCorrect?: boolean;
+  /** Hides what's typed (a password). */
+  secureTextEntry?: boolean;
   /** The keyboard's return key: `returnKeyType` names it and `onSubmitEditing` runs when it's pressed. */
   returnKeyType?: TextInputProps['returnKeyType'];
   onSubmitEditing?: () => void;
@@ -54,6 +56,7 @@ export function TextField({
   autoComplete,
   keyboardType,
   autoCorrect,
+  secureTextEntry,
   returnKeyType,
   onSubmitEditing,
   submitBehavior,
@@ -89,6 +92,7 @@ export function TextField({
           autoComplete={autoComplete}
           keyboardType={keyboardType}
           autoCorrect={autoCorrect}
+          secureTextEntry={secureTextEntry}
           returnKeyType={returnKeyType}
           onSubmitEditing={onSubmitEditing}
           submitBehavior={submitBehavior}
