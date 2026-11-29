@@ -1,5 +1,6 @@
-// Signing up and in (M4-02; FR-ACC-01, FR-ACC-02). No passwords exist anywhere. Email sends a 6-digit code
-// that Check your email verifies (D-60). Apple is native Sign in with Apple on iOS: Apple's sheet returns an
+// Signing up and in (M4-02; FR-ACC-01, FR-ACC-02). Email sends a 6-digit code that Check your email verifies
+// (D-60). Nobody sets a password in the app; only an account a founder gives one in the Supabase dashboard (the App
+// Review account) can use Sign in's password option. Apple is native Sign in with Apple on iOS: Apple's sheet returns an
 // identity token that Supabase Auth checks and turns into a session. There is no Google sign-in. An older
 // email link still comes back to pickld://auth/callback?code=…, which app/auth/callback.tsx exchanges.
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -19,7 +20,7 @@ export const CODE_LENGTH = 6;
 export const emailSchema = z.string().trim().toLowerCase().email();
 
 export type AuthErrorKind =
-  'invalidEmail' | 'noAccount' | 'wrongCode' | 'codeExpired' | 'rateLimited' | 'cancelled' | 'failed';
+  'invalidEmail' | 'noAccount' | 'wrongCode' | 'codeExpired' | 'wrongPassword' | 'rateLimited' | 'cancelled' | 'failed';
 export class AuthFlowError extends Error {
   constructor(readonly kind: AuthErrorKind) {
     super(kind);
@@ -62,6 +63,21 @@ export async function verifyEmailCode(email: string, code: string, sentAt: numbe
   if (error.status === 403 || error.code === 'otp_expired') {
     throw new AuthFlowError(now - sentAt >= CODE_SECONDS * 1000 ? 'codeExpired' : 'wrongCode');
   }
+  throw new AuthFlowError('failed');
+}
+
+/**
+ * Signs in with an email and password, for an account a founder gave a password in the Supabase dashboard (the App
+ * Review account). Supabase answers a wrong password and an unknown email the same way (400 invalid_credentials).
+ */
+export async function signInWithPassword(rawEmail: string, password: string): Promise<void> {
+  const parsed = emailSchema.safeParse(rawEmail);
+  if (!parsed.success) throw new AuthFlowError('invalidEmail');
+  if (password.length === 0) throw new AuthFlowError('wrongPassword');
+  const { error } = await getSupabase().auth.signInWithPassword({ email: parsed.data, password });
+  if (!error) return;
+  if (error.status === 429) throw new AuthFlowError('rateLimited');
+  if (error.status === 400) throw new AuthFlowError('wrongPassword');
   throw new AuthFlowError('failed');
 }
 

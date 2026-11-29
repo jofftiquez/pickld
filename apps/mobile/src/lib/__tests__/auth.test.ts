@@ -4,6 +4,7 @@ import {
   resendSecondsLeft,
   sendEmailCode,
   signInWithApple,
+  signInWithPassword,
   verifyEmailCode,
 } from '../auth';
 import { sha256Hex } from '../contactHash';
@@ -11,6 +12,7 @@ import { sha256Hex } from '../contactHash';
 const mockSignInWithOtp = jest.fn();
 const mockVerifyOtp = jest.fn();
 const mockSignInWithIdToken = jest.fn();
+const mockSignInWithPassword = jest.fn();
 const mockUpdateUser = jest.fn();
 const mockInvoke = jest.fn();
 jest.mock('../supabase', () => ({
@@ -19,6 +21,7 @@ jest.mock('../supabase', () => ({
       signInWithOtp: (args: unknown) => mockSignInWithOtp(args),
       verifyOtp: (args: unknown) => mockVerifyOtp(args),
       signInWithIdToken: (args: unknown) => mockSignInWithIdToken(args),
+      signInWithPassword: (args: unknown) => mockSignInWithPassword(args),
       updateUser: (args: unknown) => mockUpdateUser(args),
     },
     functions: { invoke: (name: string, args: unknown) => mockInvoke(name, args) },
@@ -121,6 +124,33 @@ describe('verifyEmailCode', () => {
   });
 });
 
+describe('signInWithPassword', () => {
+  beforeEach(() => mockSignInWithPassword.mockReset());
+
+  it('sends the normalised email and the password exactly as typed', async () => {
+    mockSignInWithPassword.mockResolvedValue({ data: {}, error: null });
+    await expect(signInWithPassword('  Review@Pickld.ME ', ' Pa ss1! ')).resolves.toBeUndefined();
+    expect(mockSignInWithPassword).toHaveBeenCalledWith({ email: 'review@pickld.me', password: ' Pa ss1! ' });
+  });
+
+  it.each([
+    ['not an email', 'pw', 'invalidEmail'],
+    ['review@pickld.me', '', 'wrongPassword'],
+  ] as const)('refuses %p / %p without calling the server', async (email, password, kind) => {
+    await expect(signInWithPassword(email, password)).rejects.toMatchObject({ kind });
+    expect(mockSignInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ status: 400, code: 'invalid_credentials', message: 'Invalid login credentials' }, 'wrongPassword'],
+    [{ status: 429, code: 'over_request_rate_limit', message: 'slow down' }, 'rateLimited'],
+    [{ status: 500, code: 'unexpected_failure', message: 'boom' }, 'failed'],
+  ] as const)('%j → %s', async (error, kind) => {
+    mockSignInWithPassword.mockResolvedValue({ data: {}, error });
+    await expect(signInWithPassword('review@pickld.me', 'pw')).rejects.toEqual(new AuthFlowError(kind));
+  });
+});
+
 describe('signInWithApple', () => {
   beforeEach(() => {
     mockAppleSignIn.mockReset();
@@ -143,7 +173,9 @@ describe('signInWithApple', () => {
     expect(sent.nonce).not.toBe(hashed);
     expect(sha256Hex(sent.nonce)).toBe(hashed);
     expect(mockUpdateUser).toHaveBeenCalledWith({ data: { full_name: 'Dale Cruz' } });
-    expect(mockInvoke).toHaveBeenCalledWith('apple-token', { body: { code: 'auth-code', clientId: 'com.teamops.apps.Pickld' } });
+    expect(mockInvoke).toHaveBeenCalledWith('apple-token', {
+      body: { code: 'auth-code', clientId: 'com.teamops.apps.Pickld' },
+    });
   });
 
   it('leaves the name alone when Apple doesn’t share it (every sign-in after the first)', async () => {
