@@ -14,6 +14,10 @@ on:
         description: 1 to 168
         type: string
         default: '24'
+      username:
+        description: Optional. Runs the Comments screen's reads as this user
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -29,6 +33,7 @@ jobs:
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       TARGET: ${{ inputs.environment }}
       HOURS: ${{ inputs.hours }}
+      USERNAME: ${{ inputs.username }}
     steps:
       - uses: actions/checkout@v4
-      - run: scripts/deploy/logs.sh "$TARGET" "$HOURS"
+      - run: scripts/deploy/logs.sh "$TARGET" "$HOURS" "$USERNAME"
