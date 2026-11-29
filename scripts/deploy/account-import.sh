@@ -65,6 +65,8 @@ select 'profile: ' || coalesce((select format('exists, @%s, member #%s, %s, crea
     coalesce(bio, '') <> '', avatar_path is not null, cover_path is not null) from profiles where id = :'uid'), 'missing');
 select 'username @' || :'username' || ': ' || coalesce((select case when id = :'uid' then 'his' else 'taken by another account' end
     from profiles where username = :'username'), 'free') || case when is_reserved_username(:'username') then ', reserved' else '' end;
+select 'reserved numbers held: ' || count(*) || ', #2 ' || coalesce((select case when id = :'uid' then 'his' else 'taken' end
+    from profiles where member_number = 2), 'free') from profiles where member_number <= 100;
 select format('his rows: jars %s, moments %s, milestones %s, owned_packs %s, user_pack_prefs %s, pack_thumbs %s, reminder_settings %s, onboarding_answers %s, notification_prefs %s, photo_thumbhashes %s, invite_holders %s, follows %s, waitlist %s',
   (select count(*) from jars where user_id = :'uid'), (select count(*) from moments where user_id = :'uid'),
   (select count(*) from milestones where user_id = :'uid'), (select count(*) from owned_packs where user_id = :'uid'),
