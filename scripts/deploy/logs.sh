@@ -53,9 +53,10 @@ if [[ -n "$username" ]]; then
       then with_entries(.value |= type) else type end)))} else {code, message, details, hint} end' <<<"${res%$'\n'*}" | redact
   }
   tm="$(id thread_moment)"
-  probe comments GET "comments?select=id,jar_id,user_id,parent_id,body,is_hidden,created_at,author:profiles(display_name,username,avatar_path)&jar_id=eq.$(id thread_jar)&moment_id=${tm:+eq.$tm}${tm:-is.null}&order=created_at.asc"
+  if [[ -n "$tm" ]]; then on_moment="eq.$tm"; else on_moment="is.null"; fi
+  probe comments GET "comments?select=id,jar_id,user_id,parent_id,body,is_hidden,created_at,author:profiles(display_name,username,avatar_path)&jar_id=eq.$(id thread_jar)&moment_id=$on_moment&order=created_at.asc"
   if [[ -n "$tm" ]]; then
-    probe moment GET "moments?select=id,jar_id,user_id,slot,caption,comment_count,captured_at,added_at,edits,author:profiles(display_name,avatar_path)&id=eq.$tm&status=eq.live"
+    probe moment GET "moments?select=id,jar_id,user_id,slot,caption,comment_count,captured_at,added_at,edits,author:profiles!moments_user_id_fkey(display_name,avatar_path)&id=eq.$tm&status=eq.live"
   fi
   probe jar GET "jars?select=id,user_id,local_date,tz,moment_count,visible_count,like_count,comment_count,resolved_cover_id,line&id=eq.$(id thread_jar)"
   probe jar_moments GET "moments?select=id,slot,status,visibility,is_backfilled,caption,captured_at,added_at,edits,like_count,comment_count&jar_id=eq.$(id thread_jar)&status=eq.live"
