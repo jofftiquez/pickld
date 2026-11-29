@@ -5,7 +5,9 @@
 # email addresses and codes (invite and sign-in) are redacted from Resend's list.
 #   scripts/deploy/logs.sh production 24 [username]
 # With a username, it also runs the Comments screen's reads as that user (comments-check.sql) and prints counts
-# or the errors they hit.
+# or the errors they hit. The photo checks section (fn:moderate) prints its secrets by name, moment and
+# moderation counts (also for the username), the function's response statuses and redacted errors, and one free
+# OpenAI moderation call with a synthetic image.
 # shellcheck source=scripts/deploy/lib.sh
 source "$(dirname "$0")/lib.sh"
 env="$(target_env "${1:-}")"
@@ -15,7 +17,7 @@ require SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF
 [[ "$hours" =~ ^[0-9]+$ ]] && ((hours >= 1 && hours <= 168)) || { echo "hours: 1 to 168" >&2; exit 2; }
 [[ -z "$username" || "$username" =~ ^[a-z0-9_.]{1,30}$ ]] || { echo "username: lowercase letters, digits, _ and ." >&2; exit 2; }
 
-redact() { sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g; s/\b[A-Z0-9]{6}\b/<code>/g'; }
+redact() { sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/<email>/g; s/\b[A-Z0-9]{6}\b/<code>/g; s#https?://[^ "]+#<url>#g'; }
 
 echo "== $env: waitlist codes, last $hours hours (counts)"
 run_sql "select
@@ -63,6 +65,94 @@ if [[ -n "$username" ]]; then
   probe author GET "profiles?select=username,display_name,lid_color,avatar_path,public_member_number&id=eq.$(id me)"
   probe reactions GET "reactions?select=target,target_id&user_id=eq.$(id me)&limit=1"
   probe moment_jar POST "rpc/moment_jar" "{\"p_jar\":\"$(id thread_jar)\"}"
+fi
+
+echo "== $env: photo checks (fn:moderate)"
+secret_names="$(supabase_secret_names)"
+for name in OPENAI_API_KEY MODERATION_CLOSED_BETA OPENAI_VISION_MODEL APP_ENV CSAM_MATCHER S3_BUCKET; do
+  echo "fn secret $name: $(grep -qx "$name" <<<"$secret_names" && echo set || echo 'not set')"
+done
+fid="$(supabase_api GET "/projects/$SUPABASE_PROJECT_REF/functions" |
+  jq -r '.[] | select(.slug == "moderate") | "\(.id) \(.status) v\(.version) \(.updated_at / 1000 | floor | todate)"')"
+echo "fn:moderate: ${fid#* }"
+fid="${fid%% *}"
+
+# Counts only. An approved photo leaves no trace in the database (moderation_apply() keeps scores only on queued
+# or removed items), so whether OpenAI ran shows in the function's responses below, not here.
+owner="(select id from public.profiles where username = '$username')"
+mod_counts() { # $1: condition on m.user_id, $2: on c.user_id
+  run_sql "select json_build_object(
+    'moments_added_by_status', (select coalesce(json_object_agg(status, n), '{}') from (select status, count(*) n
+       from public.moments m where $1 and added_at > now() - interval '$hours hours' group by status) s),
+    'checking_now', (select count(*) from public.moments m where $1 and status = 'checking'),
+    'checking_over_10_min', (select count(*) from public.moments m where $1 and status = 'checking'
+       and added_at < now() - interval '10 minutes'),
+    'edits_waiting_over_10_min', (select count(*) from public.moments m where $1
+       and pending_since < now() - interval '10 minutes'),
+    'auto_check_items', (select coalesce(json_object_agg(k, n), '{}') from (select concat(i.scores ->> 'provider', ' ',
+       i.status) k, count(*) n from public.moderation_items i join public.moments m on m.id = i.moment_id
+       where $1 and i.source = 'auto_check' and i.created_at > now() - interval '$hours hours' group by 1) s),
+    'auto_check_items_all_time', (select count(*) from public.moderation_items i join public.moments m
+       on m.id = i.moment_id where $1 and i.source = 'auto_check'),
+    'comments_hidden_over_10_min', (select count(*) from public.comments c where $2 and c.is_hidden
+       and c.deleted_at is null and c.created_at > now() - interval '$hours hours'
+       and c.created_at < now() - interval '10 minutes'),
+    'newest_moment', (select json_build_object('status', status, 'minutes_ago',
+       floor(extract(epoch from now() - added_at) / 60)) from public.moments m where $1
+       order by added_at desc limit 1)) as counts" | jq -c '.[0].counts'
+}
+echo "everyone, last $hours hours: $(mod_counts true true)"
+[[ -z "$username" ]] || echo "@$username, last $hours hours: $(mod_counts "m.user_id = $owner" "c.user_id = $owner")"
+
+# Function logs through the Management API's ClickHouse endpoint (logs.all answers 410 since 2026-09-23); at most
+# 24 hours. Statuses: 200 checked (OpenAI answered when OPENAI_API_KEY is set), 409 photo not in the bucket yet
+# or changed, 500 a failed check (the moment stays in Checking), 503 not configured.
+lh=$((hours < 24 ? hours : 24))
+start="$(date -u -d "-$lh hours" +%Y-%m-%dT%H:%M:%SZ)"
+end="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+logs() {
+  local res
+  res="$(curl -sS -G "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/analytics/endpoints/logs" \
+    -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --data-urlencode "sql=$1" \
+    --data-urlencode "iso_timestamp_start=$start" --data-urlencode "iso_timestamp_end=$end" -w '\n%{http_code}' || true)"
+  jq -c 'if .error then {error: (.error | tostring | .[0:300])} else .result // [] | .[] end' <<<"${res%$'\n'*}" \
+    2>/dev/null | redact || echo "log query answered ${res##*$'\n'}"
+}
+echo "== fn:moderate responses, last $lh hours (status, count, time)"
+logs "select coalesce(nullIf(log_attributes['response.status_code'], ''),
+    extract(event_message, '[|] ([0-9]{3}) [|]')) as status, count() as n,
+    round(avg(toFloat64OrZero(log_attributes['execution_time_ms']))) as avg_ms,
+    toString(min(timestamp)) as first, toString(max(timestamp)) as last
+  from logs where source = 'function_edge_logs' and (log_attributes['function_id'] = '$fid'
+    or position(event_message, '/functions/v1/moderate') > 0)
+  group by status order by status"
+echo "== fn:moderate console and errors, last $lh hours (ids and URLs redacted)"
+logs "select log_attributes['event_type'] as type, severity_text as level,
+    replaceRegexpAll(replaceRegexpAll(substring(event_message, 1, 240), '[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}', '<id>'),
+      'https?://[^ \"]+', '<url>') as msg, count() as n, toString(max(timestamp)) as last
+  from logs where source = 'function_logs' and log_attributes['function_id'] = '$fid'
+  group by type, level, msg order by n desc limit 25"
+echo "== log fields (to read the queries above when a column comes back empty)"
+logs "select source, any(arrayStringConcat(arraySort(mapKeys(log_attributes)), ',')) as keys
+  from logs where source in ('function_edge_logs', 'function_logs') group by source"
+
+# The thumbnail goes to OpenAI as a data URL labelled image/jpeg (moderate/openai.ts) while the app uploads WebP.
+# One free omni-moderation call per label with a synthetic 96x128 WebP gradient shows whether that matters and
+# whether the key works. The key is the GitHub environment's, which each deploy copies to the function.
+echo "== OpenAI: omni-moderation with a synthetic WebP (status, error type or model)"
+if [[ -z "${OPENAI_API_KEY:-}" ]]; then
+  echo "no OPENAI_API_KEY on the GitHub environment"
+else
+  webp='UklGRs4AAABXRUJQVlA4IMIAAABQCACdASpgAIAAPm02mEmkIqIhIKgAgA2JZwZYCsZ/oA32Kj/md0wgExa2OSJeMWcjmo5ZyOURwKERGi4XwMu059R/CUW7WSrb0AAA/s8KQPf/82B/y6/dlwW/VPUuycs7UOfhT5da5zFRt4KPLDEV+MA0tDiNLSmOcwPjAWfYy3B6ub19TO5CrZGeyJ6qpMMRflFw3oCRPhxmNJKfJ0hoE5Dy9Zu2uZKLWxOqNysch+pBXj7vtwvakshRyAulbAgAAA=='
+  for label in jpeg webp; do
+    res="$(jq -n --arg url "data:image/$label;base64,$webp" \
+      '{model: "omni-moderation-latest", input: [{type: "image_url", image_url: {url: $url}}]}' |
+      curl -sS https://api.openai.com/v1/moderations -H "Authorization: Bearer $OPENAI_API_KEY" \
+        -H 'content-type: application/json' --data-binary @- -w '\n%{http_code}' || true)"
+    printf 'labelled image/%s  %s  ' "$label" "${res##*$'\n'}"
+    jq -c 'if .error then {type: .error.type, code: .error.code, message: (.error.message // "" | .[0:200])}
+      else {model, flagged: .results[0].flagged} end' <<<"${res%$'\n'*}"
+  done
 fi
 
 echo "== Resend: latest emails"
