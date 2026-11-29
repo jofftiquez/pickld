@@ -190,13 +190,13 @@ const config: ExpoConfig = {
     ],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
-  // EAS Build (M4-22): the founders' Expo project. Unset locally; set in the EAS environment or the shell
-  // (`EAS_PROJECT_ID=… npx eas-cli build --profile beta`).
-  ...(process.env.EAS_PROJECT_ID ? { owner: process.env.EXPO_OWNER } : {}),
+  // The founders' Expo project (M4-22). Every build needs its id, Xcode and EAS alike: without it the phone gets no
+  // push token (FR-NOT-02). Neither value is secret; EXPO_OWNER and EAS_PROJECT_ID override them.
+  owner: process.env.EXPO_OWNER ?? 'topsi',
   extra: {
     releaseTag,
     devBuild: commitCount(),
-    ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
+    eas: { projectId: process.env.EAS_PROJECT_ID ?? 'c508787a-cbf7-40a6-9b2b-4cf96907050d' },
   },
 };
 
