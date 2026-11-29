@@ -7,6 +7,7 @@ declare
   me uuid;
   jar uuid;
   mom uuid;
+  lc public.comments;
   out jsonb := '{}';
   n int;
 begin
@@ -24,6 +25,26 @@ begin
     'comments_in_production', (select count(*) from public.comments),
     'newest_jar_comment_count', (select comment_count from public.jars where id = jar),
     'newest_moment_comment_count', (select comment_count from public.moments where id = mom));
+
+  -- The newest comment on their jars, wherever it is: hidden until fn:moderate shows it (0016), so a lost
+  -- check leaves it with its author only.
+  select c.* into lc from public.comments c join public.jars j on j.id = c.jar_id
+    where j.user_id = me order by c.created_at desc limit 1;
+  if lc.id is not null then
+    out := out || jsonb_build_object('latest_comment', jsonb_build_object(
+      'is_hidden', lc.is_hidden,
+      'deleted', lc.deleted_at is not null,
+      'on_moment', lc.moment_id is not null,
+      'is_reply', lc.parent_id is not null,
+      'minutes_old', (extract(epoch from now() - lc.created_at) / 60)::int,
+      'on_newest_jar', lc.jar_id = jar,
+      'jar_comment_count', (select comment_count from public.jars where id = lc.jar_id),
+      'moment_comment_count', (select comment_count from public.moments where id = lc.moment_id),
+      'commenter_status', (select status from public.profiles where id = lc.user_id),
+      'blocked_between', public.is_blocked_between(me, lc.user_id),
+      'moderation_items', (select coalesce(jsonb_agg(jsonb_build_object('source', source, 'status', status)), '[]')
+        from public.moderation_items where comment_id = lc.id)));
+  end if;
 
   perform set_config('request.jwt.claims', jsonb_build_object('sub', me, 'role', 'authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', me::text, true);
@@ -61,6 +82,14 @@ begin
     out := out || jsonb_build_object('as_them_moment_jar', n);
   exception when others then out := out || jsonb_build_object('as_them_moment_jar', sqlstate || ' ' || sqlerrm);
   end;
+
+  if lc.id is not null then
+    begin
+      select count(*) into n from public.comments where id = lc.id;
+      out := out || jsonb_build_object('as_them_latest_comment', n);
+    exception when others then out := out || jsonb_build_object('as_them_latest_comment', sqlstate || ' ' || sqlerrm);
+    end;
+  end if;
 
   execute 'reset role';
   perform set_config('pickld.check', out::text, false);
