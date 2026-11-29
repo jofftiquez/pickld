@@ -9,6 +9,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../../../lib/database.types';
 import { localDateIn } from '../../../lib/jars';
 import { nodeFetch } from '../../../lib/queue/__tests__/nodeFetch';
+import { fetchCommentMoment } from '../useCommentMoment';
 import { deleteComment, fetchComments, postComment } from '../useComments';
 
 // Comments (M3-11; moment threads 0068) against the local stack: the app's own postComment / fetchComments / deleteComment
@@ -146,5 +147,8 @@ describeLocal('Comments against local Supabase', () => {
     const moment = await admin.from('moments').select('comment_count').eq('id', m.id).single();
     expect(moment.data?.comment_count).toBe(1);
     expect(await jarCount()).toBe(before);
+    // The thread's header: the moment and its owner (a bare profiles embed broke once moment_tags existed).
+    const header = await as(reader, () => fetchCommentMoment(jarId, m.id));
+    expect(header).toMatchObject({ id: m.id, user_id: owner.id, comment_count: 1, author: { display_name: 'owner' } });
   }, 60_000);
 });

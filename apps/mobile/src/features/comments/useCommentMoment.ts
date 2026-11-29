@@ -47,10 +47,12 @@ export type CommentMoment = z.infer<typeof momentRow> & {
 /** Null when the moment doesn't exist, the viewer may not see it, or it isn't in `jarId`. */
 export async function fetchCommentMoment(jarId: string, momentId: string): Promise<CommentMoment | null> {
   const supabase = getSupabase();
+  // The owner by moments.user_id: moment_tags (0172) also links moments to profiles, so a bare
+  // `profiles` embed is ambiguous (PGRST201).
   const { data, error } = await supabase
     .from('moments')
     .select(
-      'id, jar_id, user_id, slot, caption, comment_count, captured_at, added_at, edits, author:profiles(display_name, avatar_path)',
+      'id, jar_id, user_id, slot, caption, comment_count, captured_at, added_at, edits, author:profiles!moments_user_id_fkey(display_name, avatar_path)',
     )
     .eq('id', momentId)
     .eq('status', 'live')
