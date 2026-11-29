@@ -83,7 +83,8 @@ export function shortDay(iso: string): string {
 }
 
 export type MakeCodeResult = { result: 'made'; code: string } | { result: 'note' | 'uses' | 'ends' | 'unknown' };
-export type LetInResult = { result: 'done'; count: number } | { result: 'founders' | 'count' | 'unknown' };
+export type LetInResult =
+  { result: 'done'; count: number } | { result: 'founders' | 'no_profile' | 'count' | 'unknown' };
 export type GrantResult = { result: 'granted'; set_no: number } | { result: 'not_found' | 'unknown' };
 export const FREEZE_RESULTS = [
   'frozen',

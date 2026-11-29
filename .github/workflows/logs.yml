@@ -1,8 +1,8 @@
 name: logs
 
-# Read-only debugging (Actions → logs → Run workflow): an Edge Function's requests and output, Postgres errors
-# and, for waitlist-send, Resend's recent emails. Changes nothing; emails and codes are redacted because Actions
-# logs on this repo are public. scripts/deploy/logs.sh.
+# Read-only debugging of waitlist code sends (Actions → logs → Run workflow): database counts and Resend's recent
+# emails. Changes nothing; emails and codes are redacted because Actions logs on this repo are public.
+# scripts/deploy/logs.sh.
 on:
   workflow_dispatch:
     inputs:
@@ -10,11 +10,8 @@ on:
         type: choice
         options: [production, staging]
         default: production
-      function:
-        type: string
-        default: waitlist-send
       hours:
-        description: 1 to 24
+        description: 1 to 168
         type: string
         default: '24'
 
@@ -31,8 +28,7 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       TARGET: ${{ inputs.environment }}
-      FUNCTION: ${{ inputs.function }}
       HOURS: ${{ inputs.hours }}
     steps:
       - uses: actions/checkout@v4
-      - run: scripts/deploy/logs.sh "$TARGET" "$FUNCTION" "$HOURS"
+      - run: scripts/deploy/logs.sh "$TARGET" "$HOURS"

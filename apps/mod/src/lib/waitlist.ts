@@ -105,6 +105,6 @@ export async function loadInvites(client: SupabaseClient, emails: string[]): Pro
   );
 }
 
-export const SEND_ERRORS = ['not_founder', 'email_not_configured', 'invalid_input', 'unknown'] as const;
+export const SEND_ERRORS = ['not_founder', 'no_profile', 'email_not_configured', 'invalid_input', 'unknown'] as const;
 export type SendResult =
   { result: 'sent' | 'send_failed'; sent: number; total: number } | { result: (typeof SEND_ERRORS)[number] };

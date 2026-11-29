@@ -1,6 +1,12 @@
 import { emailConfig, siteUrl, userClient } from '../_shared/env.ts';
 import { withSentry } from '../_shared/sentry.ts';
-import { handleWaitlistSend, type Released, sendWithResend } from './handler.ts';
+import { handleWaitlistSend, Refused, type Released, sendWithResend } from './handler.ts';
+
+// invite_founder() raises 42501 'the founder has no profile' or 'founders only'.
+function refusal(error: { code?: string; message: string }): Error | null {
+  if (error.code !== '42501') return null;
+  return new Refused(error.message.includes('profile') ? 'no_profile' : 'not_founder');
+}
 
 Deno.serve(
   withSentry('waitlist-send', (req) =>
@@ -16,12 +22,12 @@ Deno.serve(
           p_count: count,
           p_resend_expired: resendExpired,
         });
-        if (error) throw new Error(`waitlist_release: ${error.code} ${error.message}`);
+        if (error) throw refusal(error) ?? new Error(`waitlist_release: ${error.code} ${error.message}`);
         return (data ?? []) as Released[];
       },
       releaseTo: async (jwt, emails) => {
         const { data, error } = await userClient(jwt).rpc('waitlist_release_to', { p_emails: emails });
-        if (error) throw new Error(`waitlist_release_to: ${error.code} ${error.message}`);
+        if (error) throw refusal(error) ?? new Error(`waitlist_release_to: ${error.code} ${error.message}`);
         return (data ?? []) as Released[];
       },
       markSent: async (jwt, emails) => {

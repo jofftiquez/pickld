@@ -6,6 +6,7 @@ import { endDay, inviteEmail } from '../waitlist-send/email.ts';
 import {
   handleWaitlistSend,
   type OutgoingEmail,
+  Refused,
   type Released,
   sendWithResend,
   type WaitlistSendDeps,
@@ -199,4 +200,14 @@ Deno.test('sendWithResend posts the batch with the key and throws on a refusal',
     threw = true;
   }
   assert(threw);
+});
+
+Deno.test('a founder Postgres refuses gets 403 with the reason, and nothing is sent', async () => {
+  for (const code of ['no_profile', 'not_founder'] as const) {
+    const { calls, deps } = setup();
+    deps.releaseTo = () => Promise.reject(new Refused(code));
+    const r = await post(deps, { emails: ['p0@example.com'] });
+    assertEquals([r.status, r.json.error.code], [403, code]);
+    assertEquals([calls.batches.length, calls.marked.length], [0, 0]);
+  }
 });
