@@ -169,6 +169,36 @@ describe('ProfileView', () => {
     expect(screen.getByTestId('profile-follow')).toHaveTextContent('Reading');
   });
 
+  it('opens the relationship menu from Reading or Read back, but Be a reader acts at once', async () => {
+    const onToggleReading = jest.fn();
+    const onOpenRelationship = jest.fn();
+    await renderView({ data: page('dale-id', false), onToggleReading, onOpenRelationship });
+    await fireEvent.press(screen.getByTestId('profile-follow'));
+    expect(onToggleReading).toHaveBeenCalledTimes(1);
+    expect(onOpenRelationship).not.toHaveBeenCalled();
+
+    await renderView({ data: page('dale-id', true), onToggleReading, onOpenRelationship });
+    await fireEvent.press(screen.getByTestId('profile-follow'));
+    expect(onOpenRelationship).toHaveBeenCalledTimes(1);
+
+    const notReader = page('dale-id', false);
+    await renderView({
+      data: { ...notReader, relationship: { ...notReader.relationship, reading: true } },
+      onToggleReading,
+      onOpenRelationship,
+    });
+    await fireEvent.press(screen.getByTestId('profile-follow'));
+    expect(onOpenRelationship).toHaveBeenCalledTimes(2);
+    expect(onToggleReading).toHaveBeenCalledTimes(1);
+  });
+
+  it('tags someone on your Close friends list', async () => {
+    await renderView({ data: page('dale-id', true), closeFriend: true });
+    expect(screen.getByTestId('profile-close-friend')).toHaveTextContent('Close friend');
+    await renderView({ data: page('dale-id', true) });
+    expect(screen.queryByTestId('profile-close-friend')).toBeNull();
+  });
+
   it('has a Stickers row on your own profile only (D-61)', async () => {
     const onOpenStickers = jest.fn();
     await renderView({ data: page('mika-id', false), onOpenStickers });

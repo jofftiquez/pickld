@@ -12,9 +12,11 @@ import { ProfileView } from '@/features/profile/ProfileView';
 import { isOwnProfile } from '@/features/profile/profileModel';
 import { useFollow } from '@/features/profile/useFollow';
 import { useMute } from '@/features/profile/useMute';
+import { RelationshipSheet } from '@/features/profile/RelationshipSheet';
 import { useProfile } from '@/features/profile/useProfile';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { useBlockFlow } from '@/features/safety/useBlockFlow';
+import { useCloseFriendIds, useSetCloseFriend } from '@/features/settings/closeFriends';
 import { profileUrl } from '@/lib/links';
 import { useScreenFocused } from '@/lib/useScreenFocused';
 
@@ -30,11 +32,26 @@ export default function ProfileScreen() {
   const mute = useMute(data?.viewerId ?? null);
   const { invites } = useInvites();
   const [reporting, setReporting] = useState(false);
+  const [relationshipOpen, setRelationshipOpen] = useState(false);
+  const closeFriends = useCloseFriendIds();
+  const setCloseFriend = useSetCloseFriend();
+  const closeFriend = data != null && (closeFriends.ids ?? []).includes(data.profile.id);
   const blockFlow = useBlockFlow(() => router.replace('/jars'));
 
   const back = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/jars');
+  };
+
+  const toggleReading = () => {
+    if (data) {
+      follow.setReading({
+        authorId: data.profile.id,
+        username: data.profile.username,
+        // Requested cancels the request (0176).
+        reading: !(data.relationship.reading || data.relationship.requested),
+      });
+    }
   };
 
   // First-time guide (FR-ONB-10): what reading someone means, once, on a profile of someone not read yet.
@@ -54,16 +71,9 @@ export default function ProfileScreen() {
         onOpenMoment={(momentId, jarId) =>
           router.push({ pathname: '/moment/[id]', params: { id: momentId, jar: jarId } })
         }
-        onToggleReading={() => {
-          if (data) {
-            follow.setReading({
-              authorId: data.profile.id,
-              username: data.profile.username,
-              // Requested cancels the request (0176).
-              reading: !(data.relationship.reading || data.relationship.requested),
-            });
-          }
-        }}
+        onToggleReading={toggleReading}
+        onOpenRelationship={() => setRelationshipOpen(true)}
+        closeFriend={closeFriend}
         followBusy={follow.busy}
         onToggleMute={() => {
           if (data) mute.setMuted(data.profile.id, !data.relationship.muted);
@@ -115,6 +125,18 @@ export default function ProfileScreen() {
           if (data) blockFlow.open({ id: data.profile.id, name: data.profile.display_name });
         }}
       />
+      {data ? (
+        <RelationshipSheet
+          visible={relationshipOpen}
+          name={data.profile.display_name}
+          relationship={data.relationship}
+          closeFriend={closeFriend}
+          failedSave={setCloseFriend.failed}
+          onClose={() => setRelationshipOpen(false)}
+          onToggleCloseFriend={(on) => setCloseFriend.toggle(data.profile.id, on)}
+          onToggleReading={toggleReading}
+        />
+      ) : null}
       {blockFlow.dialog}
     </View>
   );
