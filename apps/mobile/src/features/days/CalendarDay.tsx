@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { PRESSED_OPACITY } from '@/components/BaseButton';
+import { Icon } from '@/components/Icon';
 import { JarGraphic, VIEW_H, VIEW_W } from '@/components/JarGraphic';
 import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, radius, sizes, space } from '@/theme/tokens';
@@ -26,7 +27,7 @@ const HIT_SLOP = { top: slop, bottom: slop, left: slop, right: slop };
 
 /**
  * One day of the My jars month (Calendar): the day number over a jar that fills one layer per moment, with
- * the lid on once the day is published; future days disabled.
+ * the lid and a check on once the day is published; future days disabled.
  */
 export function CalendarDay({
   cell,
@@ -80,7 +81,25 @@ export function CalendarDay({
           />
         ) : null}
       </View>
+      {count > 0 && jar?.published_at ? <PublishedBadge /> : null}
     </Pressable>
+  );
+}
+
+/**
+ * The check on a published day's jar (Joff), in the cell's corner. Drawn only: the day's label already says
+ * "published", so it is hidden from screen readers.
+ */
+export function PublishedBadge({ inline = false }: { inline?: boolean }) {
+  return (
+    <View
+      style={[styles.badge, inline ? null : styles.badgeCorner]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID="day-published"
+    >
+      <Icon name="check" color="surface" size={sizes.publishedBadgeIcon} strokeWidth={3.2} />
+    </View>
   );
 }
 
@@ -98,4 +117,15 @@ const styles = StyleSheet.create({
   past: { backgroundColor: colors.dayCellEmpty },
   today: { borderWidth: sizes.todayRing, borderColor: colors.brand },
   selected: { borderWidth: sizes.todayRing, borderColor: colors.ink },
+  badge: {
+    width: sizes.publishedBadge,
+    height: sizes.publishedBadge,
+    borderRadius: radius.pill,
+    borderWidth: sizes.publishedBadgeRing,
+    borderColor: colors.surface,
+    backgroundColor: colors.brandText,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeCorner: { position: 'absolute', right: space.xs, bottom: space.xs },
 });

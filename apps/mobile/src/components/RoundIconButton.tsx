@@ -16,9 +16,10 @@ export type RoundIconButtonProps = {
   onPress: () => void;
   /**
    * `light` on app backgrounds; `glass` (white icon) over photos and the camera: lightly tinted Liquid Glass
-   * on iOS 26 (D-80), a dark frosted blur below that or with Reduce Transparency on (D-57).
+   * on iOS 26 (D-80), a dark frosted blur below that or with Reduce Transparency on (D-57); `plain` (ink icon, no
+   * circle) in a toolbar.
    */
-  variant?: 'light' | 'glass';
+  variant?: 'light' | 'glass' | 'plain';
   disabled?: boolean;
   accessibilityHint?: string;
   testID?: string;
@@ -49,7 +50,7 @@ export function RoundIconButton({
       testID={testID}
       style={[
         styles.base,
-        glass ? styles.glass : styles.light,
+        glass ? styles.glass : variant === 'plain' ? null : styles.light,
         pressed && !disabled ? { opacity: PRESSED_OPACITY } : null,
         disabled ? { opacity: DISABLED_OPACITY } : null,
       ]}

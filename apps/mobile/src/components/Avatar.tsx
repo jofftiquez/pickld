@@ -5,7 +5,7 @@ import { textStyle } from '@/theme/text';
 import { colors, radius, sizes } from '@/theme/tokens';
 import { photoSource } from '@/lib/image/photoCache';
 
-export type AvatarSize = 'sm' | 'notify' | 'feed' | 'header' | 'story' | 'md' | 'lg' | 'edit' | 'xl';
+export type AvatarSize = 'byline' | 'sm' | 'notify' | 'feed' | 'header' | 'story' | 'md' | 'lg' | 'edit' | 'xl';
 
 export type AvatarProps = {
   /** Display name: the accessible label, and the initials when there is no photo. */
@@ -20,6 +20,7 @@ export type AvatarProps = {
 };
 
 const diameter: Record<AvatarSize, number> = {
+  byline: sizes.avatarByline,
   sm: sizes.avatarSm,
   notify: sizes.notifyAvatar,
   feed: sizes.feedAvatar,
