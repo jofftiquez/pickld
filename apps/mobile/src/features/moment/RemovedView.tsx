@@ -1,9 +1,13 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { DangerButton } from '@/components/DangerButton';
+import { Dialog } from '@/components/Dialog';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RoundIconButton } from '@/components/RoundIconButton';
+import { SecondaryButton } from '@/components/SecondaryButton';
 import { formatShortDate } from '@/lib/format';
 import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, photo, radius, sizes, space, type Slot } from '@/theme/tokens';
@@ -23,6 +27,8 @@ export type RemovedViewProps = {
   /** Request a review state (M3-24). */
   review: ReviewState;
   onRequestReview: (message: string) => Promise<RequestReviewResult>;
+  /** Delete this moment, after the confirmation dialog (0184). False when it didn't go through. */
+  onDelete: () => Promise<boolean>;
   insets: { top: number; bottom: number };
   onClose: () => void;
 };
@@ -33,7 +39,8 @@ function jarDate(localDate: string): string {
 }
 
 /**
- * Moment removed notice (design: Removed; FR-PUB-07, FR-SAF-05). Only the owner reaches it.
+ * Moment removed notice (design: Removed; FR-PUB-07, FR-SAF-05). Only the owner reaches it. Delete this
+ * moment (0184) takes it out of their jar after a confirmation; an open review request is withdrawn.
  * TODO(M4-17): the "Read the community guidelines" link (Help).
  */
 export function RemovedView({
@@ -43,10 +50,22 @@ export function RemovedView({
   guideline,
   review,
   onRequestReview,
+  onDelete,
   insets,
   onClose,
 }: RemovedViewProps) {
   const { t } = useTranslation();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const runDelete = async () => {
+    setConfirmDelete(false);
+    setDeleting(true);
+    setDeleteFailed(false);
+    const ok = await onDelete();
+    setDeleting(false);
+    if (!ok) setDeleteFailed(true);
+  };
   const tag = t(`slots.${slot}`);
   const bodyStyle = [textStyle('body'), styles.body];
   return (
@@ -108,8 +127,34 @@ export function RemovedView({
         )}
         <ReviewCard review={review} onRequestReview={onRequestReview} />
         <View style={styles.spacer} />
+        {deleteFailed ? (
+          <Text accessibilityLiveRegion="polite" style={[textStyle('bodySmall'), { color: colors.danger }]}>
+            {t('moment.removed.deleteFailed')}
+          </Text>
+        ) : null}
+        <SecondaryButton
+          variant="outlineDanger"
+          label={t('moment.removed.delete')}
+          accessibilityHint={t('moment.removed.deleteHint')}
+          onPress={() => setConfirmDelete(true)}
+          disabled={deleting}
+          testID="moment-removed-delete"
+        />
         <PrimaryButton label={t('moment.removed.ok')} onPress={onClose} testID="moment-removed-ok" />
       </ScrollView>
+      <Dialog
+        visible={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title={t('moment.removed.deleteTitle')}
+        message={t(review === 'sent' ? 'moment.removed.deleteMessageReview' : 'moment.removed.deleteMessage')}
+        testID="delete-removed-dialog"
+      >
+        <DangerButton
+          label={t('moment.removed.deleteConfirm')}
+          onPress={() => void runDelete()}
+          testID="delete-removed-confirm"
+        />
+      </Dialog>
     </View>
   );
 }

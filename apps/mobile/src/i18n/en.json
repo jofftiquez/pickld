@@ -624,7 +624,14 @@
       "title": "We removed one of your moments",
       "bodyGuideline": "It didn’t follow our community guidelines on <bold>{{guideline}}</bold>. Your other moments and your account aren’t affected.",
       "body": "It didn’t follow our community guidelines. Your other moments and your account aren’t affected.",
-      "ok": "OK"
+      "ok": "OK",
+      "delete": "Delete this moment",
+      "deleteHint": "Asks before it takes this moment out of your jar",
+      "deleteTitle": "Delete this moment?",
+      "deleteMessage": "It leaves your jar and you can fill the slot again. We keep a record of the removal.",
+      "deleteMessageReview": "It leaves your jar and you can fill the slot again. Your review request is withdrawn. We keep a record of the removal.",
+      "deleteConfirm": "Delete",
+      "deleteFailed": "Couldn’t delete it. Check your connection and try again."
     },
     "review": {
       "available": {

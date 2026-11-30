@@ -1154,6 +1154,7 @@ export type Database = {
           is_private: boolean;
           jar_id: string;
           like_count: number;
+          owner_deleted_at: string | null;
           pending_caption: string | null;
           pending_edits: Json | null;
           pending_photo_path: string | null;
@@ -1180,6 +1181,7 @@ export type Database = {
           is_private?: boolean;
           jar_id: string;
           like_count?: number;
+          owner_deleted_at?: string | null;
           pending_caption?: string | null;
           pending_edits?: Json | null;
           pending_photo_path?: string | null;
@@ -1205,6 +1207,7 @@ export type Database = {
           is_private?: boolean;
           jar_id?: string;
           like_count?: number;
+          owner_deleted_at?: string | null;
           pending_caption?: string | null;
           pending_edits?: Json | null;
           pending_photo_path?: string | null;
@@ -2442,6 +2445,7 @@ export type Database = {
         }[];
       };
       delete_comment: { Args: { comment_id: string }; Returns: undefined };
+      delete_removed_moment: { Args: { p_moment: string }; Returns: undefined };
       discover_jars_page: {
         Args: { cursor_at?: string; cursor_id?: string; cursor_network?: boolean };
         Returns: {
@@ -2648,6 +2652,7 @@ export type Database = {
         };
         Returns: string;
       };
+      jar_has_removed_moment: { Args: { p_jar: string }; Returns: boolean };
       mark_feed_seen: { Args: Record<PropertyKey, never>; Returns: string };
       memories_month_recap: {
         Args: { month: string };

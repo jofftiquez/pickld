@@ -103,6 +103,16 @@ export async function requestReview(userId: string, itemId: string, message: str
   return error.code === '23505' || error.code === '42501' ? 'alreadySent' : 'error';
 }
 
+/**
+ * Delete this moment on the removed notice (0184). A removed moment is the moderation record, so the server
+ * hides it from the owner instead of deleting it, withdraws an open review request and keeps the rest.
+ * False when it didn't go through (usually no connection).
+ */
+export async function deleteRemovedMoment(momentId: string): Promise<boolean> {
+  const { error } = await getSupabase().rpc('delete_removed_moment', { p_moment: momentId });
+  return !error;
+}
+
 /** Longest appeal message (appeals.message check). */
 export const APPEAL_MAX = 500;
 

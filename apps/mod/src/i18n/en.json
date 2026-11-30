@@ -180,6 +180,7 @@
       "escalate": "Escalated",
       "suspend": "Suspended",
       "lift_suspension": "Lifted suspension",
+      "owner_delete": "Owner deleted their removed moment",
       "waitlist_export": "Downloaded waitlist",
       "waitlist_remove": "Removed waitlist email",
       "studio_pack_create": "Created sticker pack",
