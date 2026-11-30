@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Visibility } from '@/lib/visibility';
 import { colors, radius, sizes } from '@/theme/tokens';
 
-import { Icon } from './Icon';
+import { Icon, type IconSize } from './Icon';
 import type { IconName } from './icons';
 
 /**
@@ -21,7 +21,7 @@ export type VisibilityBadgeProps = {
   visibility: Visibility;
   /** `glass` over a photo on Today, `badge` (darker) on the small Publish review photos. */
   tone?: 'glass' | 'badge';
-  iconSize?: number;
+  iconSize?: IconSize;
   testID?: string;
 };
 
@@ -37,7 +37,7 @@ export function VisibilityBadge({ visibility, tone = 'glass', iconSize = 14, tes
       importantForAccessibility="no-hide-descendants"
       style={[styles.badge, { backgroundColor: colors[tone] }]}
     >
-      <Icon name={VISIBILITY_ICON[visibility]} color="surface" size={iconSize} strokeWidth={2} />
+      <Icon name={VISIBILITY_ICON[visibility]} color="surface" size={iconSize} />
     </View>
   );
 }

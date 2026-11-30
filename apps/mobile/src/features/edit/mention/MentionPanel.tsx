@@ -118,7 +118,7 @@ export function MentionPanel({ selected, taggedIds, onAdd, onUpdate }: MentionPa
                         {person.displayName}
                       </Text>
                     </View>
-                    {current || taken ? <Icon name="check" color="brandText" size={18} strokeWidth={2.4} /> : null}
+                    {current || taken ? <Icon name="check" color="brandText" size={16} /> : null}
                   </View>
                 )}
               </Pressable>

@@ -240,7 +240,7 @@ export function JarPageView({
               textWeight: '800',
               paddingHorizontal: space.lg + 2,
               stretch: false,
-              icon: { size: 16, strokeWidth: 2.4 },
+              icon: { size: 16 },
             }}
           />
         ) : null}

@@ -356,7 +356,7 @@ export function CropView(props: CropViewProps) {
           </View>
         ) : (
           <View style={styles.zoomRow}>
-            <Icon name="zoomOut" color="muted" size={crop.zoomIcon} strokeWidth={2} />
+            <Icon name="zoomOut" color="muted" size={crop.zoomIcon} />
             <TextSizeSlider
               value={Math.round(state.zoom * PERCENT)}
               min={MIN_ZOOM * PERCENT}
@@ -367,7 +367,7 @@ export function CropView(props: CropViewProps) {
               accessibilityLabel={t('crop.zoom')}
               testID="crop-zoom"
             />
-            <Icon name="zoomIn" color="muted" size={crop.zoomIcon} strokeWidth={2} />
+            <Icon name="zoomIn" color="muted" size={crop.zoomIcon} />
           </View>
         )}
         {/* Fit's options take the note's place, so the sheet keeps its height (MOMENT_CROP_SHEET_HEIGHT). */}

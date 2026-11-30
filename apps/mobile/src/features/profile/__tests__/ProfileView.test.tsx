@@ -6,6 +6,7 @@ import { buildProfileJars } from '../profileModel';
 import type { ProfilePage } from '../useProfile';
 import { ProfileView, type ProfileViewProps } from '../ProfileView';
 import { sizes } from '@/theme/tokens';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 const insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -194,7 +195,7 @@ describe('ProfileView', () => {
 
   it('tags someone on your Close friends list', async () => {
     await renderView({ data: page('dale-id', true), closeFriend: true });
-    expect(screen.getByTestId('profile-close-friend')).toHaveTextContent('Close friend');
+    expect(screen.getByTestId('profile-close-friend')).toHaveTextContent('Close friend', withoutIcons);
     await renderView({ data: page('dale-id', true) });
     expect(screen.queryByTestId('profile-close-friend')).toBeNull();
   });

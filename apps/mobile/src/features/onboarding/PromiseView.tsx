@@ -100,7 +100,7 @@ export function PromiseView({
         <Card style={styles.card} testID="promise-card">
           {points.map((point) => (
             <View key={point} style={styles.point}>
-              <Icon name="check" color="brand" size={22} />
+              <Icon name="check" color="brand" size={20} />
               <Text style={[textStyle('body', '500'), styles.pointText]}>{point}</Text>
             </View>
           ))}
@@ -159,7 +159,7 @@ export function PromiseView({
               />
             </Svg>
             <View style={styles.holdButton}>
-              <Icon name="fingerprint" color="surface" size={30} />
+              <Icon name="fingerprint" color="surface" size={24} />
             </View>
           </Pressable>
           <Text style={[textStyle('body', '700'), { color: colors.ink }]}>

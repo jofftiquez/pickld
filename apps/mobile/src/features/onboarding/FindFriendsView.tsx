@@ -78,7 +78,7 @@ export function FindFriendsView({
         </View>
         <Card style={[styles.card, large && styles.wrap]} testID="friends-find-card">
           <View style={[styles.icon, { backgroundColor: colors.brandTint }]}>
-            <Icon name="selfie" color="brandText" size={22} />
+            <Icon name="selfie" color="brandText" size={20} />
           </View>
           <View style={[styles.text, large && styles.textLarge]}>
             <Text style={[textStyle('cardTitle'), { color: colors.ink }]}>{t('setup.friends.find')}</Text>
@@ -103,7 +103,7 @@ export function FindFriendsView({
         </Card>
         <Card style={[styles.card, large && styles.wrap]} testID="friends-invite-card">
           <View style={[styles.icon, { backgroundColor: colors.tileIconWell }]}>
-            <Icon name="link" color="ink" size={22} />
+            <Icon name="link" color="ink" size={20} />
           </View>
           <View style={[styles.text, large && styles.textLarge]}>
             <Text style={[textStyle('cardTitle'), { color: colors.ink }]}>{t('setup.friends.invite')}</Text>

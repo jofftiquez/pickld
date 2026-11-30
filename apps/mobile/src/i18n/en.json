@@ -1586,7 +1586,6 @@
     "signUp": {
       "title": "Create your account",
       "body": "It takes less than a minute.",
-      "apple": "Continue with Apple",
       "email": "Continue with email",
       "haveAccount": "Already have an account?",
       "signIn": "Sign in",
@@ -1598,7 +1597,6 @@
     "signIn": {
       "title": "Welcome back",
       "body": "Your jars are right where you left them.",
-      "apple": "Sign in with Apple",
       "hint": "We’ll email you a 6-digit code. No password needed.",
       "send": "Send sign-in code",
       "newHere": "New here? Create an account",

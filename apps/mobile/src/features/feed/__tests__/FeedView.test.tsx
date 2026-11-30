@@ -3,6 +3,7 @@ import { Dimensions, FlatList } from 'react-native';
 
 import type { FeedAuthor, FeedJar } from '../feedModel';
 import { FeedView, type FeedViewProps } from '../FeedView';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 // Reanimated needs native worklets; JarGraphic only uses it to animate a new layer.
 jest.mock('react-native-reanimated', () => {
@@ -164,7 +165,7 @@ describe('FeedView', () => {
     expect(screen.getByTestId('feed-authors')).toBeTruthy();
     // Reading someone with no jars yet: the quiet state, inside the refreshable list (D-87).
     expect(screen.getByRole('header', { name: 'No jars yet' })).toBeTruthy();
-    expect(screen.getByTestId('feed-quiet-refresh-hint')).toHaveTextContent('Pull down to refresh');
+    expect(screen.getByTestId('feed-quiet-refresh-hint')).toHaveTextContent('Pull down to refresh', withoutIcons);
     expect(screen.getByRole('button', { name: 'Find more people' })).toBeTruthy();
   });
 

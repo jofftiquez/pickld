@@ -1,5 +1,5 @@
-import { StyleSheet, type Insets, type ViewStyle } from 'react-native';
-import type { screen } from '@testing-library/react-native';
+import { StyleSheet, type ImageStyle, type Insets, type TextStyle, type ViewStyle } from 'react-native';
+import { getDefaultNormalizer, type screen } from '@testing-library/react-native';
 
 import { sizes } from '@/theme/tokens';
 
@@ -7,6 +7,20 @@ export type Element = ReturnType<typeof screen.getByRole>;
 
 export function flatStyle(el: Element): ViewStyle {
   return StyleSheet.flatten(el.props.style) ?? {};
+}
+
+/**
+ * For toHaveTextContent on a view with icons: icons are glyphs in the Private Use Area of the Phosphor font, so
+ * they show up in text content as invisible characters. This leaves them out and compares only the words.
+ */
+export const withoutIcons = {
+  normalizer: (text: string) => getDefaultNormalizer()(text.replace(/[\uE000-\uF8FF]/g, '')),
+};
+
+/** The color an <Icon> draws in: its glyph's text color, or the tint on the "P" logo image. */
+export function iconColor(el: Element): unknown {
+  const style: TextStyle & ImageStyle = StyleSheet.flatten(el.props.style) ?? {};
+  return style.color ?? style.tintColor;
 }
 
 /** Asserts the visual box plus hitSlop is at least 44 × 44 in both directions. */

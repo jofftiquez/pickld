@@ -136,7 +136,7 @@ export function MyStickersView({
 
         <Card style={large ? styles.restoreCardStacked : styles.restoreCard}>
           <View style={styles.restoreIcon}>
-            <Icon name="download" size={20} strokeWidth={1.8} />
+            <Icon name="download" size={20} />
           </View>
           <View style={[styles.restoreText, large && styles.restoreTextStacked]}>
             <Text style={[textStyle('cardTitle', '800'), { color: colors.ink }]}>{t('myStickers.restoreTitle')}</Text>
@@ -247,7 +247,7 @@ function PackRow({
     >
       <GestureDetector gesture={pan}>
         <View style={styles.grip} hitSlop={space.sm}>
-          <Icon name="grip" size={20} strokeWidth={2} color="chevron" />
+          <Icon name="grip" size={20} color="chevron" />
         </View>
       </GestureDetector>
       <View style={[styles.tile, { backgroundColor: stickerTool.packTint[pack.slug] ?? stickerTool.packTintDefault }]}>

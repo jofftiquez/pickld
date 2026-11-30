@@ -64,7 +64,7 @@ export function ScanView({
         testID="scan-denied"
       >
         <View style={styles.deniedMessage}>
-          <Icon name="cameraOff" color="surface" size={34} strokeWidth={1.8} />
+          <Icon name="cameraOff" color="surface" size={32} />
           <Text accessibilityRole="header" style={[textStyle('sectionTitle'), styles.centered, styles.onDark]}>
             {t('join.cameraOffTitle')}
           </Text>

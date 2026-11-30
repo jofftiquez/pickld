@@ -211,7 +211,7 @@ export function ShareCardView({
               testID={`share-${key}`}
             >
               <View style={[styles.actionWell, key === 'shareTo' && styles.actionWellMain]}>
-                <Icon name={icon} color={key === 'shareTo' ? 'surface' : 'ink'} size={22} />
+                <Icon name={icon} color={key === 'shareTo' ? 'surface' : 'ink'} size={20} />
               </View>
               <Text style={[textStyle('bodySmall', '500'), styles.actionLabel]}>{t(`share.${key}`)}</Text>
             </Pressable>

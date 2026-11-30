@@ -101,7 +101,7 @@ export function Toast({
         onAccessibilityEscape={hide}
         testID={testID ?? 'toast'}
       >
-        <Icon name={icon} color="brand" size={20} strokeWidth={2.4} />
+        <Icon name={icon} color="brand" size={20} />
         <Text style={[textStyle('bodyMedium', '700'), styles.message]}>{message}</Text>
         {action ? (
           <Pressable

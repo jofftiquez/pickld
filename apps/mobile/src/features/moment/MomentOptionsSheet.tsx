@@ -130,7 +130,7 @@ export function MomentOptionsSheet(props: MomentOptionsSheetProps) {
               trailing={
                 <View style={styles.trailingValue}>
                   <Text style={[textStyle('bodyMedium', '500'), styles.muted]}>{visibilityLabel}</Text>
-                  <Icon name="chevronRight" color="chevron" size={18} strokeWidth={2} />
+                  <Icon name="chevronRight" color="chevron" size={16} />
                 </View>
               }
               disabled={busy}
@@ -141,7 +141,7 @@ export function MomentOptionsSheet(props: MomentOptionsSheetProps) {
             icon="grid"
             label={t('momentOptions.move')}
             onPress={() => setPage('move')}
-            trailing={<Icon name="chevronRight" color="chevron" size={18} strokeWidth={2} />}
+            trailing={<Icon name="chevronRight" color="chevron" size={16} />}
             disabled={busy}
             testID="moment-options-move"
           />

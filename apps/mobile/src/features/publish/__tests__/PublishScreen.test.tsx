@@ -9,6 +9,7 @@ import type { QueueItem } from '@/lib/queue/store';
 import { useToastStore } from '@/lib/toast';
 
 import PublishScreen from '../../../../app/publish';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 // The real /publish route with useToday and the publish mutation; only the edges are fakes: Supabase,
 // the SQLite queue, the router, analytics and the phone zone.
@@ -202,6 +203,7 @@ describe('/publish: Publish review (FR-PUB-01, FR-PUB-03)', () => {
     expect(screen.getByTestId('publish-subtitle')).toHaveTextContent('Tue, Nov 10 · 4 of 8 moments');
     expect(screen.getByTestId('publish-note')).toHaveTextContent(
       '2 private moments won’t be shared. You can still add the 4 missing ones later today.',
+      withoutIcons,
     );
     expect(screen.getByLabelText('#selfie, private')).toBeTruthy();
     expect(screen.getByLabelText('#morning, private')).toBeTruthy();
@@ -303,6 +305,7 @@ describe('/publish?date=: a past day’s jar', () => {
     );
     expect(screen.getByTestId('publish-note')).toHaveTextContent(
       'You can still add the 7 missing ones from this day’s page.',
+      withoutIcons,
     );
 
     await fireEvent.press(screen.getByRole('button', { name: 'Publish jar' }));

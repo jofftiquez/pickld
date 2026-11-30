@@ -73,7 +73,7 @@ export function SelectField<T extends string | number>({
         >
           {selected?.label ?? placeholder}
         </Text>
-        {chip ? null : <Icon name="chevronDown" size={18} strokeWidth={2} />}
+        {chip ? null : <Icon name="chevronDown" size={16} />}
       </Pressable>
       <BottomSheet visible={open} onClose={() => setOpen(false)} accessibilityLabel={label} scrollable>
         <Text accessibilityRole="header" style={[textStyle('body', '700'), styles.title]}>

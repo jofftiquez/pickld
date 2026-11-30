@@ -237,7 +237,7 @@ export function TextPanel({ selected, textCount, onAdd, onChange, onDeselect }: 
           style={[styles.toggle, style.outline ? styles.toggleOn : styles.off]}
           testID="editor-text-outline"
         >
-          <Icon name="edit" size={18} strokeWidth={2} />
+          <Icon name="edit" size={16} />
           <Text style={[textStyle('label'), styles.toggleText]}>{t('editText.outline')}</Text>
         </Pressable>
         <View style={styles.spacer} />
@@ -253,7 +253,7 @@ export function TextPanel({ selected, textCount, onAdd, onChange, onDeselect }: 
               style={[styles.align, on ? styles.alignOn : styles.off]}
               testID={`editor-text-align-${align}`}
             >
-              <Icon name={align === 'left' ? 'alignLeft' : 'alignCenter'} size={18} strokeWidth={2} />
+              <Icon name={align === 'left' ? 'alignLeft' : 'alignCenter'} size={16} />
             </Pressable>
           );
         })}

@@ -121,7 +121,7 @@ export function AuthView({
         {onApple ? (
           <>
             <View style={styles.providers}>
-              <AppleButton label={t(`${k}.apple`)} disabled={busy} onPress={onApple} testID="auth-apple" />
+              <AppleButton mode={mode === 'signUp' ? 'signUp' : 'signIn'} disabled={busy} onPress={onApple} testID="auth-apple" />
             </View>
             <View style={styles.or} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <View style={styles.rule} />

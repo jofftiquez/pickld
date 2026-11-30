@@ -63,7 +63,7 @@ export function DeleteAccountView(props: DeleteAccountViewProps) {
       />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.warning}>
-          <Icon name="warning" size={28} strokeWidth={2} color="danger" />
+          <Icon name="warning" size={24} color="danger" />
         </View>
         <Text
           maxFontSizeMultiplier={maxTextScale.title}
@@ -83,7 +83,7 @@ export function DeleteAccountView(props: DeleteAccountViewProps) {
 
         <Card style={styles.exportCard} testID="delete-export">
           <View style={styles.exportIcon}>
-            <Icon name="download" size={20} strokeWidth={2} />
+            <Icon name="download" size={20} />
           </View>
           <View style={styles.exportText}>
             <Text style={[textStyle('cardTitle', '800'), { color: colors.ink }]}>{t('deleteAccount.keep')}</Text>

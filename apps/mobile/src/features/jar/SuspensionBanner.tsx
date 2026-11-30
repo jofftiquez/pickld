@@ -31,7 +31,7 @@ export function SuspensionBanner({ until, tz }: SuspensionBannerProps) {
       accessibilityLabel={`${title} ${body}`}
       style={styles.banner}
     >
-      <Icon name="lock" color="surface" size={18} strokeWidth={2} />
+      <Icon name="lock" color="surface" size={16} />
       <Text style={[textStyle('bodySmall'), styles.text]}>
         <Text style={textStyle('bodySmall', '700')}>{title}</Text> {body}
       </Text>

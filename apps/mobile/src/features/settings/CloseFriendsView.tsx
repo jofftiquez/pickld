@@ -66,7 +66,7 @@ export function CloseFriendsView({
           </Text>
         ) : null}
         <View style={styles.search}>
-          <Icon name="search" color="muted" size={18} />
+          <Icon name="search" color="muted" size={16} />
           <TextInput
             value={query}
             onChangeText={onChangeQuery}

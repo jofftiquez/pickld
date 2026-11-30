@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { EmptyState } from '../EmptyState';
-import { expectMinTapArea } from './testUtils';
+import { expectMinTapArea, withoutIcons } from './testUtils';
 
 jest.mock('../JarGraphic', () => ({ JarGraphic: () => null, MAX_LAYERS: 8 }));
 
@@ -29,8 +29,8 @@ describe('EmptyState (D-87)', () => {
 
   it('adds the pull-to-refresh hint on a refreshable list; with no body, the title stands alone', async () => {
     await render(<EmptyState illustration="jar" title="No jars yet" refreshable testID="empty" />);
-    expect(screen.getByTestId('empty')).toHaveTextContent(/^No jars yetPull down to refresh$/);
-    expect(screen.getByTestId('empty-refresh-hint')).toHaveTextContent('Pull down to refresh');
+    expect(screen.getByTestId('empty')).toHaveTextContent(/^No jars yetPull down to refresh$/, withoutIcons);
+    expect(screen.getByTestId('empty-refresh-hint')).toHaveTextContent('Pull down to refresh', withoutIcons);
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

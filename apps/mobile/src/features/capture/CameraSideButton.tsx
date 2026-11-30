@@ -41,7 +41,7 @@ export function CameraSideButton({
         pressed ? { opacity: PRESSED_OPACITY } : null,
       ]}
     >
-      <Icon name={icon} color="surface" size={22} strokeWidth={2} />
+      <Icon name={icon} color="surface" size={20} />
     </Pressable>
   );
 }

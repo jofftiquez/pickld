@@ -33,7 +33,7 @@ export function BackToTopButton({ onPress, bottom, testID = 'back-to-top' }: Bac
             paddingHorizontal: space.lg,
             shadow: shadow.floating,
             stretch: false,
-            icon: { size: 16, strokeWidth: 2.4 },
+            icon: { size: 16 },
             maxTextScale: 1.5,
           }}
         />

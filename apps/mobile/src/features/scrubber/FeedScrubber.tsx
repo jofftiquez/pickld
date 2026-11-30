@@ -186,7 +186,7 @@ export function FeedScrubber({
             hitSlop={{ left: space.md, right: space.xs }}
             testID={`${testID}-handle`}
           >
-            <Icon name="chevronUpDown" color="ink" size={18} strokeWidth={2.2} />
+            <Icon name="chevronUpDown" color="ink" size={16} />
           </View>
         </GestureDetector>
       </Animated.View>

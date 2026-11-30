@@ -101,7 +101,7 @@ export function OverlayItem({ overlay, renderer, photo, selected, live, onAction
         <View style={StyleSheet.absoluteFill} testID={`overlay-${id}-selected`}>
           <View style={styles.outline} />
           <View style={[styles.control, styles.delete]}>
-            <Icon name="close" color="ink" size={sizes.overlayDeleteIcon} strokeWidth={2.6} />
+            <Icon name="close" color="ink" size={sizes.overlayDeleteIcon} />
           </View>
           <View style={[styles.control, styles.handle]} />
         </View>

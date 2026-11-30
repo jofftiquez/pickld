@@ -5,7 +5,7 @@ import { hitSlopFor } from '@/lib/hitSlop';
 import { textStyle, type FontWeight, type TextVariant } from '@/theme/text';
 import { colors, radius, sizes, space } from '@/theme/tokens';
 
-import { Icon } from './Icon';
+import { Icon, type IconSize } from './Icon';
 import type { IconName } from './icons';
 
 /** Props every text button shares. `label` is already translated. */
@@ -33,8 +33,8 @@ export type ButtonTone = {
   shadow?: ViewStyle;
   /** Fill the parent's width (full-width screen buttons) or hug the label (pills). */
   stretch: boolean;
-  /** Icon size and stroke; defaults to 20 and 2. */
-  icon?: { size: number; strokeWidth: number };
+  /** Icon size; defaults to 20. */
+  icon?: { size: IconSize };
   /** Stop the label growing past this text scale (a button laid over something, like Change cover). */
   maxTextScale?: number;
 };
@@ -56,7 +56,7 @@ export function BaseButton({
 }: ButtonProps & { tone: ButtonTone }) {
   const [pressed, setPressed] = useState(false);
   const iconView = icon ? (
-    <Icon name={icon} color={tone.text} size={tone.icon?.size ?? 20} strokeWidth={tone.icon?.strokeWidth ?? 2} />
+    <Icon name={icon} color={tone.text} size={tone.icon?.size ?? 20} />
   ) : null;
   return (
     <Pressable

@@ -66,7 +66,7 @@ export function CheckEmailView({
         <RoundIconButton icon="back" accessibilityLabel={t('auth.back')} onPress={onBack} testID="auth-back" />
         <View style={styles.middle}>
           <View style={styles.well}>
-            <Icon name="mail" color="brandText" size={sizes.checkEmailIcon} strokeWidth={2.4} />
+            <Icon name="mail" color="brandText" size={sizes.checkEmailIcon} />
           </View>
           <Text
             maxFontSizeMultiplier={maxTextScale.title}

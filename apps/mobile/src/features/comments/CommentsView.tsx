@@ -275,7 +275,7 @@ export function CommentsView({
                 onPress={() => setReplyTo(null)}
                 testID="comments-cancel-reply"
               >
-                <Icon name="close" color="muted" size={16} strokeWidth={2} />
+                <Icon name="close" color="muted" size={16} />
               </Pressable>
             </View>
           ) : null}
@@ -316,7 +316,7 @@ export function CommentsView({
               {isSending ? (
                 <ActivityIndicator color={colors.surface} />
               ) : (
-                <Icon name="send" color="surface" size={18} strokeWidth={2} />
+                <Icon name="send" color="surface" size={16} />
               )}
             </Pressable>
           </View>

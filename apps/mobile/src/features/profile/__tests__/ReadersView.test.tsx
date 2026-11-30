@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ProfileRow } from '../profileModel';
 import { ReadersView, type ReadersViewProps } from '../ReadersView';
 import type { FollowListRow } from '../useFollowList';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 // Reanimated needs native worklets; Dialog only uses it for its entrance.
 jest.mock('react-native-reanimated', () => {
@@ -135,7 +136,7 @@ describe('ReadersView', () => {
 
   it('says when a search matches nobody', async () => {
     await renderView({ query: 'zzz', rows: [] });
-    expect(screen.getByTestId('readers-empty')).toHaveTextContent(/^No one found$/);
+    expect(screen.getByTestId('readers-empty')).toHaveTextContent(/^No one found$/, withoutIcons);
   });
 
   it('your empty Authors list offers Find people; someone else’s does not (D-87)', async () => {

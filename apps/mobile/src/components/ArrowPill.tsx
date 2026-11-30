@@ -54,7 +54,7 @@ function Arrow({ icon, accessibilityLabel, onPress, testID }: ArrowPillArrow & {
       testID={testID}
       style={[styles.arrow, disabled ? { opacity: DISABLED_OPACITY } : pressed ? { opacity: PRESSED_OPACITY } : null]}
     >
-      <Icon name={icon} color="ink" size={20} strokeWidth={2} />
+      <Icon name={icon} color="ink" size={20} />
     </Pressable>
   );
 }

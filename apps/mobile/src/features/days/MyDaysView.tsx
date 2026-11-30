@@ -150,7 +150,7 @@ export function MyDaysView({
                 style={[styles.monthButton, monthPressed ? { opacity: PRESSED_OPACITY } : null]}
               >
                 <Text style={[textStyle('bodySmall', '700'), styles.monthText]}>{month}</Text>
-                <Icon name="chevronDown" size={sizes.monthButtonIcon} strokeWidth={2.4} color="ink" />
+                <Icon name="chevronDown" size={sizes.monthButtonIcon} color="ink" />
               </Pressable>
               {/* Part of the pill's spoken label already. */}
               <Text
@@ -203,7 +203,7 @@ export function MyDaysView({
             <View style={styles.countPill}>
               <Text style={[textStyle('label', '700'), { color: colors.brandText }]}>{unpublishedCount}</Text>
             </View>
-            <Icon name="chevronRight" size={sizes.monthButtonIcon} strokeWidth={2.4} color="chevron" />
+            <Icon name="chevronRight" size={sizes.monthButtonIcon} color="chevron" />
           </Pressable>
         ) : null}
         {guideTip ? <View style={styles.guideTip}>{guideTip}</View> : null}
@@ -268,7 +268,7 @@ export function MyDaysView({
                 textWeight: '700',
                 paddingHorizontal: space.md,
                 stretch: false,
-                icon: { size: sizes.monthButtonIcon, strokeWidth: 2.2 },
+                icon: { size: sizes.monthButtonIcon },
               }}
             />
           </View>

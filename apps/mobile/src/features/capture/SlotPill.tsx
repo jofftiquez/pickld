@@ -58,7 +58,7 @@ export function SlotPill({ slot, time, onPress }: SlotPillProps) {
         >
           {slot}
         </Text>
-        <Icon name="chevronDown" color="surface" size={sizes.slotPillChevron} strokeWidth={2.4} />
+        <Icon name="chevronDown" color="surface" size={sizes.slotPillChevron} />
       </View>
       <Text style={[textStyle('caption', '500'), styles.when]}>{when}</Text>
     </Pressable>

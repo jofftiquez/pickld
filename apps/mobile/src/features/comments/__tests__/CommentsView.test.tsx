@@ -6,6 +6,7 @@ import { radius, space } from '@/theme/tokens';
 
 import { buildThread, COMMENT_MAX, type CommentRow } from '../commentsModel';
 import { CommentsView, type CommentsViewProps } from '../CommentsView';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 // The delete Dialog and the list's scroll-to-end only ask Reanimated whether Reduce Motion is on.
 jest.mock('react-native-reanimated', () => ({ __esModule: true, useReducedMotion: () => false }));
@@ -93,7 +94,7 @@ describe('CommentsView', () => {
   it('replies to a comment and clears the input once it is saved', async () => {
     const { onSend } = await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Reply to Mika Reyes' }));
-    expect(screen.getByTestId('comments-replying')).toHaveTextContent('Replying to Mika Reyes');
+    expect(screen.getByTestId('comments-replying')).toHaveTextContent('Replying to Mika Reyes', withoutIcons);
     await fireEvent.changeText(screen.getByTestId('comments-input'), '  See you there  ');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(onSend).toHaveBeenCalledWith('See you there', 'c1');

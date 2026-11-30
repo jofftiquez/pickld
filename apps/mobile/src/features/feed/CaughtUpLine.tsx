@@ -28,7 +28,7 @@ export function CaughtUpLine({ timeline }: CaughtUpLineProps) {
       <View style={styles.rule}>
         <View style={styles.hairline} />
         <View style={styles.check}>
-          <Icon name="check" color="brandText" size={18} strokeWidth={2.4} />
+          <Icon name="check" color="brandText" size={16} />
         </View>
         <View style={styles.hairline} />
       </View>

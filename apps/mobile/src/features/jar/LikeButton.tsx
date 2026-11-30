@@ -49,7 +49,7 @@ export function LikeButton({ count, liked, height, onPress, hideCount = false, t
       testID={testID}
     >
       <Animated.View style={heart} testID={liked ? `like-heart-${reduceMotion ? 'fade' : 'pop'}` : 'like-heart'}>
-        <Icon name="heart" color="brandText" size={16} strokeWidth={2.2} filled={liked} />
+        <Icon name="heart" color="brandText" size={16} filled={liked} />
       </Animated.View>
       {hideCount ? null : <Text style={[textStyle('bodyMedium', '700'), { color: colors.brandText }]}>{count}</Text>}
     </Pressable>

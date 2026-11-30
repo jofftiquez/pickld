@@ -10,6 +10,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import type { FeedMoment } from '../momentsModel';
 import { MomentsFeedView, type MomentsFeedViewProps } from '../MomentsFeedView';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 const ME = 'me-id';
 
@@ -190,7 +191,7 @@ describe('MomentsFeedView', () => {
     expect(screen.getByText('No moments yet')).toBeTruthy();
     expect(screen.queryByTestId('feed-find-people-card')).toBeNull();
     // Inside the refreshable list, with the hint (D-87).
-    expect(screen.getByTestId('feed-empty-refresh-hint')).toHaveTextContent('Pull down to refresh');
+    expect(screen.getByTestId('feed-empty-refresh-hint')).toHaveTextContent('Pull down to refresh', withoutIcons);
   });
 
   it('reading people with no moments yet shows the quiet state, and a spinner while loading', async () => {
@@ -199,7 +200,7 @@ describe('MomentsFeedView', () => {
     expect(screen.queryByTestId('feed-find-people-card')).toBeNull();
     expect(screen.getByRole('header', { name: 'No moments yet' })).toBeTruthy();
     expect(screen.getByText('People you read haven’t added one yet.')).toBeTruthy();
-    expect(screen.getByTestId('moments-empty-refresh-hint')).toHaveTextContent('Pull down to refresh');
+    expect(screen.getByTestId('moments-empty-refresh-hint')).toHaveTextContent('Pull down to refresh', withoutIcons);
     await fireEvent.press(screen.getByRole('button', { name: 'Find more people' }));
     expect(h.onFindPeople).toHaveBeenCalled();
     await setup({ moments: undefined, authors: undefined, isLoading: true });

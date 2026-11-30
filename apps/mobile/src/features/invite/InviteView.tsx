@@ -180,7 +180,7 @@ export function InviteView({
                 style={styles.reset}
                 testID="invite-link-reset"
               >
-                <Icon name="reset" size={14} strokeWidth={2.4} color="brandLink" />
+                <Icon name="reset" size={14} color="brandLink" />
                 <Text style={[textStyle('bodySmall', '700'), styles.resetText]}>{t('invite.resetLink')}</Text>
               </Pressable>
               <Toggle
@@ -307,7 +307,7 @@ function Grid({ children }: { children: ReactNode[] }) {
 function IconWell({ icon, tone }: { icon: IconName; tone: 'brand' | 'plain' }) {
   return (
     <View style={[styles.well, { backgroundColor: tone === 'brand' ? colors.brandTint : colors.tileIconWell }]}>
-      <Icon name={icon} size={20} strokeWidth={2} color={tone === 'brand' ? 'brandText' : 'ink'} />
+      <Icon name={icon} size={20} color={tone === 'brand' ? 'brandText' : 'ink'} />
     </View>
   );
 }

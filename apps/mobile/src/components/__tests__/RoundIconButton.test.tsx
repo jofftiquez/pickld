@@ -4,7 +4,7 @@ import { AccessibilityInfo } from 'react-native';
 
 import { RoundIconButton } from '../RoundIconButton';
 import { colors, glassGlyph, radius, sizes } from '@/theme/tokens';
-import { expectMinTapArea, flatStyle } from './testUtils';
+import { expectMinTapArea, flatStyle, iconColor } from './testUtils';
 
 describe('RoundIconButton', () => {
   it('light: 44 px white circle with an ink icon and a spoken name', async () => {
@@ -16,7 +16,7 @@ describe('RoundIconButton', () => {
       height: sizes.roundButton,
       backgroundColor: colors.surface,
     });
-    expect(screen.getByTestId('icon-back', { includeHiddenElements: true }).props.stroke).toBe(colors.ink);
+    expect(iconColor(screen.getByTestId('icon-back', { includeHiddenElements: true }))).toBe(colors.ink);
     expect(screen.queryByTestId('glass-blur')).toBeNull();
     expectMinTapArea(button);
     await fireEvent.press(button);
@@ -36,7 +36,7 @@ describe('RoundIconButton', () => {
     });
     expect(screen.getByTestId('glass-blur')).toBeTruthy();
     expect(screen.getByTestId('glass').props.tintColor).toBeUndefined();
-    expect(screen.getByTestId('icon-close', { includeHiddenElements: true }).props.stroke).toBe(colors.surface);
+    expect(iconColor(screen.getByTestId('icon-close', { includeHiddenElements: true }))).toBe(colors.surface);
     // No glass-only icon shadow on the blur, so it looks as before.
     expect(flatStyle(screen.getByTestId('icon-close', { includeHiddenElements: true }).parent!)).toEqual({});
   });
@@ -56,7 +56,7 @@ describe('RoundIconButton', () => {
       });
       expect(screen.queryByTestId('glass-blur')).toBeNull();
       const icon = screen.getByTestId('icon-close', { includeHiddenElements: true });
-      expect(icon.props.stroke).toBe(colors.surface);
+      expect(iconColor(icon)).toBe(colors.surface);
       expect(flatStyle(icon.parent!)).toMatchObject(glassGlyph.dark.icon);
       await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
       expect(onPress).toHaveBeenCalled();

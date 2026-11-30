@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { NotificationRow } from '../notificationsModel';
 import { NotificationsView, type NotificationsViewProps } from '../NotificationsView';
 import type { NotificationsData } from '../useNotifications';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 const insets = { top: 0, right: 0, bottom: 0, left: 0 };
 const NOW = new Date('2026-11-12T07:00:00Z');
@@ -92,7 +93,13 @@ describe('NotificationsView', () => {
     expect(screen.getByTestId('notifications-empty')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'No notifications yet' })).toBeTruthy();
     // The title says it all; no line repeats it.
-    expect(screen.getByTestId('notifications-empty')).toHaveTextContent(/^No notifications yetPull down to refresh$/);
-    expect(screen.getByTestId('notifications-empty-refresh-hint')).toHaveTextContent('Pull down to refresh');
+    expect(screen.getByTestId('notifications-empty')).toHaveTextContent(
+      /^No notifications yetPull down to refresh$/,
+      withoutIcons,
+    );
+    expect(screen.getByTestId('notifications-empty-refresh-hint')).toHaveTextContent(
+      'Pull down to refresh',
+      withoutIcons,
+    );
   });
 });

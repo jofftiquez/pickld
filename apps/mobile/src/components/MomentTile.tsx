@@ -143,7 +143,7 @@ export function MomentTile({
         <>
           <View style={styles.topRow}>
             <View style={[styles.iconWell, state === 'now' ? styles.iconWellNow : null]}>
-              <Icon name={slot} color="ink" size={sizes.momentTileIcon} strokeWidth={state === 'now' ? 1.8 : 1.7} />
+              <Icon name={slot} color="ink" size={sizes.momentTileIcon} />
             </View>
             {state === 'now' ? (
               <View style={styles.nowChip}>
@@ -153,7 +153,7 @@ export function MomentTile({
               </View>
             ) : (
               <View style={styles.plus} testID="tile-plus">
-                <Icon name="plus" color="brandLink" size={16} strokeWidth={2.4} />
+                <Icon name="plus" color="brandLink" size={16} />
               </View>
             )}
           </View>
@@ -213,7 +213,7 @@ export function MomentTile({
           {state === 'draft' ? <OverlayText text={t('tile.draft')} /> : null}
           {state === 'waiting' ? (
             <>
-              <Icon name="clock" color="surface" size={26} strokeWidth={2} />
+              <Icon name="clock" color="surface" size={24} />
               <OverlayText text={t('tile.waiting')} />
             </>
           ) : null}
@@ -233,7 +233,7 @@ export function MomentTile({
             <>
               {/* The icon goes beside the words, so Retry clears the slot name under it (QA round 3). */}
               <View style={styles.failedRow}>
-                <Icon name="warning" color="surface" size={18} strokeWidth={2} />
+                <Icon name="warning" color="surface" size={16} />
                 <OverlayText text={t('tile.failed')} />
               </View>
               {onRetry ? (
@@ -248,7 +248,7 @@ export function MomentTile({
           {state === 'checking' ? <OverlayText text={t('tile.checking')} /> : null}
           {state === 'removed' ? (
             <>
-              <Icon name="warning" color="surface" size={24} strokeWidth={2} />
+              <Icon name="warning" color="surface" size={24} />
               <OverlayText text={t('moment.tile.removed')} />
             </>
           ) : null}

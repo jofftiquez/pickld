@@ -6,7 +6,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { FloatingTabBar } from '../FloatingTabBar';
 import { maxTextScale } from '@/theme/text';
 import { colors, glassGlyph, radius, shadow, sizes, space } from '@/theme/tokens';
-import { expectMinTapArea, flatStyle } from './testUtils';
+import { expectMinTapArea, flatStyle, iconColor } from './testUtils';
 
 // The navigator's routes include the hidden Capture route (`href: null`); it must get no tab (D-52).
 const routes = ['today', 'moments', 'capture', 'jars', 'discover'].map((name) => ({ key: `${name}-key`, name }));
@@ -55,17 +55,16 @@ describe('FloatingTabBar', () => {
     });
     expect(screen.getAllByTestId('tab-active-pill')).toHaveLength(1);
     expect(screen.getByText('Jars').props.style).toEqual(expect.arrayContaining([{ color: colors.brandText }]));
-    const icon = (name: string) => screen.getByTestId(`icon-${name}`, { includeHiddenElements: true }).props;
-    expect(icon('jars').stroke).toBe(colors.brandText);
-    expect(icon('jars').strokeWidth).toBe(2);
+    expect(iconColor(screen.getByTestId('icon-jars', { includeHiddenElements: true }))).toBe(colors.brandText);
   });
 
   it('Today gets no highlight while Jars is selected, and the same tinted pill as any tab when selected', async () => {
-    const icon = () => screen.getByTestId('icon-today', { includeHiddenElements: true }).props;
+    // Today's icon is the Pickld "P", an image tinted like the glyphs.
+    const tint = () => iconColor(screen.getByTestId('icon-today', { includeHiddenElements: true }));
 
     const other = setup({ index: 3 });
     await render(<FloatingTabBar {...other.props} />);
-    expect(icon().stroke).toBe(colors.muted);
+    expect(tint()).toBe(colors.muted);
     expect(screen.getByText('Today').props.style).toEqual(expect.arrayContaining([{ color: colors.muted }]));
     expect(screen.getByRole('tab', { name: 'Today' }).props.accessibilityState).toEqual({ selected: false });
 
@@ -74,7 +73,7 @@ describe('FloatingTabBar', () => {
     expect(screen.getAllByTestId('tab-active-pill')).toHaveLength(1);
     expect(flatStyle(screen.getByTestId('tab-active-pill'))).toMatchObject({ backgroundColor: colors.brandTint });
     expect(flatStyle(screen.getByTestId('tab-active-pill')).borderWidth).toBeUndefined();
-    expect(icon().stroke).toBe(colors.brandText);
+    expect(tint()).toBe(colors.brandText);
     expect(screen.getByRole('tab', { name: 'Today', selected: true })).toBeTruthy();
   });
 
@@ -200,8 +199,8 @@ describe('FloatingTabBar', () => {
         color: colors.brandText,
         ...glassGlyph.light.text,
       });
-      expect(screen.getByTestId('icon-moments', { includeHiddenElements: true }).props.stroke).toBe(colors.ink);
-      expect(screen.getByTestId('icon-today', { includeHiddenElements: true }).props.stroke).toBe(colors.brandText);
+      expect(iconColor(screen.getByTestId('icon-moments', { includeHiddenElements: true }))).toBe(colors.ink);
+      expect(iconColor(screen.getByTestId('icon-today', { includeHiddenElements: true }))).toBe(colors.brandText);
       expect(flatStyle(screen.getByTestId('tab-active-pill')).backgroundColor).toBe(colors.brandTint);
     } finally {
       jest.restoreAllMocks();

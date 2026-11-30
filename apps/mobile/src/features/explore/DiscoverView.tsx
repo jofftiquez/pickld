@@ -179,7 +179,7 @@ export function DiscoverView({
       {guideTip ? <View style={styles.guideTip}>{guideTip}</View> : null}
 
       <View style={styles.search}>
-        <Icon name="search" size={20} strokeWidth={2} color="muted" />
+        <Icon name="search" size={20} color="muted" />
         <TextInput
           value={query}
           onChangeText={onQueryChange}

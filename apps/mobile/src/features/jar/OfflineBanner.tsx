@@ -24,7 +24,7 @@ export function OfflineBanner({ count }: OfflineBannerProps) {
       accessibilityLabel={`${title} ${body}`}
       style={styles.banner}
     >
-      <Icon name="wifiOff" color="surface" size={18} strokeWidth={2} />
+      <Icon name="wifiOff" color="surface" size={16} />
       <Text style={[textStyle('bodySmall'), styles.text]}>
         <Text style={textStyle('bodySmall', '700')}>{title}</Text> {body}
       </Text>

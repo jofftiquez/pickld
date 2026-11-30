@@ -398,7 +398,7 @@ export function CropPhoto({
         ) : null}
         {place ? null : (
           <View accessible accessibilityLabel={aspectLabel} style={styles.chip} testID="crop-aspect-chip">
-            <Icon name="lock" color="ink" size={crop.chipIcon} strokeWidth={2.6} />
+            <Icon name="lock" color="ink" size={crop.chipIcon} />
             <Text style={[textStyle('label', '700'), styles.chipText]}>{aspect}</Text>
           </View>
         )}

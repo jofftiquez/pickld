@@ -93,7 +93,7 @@ export function JoinCodeCard({ code, onPaste, onScan }: JoinCodeCardProps) {
           <ActivityIndicator color={colors.muted} />
         ) : (
           <View style={styles.code}>
-            <Icon name="check" color="brandLink" size={14} strokeWidth={2.6} />
+            <Icon name="check" color="brandLink" size={14} />
             <Text style={[textStyle('bodyMedium', '800'), styles.codeText]}>{code.token}</Text>
           </View>
         )}
