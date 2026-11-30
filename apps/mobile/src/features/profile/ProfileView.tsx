@@ -9,6 +9,7 @@ import { Avatar } from '@/components/Avatar';
 import { BaseButton } from '@/components/BaseButton';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
+import { Icon } from '@/components/Icon';
 import { ListRow } from '@/components/ListRow';
 import { RoundIconButton } from '@/components/RoundIconButton';
 import { SecondaryButton } from '@/components/SecondaryButton';
@@ -57,6 +58,11 @@ export type ProfileViewProps = {
   onAddMoment?: () => void;
   /** Other profile only: Read / Read back starts reading, Reading stops (FR-SOC-07). */
   onToggleReading?: () => void;
+  /** Other profile only: Reading, or the pill of someone who reads you, opens the relationship menu instead
+   * (Close friends, 0179). */
+  onOpenRelationship?: () => void;
+  /** They are on the viewer's Close friends list: a "Close friend" tag beside "Reads you". */
+  closeFriend?: boolean;
   /** Mute or unmute someone the viewer reads (0151). */
   onToggleMute?: () => void;
   muteBusy?: boolean;
@@ -123,6 +129,8 @@ export function ProfileView({
   invitesLeft,
   onAddMoment,
   onToggleReading,
+  onOpenRelationship,
+  closeFriend = false,
   onToggleMute,
   muteBusy = false,
   followBusy = false,
@@ -195,6 +203,9 @@ export function ProfileView({
   const empty = tab === 'jars' ? jars.length === 0 : moments.length === 0;
   // A Private account the viewer doesn't read yet shows its header only (0176).
   const locked = !isOwner && profile.is_private && !relationship.reading;
+  // The pill opens a menu when there is more than one thing to set: Close friends needs them to read you,
+  // and Reading can be stopped. Be a reader (and Requested, to someone who doesn't read you) acts at once.
+  const relationshipMenu = onOpenRelationship !== undefined && (relationship.reading || relationship.readsYou);
   const togetherCount = data.togetherCount ?? 0;
   const togetherRow = (divider: boolean) =>
     onOpenTogether ? (
@@ -260,7 +271,8 @@ export function ProfileView({
                   <FollowButton
                     action={followAction(relationship)}
                     name={profile.display_name}
-                    onPress={onToggleReading}
+                    onPress={relationshipMenu ? onOpenRelationship : onToggleReading}
+                    menu={relationshipMenu}
                     disabled={followBusy}
                     testID="profile-follow"
                   />
@@ -329,6 +341,12 @@ export function ProfileView({
                 {!isOwner && relationship.readsYou ? (
                   <View style={styles.readsYou} testID="profile-reads-you">
                     <Text style={[textStyle('caption'), { color: colors.brandText }]}>{t('profile.readsYou')}</Text>
+                  </View>
+                ) : null}
+                {!isOwner && closeFriend ? (
+                  <View style={[styles.readsYou, styles.closeFriend]} testID="profile-close-friend">
+                    <Icon name="star" color="brandText" size={12} strokeWidth={2.4} />
+                    <Text style={[textStyle('caption'), { color: colors.brandText }]}>{t('profile.closeFriend')}</Text>
                   </View>
                 ) : null}
               </View>
@@ -567,6 +585,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     backgroundColor: colors.brandTint,
   },
+  closeFriend: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   muted: {
     borderRadius: radius.pill,
     paddingVertical: 3,

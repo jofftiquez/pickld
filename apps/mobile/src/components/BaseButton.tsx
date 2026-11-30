@@ -17,6 +17,8 @@ export type ButtonProps = {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   icon?: IconName;
+  /** `end` puts the icon after the label, as the chevron of a button that opens a menu. */
+  iconPosition?: 'start' | 'end';
   testID?: string;
 };
 
@@ -48,10 +50,14 @@ export function BaseButton({
   accessibilityLabel,
   accessibilityHint,
   icon,
+  iconPosition = 'start',
   testID,
   tone,
 }: ButtonProps & { tone: ButtonTone }) {
   const [pressed, setPressed] = useState(false);
+  const iconView = icon ? (
+    <Icon name={icon} color={tone.text} size={tone.icon?.size ?? 20} strokeWidth={tone.icon?.strokeWidth ?? 2} />
+  ) : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -78,15 +84,14 @@ export function BaseButton({
         disabled ? { opacity: DISABLED_OPACITY } : null,
       ]}
     >
-      {icon ? (
-        <Icon name={icon} color={tone.text} size={tone.icon?.size ?? 20} strokeWidth={tone.icon?.strokeWidth ?? 2} />
-      ) : null}
+      {iconPosition === 'start' ? iconView : null}
       <Text
         style={[textStyle(tone.textVariant, tone.textWeight), { color: colors[tone.text] }, styles.label]}
         maxFontSizeMultiplier={tone.maxTextScale}
       >
         {label}
       </Text>
+      {iconPosition === 'end' ? iconView : null}
     </Pressable>
   );
 }

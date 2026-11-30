@@ -47,17 +47,10 @@ export function useCloseFriendIds() {
   return { viewerId, ids: query.data, failed: query.isError && query.data === undefined, refetch: query.refetch };
 }
 
-/** The Close friends screen: the caller's readers matching `query`, the list, and a switch for each. */
-export function useCloseFriends(query: string) {
+/** Puts someone on the caller's list or takes them off, for the Close friends screen and a profile's Reading menu. */
+export function useSetCloseFriend() {
   const queryClient = useQueryClient();
-  const { viewerId, ids, failed: idsFailed, refetch: refetchIds } = useCloseFriendIds();
-  const settled = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
-  const readers = useQuery({
-    queryKey: ['followList', viewerId ?? '', viewerId ?? '', 'readers', settled] as const,
-    queryFn: () => fetchFollowList(viewerId ?? '', 'readers', settled),
-    enabled: viewerId !== null,
-    placeholderData: (previous) => previous,
-  });
+  const viewerId = useAuthStore((s) => s.session?.user.id ?? null);
   const key = closeFriendsQueryKeys.ids(viewerId ?? '');
   const toggle = useMutation({
     mutationFn: ({ friendId, on }: { friendId: string; on: boolean }) => setCloseFriend(viewerId ?? '', friendId, on),
@@ -71,13 +64,30 @@ export function useCloseFriends(query: string) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
   return {
+    failed: toggle.isError,
+    toggle: (friendId: string, on: boolean) => toggle.mutate({ friendId, on }),
+  };
+}
+
+/** The Close friends screen: the caller's readers matching `query`, the list, and a switch for each. */
+export function useCloseFriends(query: string) {
+  const { viewerId, ids, failed: idsFailed, refetch: refetchIds } = useCloseFriendIds();
+  const settled = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS);
+  const readers = useQuery({
+    queryKey: ['followList', viewerId ?? '', viewerId ?? '', 'readers', settled] as const,
+    queryFn: () => fetchFollowList(viewerId ?? '', 'readers', settled),
+    enabled: viewerId !== null,
+    placeholderData: (previous) => previous,
+  });
+  const toggle = useSetCloseFriend();
+  return {
     /** Undefined while the first load runs. */
     rows: readers.data,
     ids: new Set(ids ?? []),
     count: ids?.length,
     failed: (readers.isError && readers.data === undefined) || idsFailed,
-    failedSave: toggle.isError,
-    toggle: (friendId: string, on: boolean) => toggle.mutate({ friendId, on }),
+    failedSave: toggle.failed,
+    toggle: toggle.toggle,
     refresh: async () => {
       await Promise.all([readers.refetch(), refetchIds()]);
     },
