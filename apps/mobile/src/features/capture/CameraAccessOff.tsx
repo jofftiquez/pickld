@@ -38,7 +38,7 @@ export function CameraAccessOff({ insets, onClose, onOpenSettings, onChooseFromG
       >
         <View style={styles.message}>
           <View style={styles.iconWell}>
-            <Icon name="cameraOff" color="surface" size={34} strokeWidth={1.8} />
+            <Icon name="cameraOff" color="surface" size={32} />
           </View>
           <Text accessibilityRole="header" style={[textStyle('sectionTitle'), styles.text, { color: colors.surface }]}>
             {t('cameraAccessOff.title')}

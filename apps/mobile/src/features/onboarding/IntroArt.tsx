@@ -113,7 +113,7 @@ function Real() {
         {(['noFilters', 'private', 'youPick'] as const).map((k) => (
           <View key={k} style={styles.promise}>
             <View style={styles.check}>
-              <Icon name="check" color="brandText" size={14} strokeWidth={2.6} />
+              <Icon name="check" color="brandText" size={14} />
             </View>
             <Text
               maxFontSizeMultiplier={maxTextScale.tile}

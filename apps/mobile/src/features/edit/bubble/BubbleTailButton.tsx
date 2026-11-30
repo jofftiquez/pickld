@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Icon } from '@/components/Icon';
 
 import { hitSlopFor } from '@/lib/hitSlop';
 import { textStyle } from '@/theme/text';
@@ -17,9 +18,6 @@ export type BubbleTailButtonProps = {
   onPress: () => void;
   testID?: string;
 };
-
-// A small speech bubble with its point on the left, in a 26 × 18 box; mirrored for the right.
-const GLYPH = 'M5 1h16a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H9l-6 3 1.5-3.4A4 4 0 0 1 1 11V5a4 4 0 0 1 4-4z';
 
 /** Flips the bubble's tail to the other side: a pill with a bubble showing the current side, then "Flip". */
 export function BubbleTailButton({
@@ -40,15 +38,10 @@ export function BubbleTailButton({
       testID={testID}
       style={styles.button}
     >
-      <Svg
-        width={bubble.flipGlyphWidth}
-        height={bubble.flipGlyphHeight}
-        viewBox={`0 0 ${bubble.flipGlyphWidth} ${bubble.flipGlyphHeight + 1}`}
-        style={tail === 'right' ? styles.mirrored : null}
-        testID={`${testID}-glyph-${tail}`}
-      >
-        <Path d={GLYPH} fill="none" stroke={colors.ink} strokeWidth={1.8} strokeLinejoin="round" />
-      </Svg>
+      {/* A small speech bubble with its point on the left; mirrored for the right. */}
+      <View style={tail === 'right' ? styles.mirrored : null} testID={`${testID}-glyph-${tail}`}>
+        <Icon name="bubbleTail" size={20} />
+      </View>
       <Text style={[textStyle('label'), styles.label]}>{label}</Text>
     </Pressable>
   );

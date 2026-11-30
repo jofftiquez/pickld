@@ -109,7 +109,7 @@ export function AboutView({
           <View>
             <Avatar name={form.displayName || form.username || '?'} uri={avatarUri} size="lg" decorative />
             <View style={styles.badge}>
-              <Icon name="capture" color="surface" size={14} strokeWidth={2.2} />
+              <Icon name="capture" color="surface" size={14} />
             </View>
           </View>
           <Text style={[textStyle('body', '700'), { color: colors.brandText }]}>
@@ -134,7 +134,7 @@ export function AboutView({
             trailing={
               usernameStatus === 'available' && username !== '' ? (
                 <View style={styles.status} accessibilityLiveRegion="polite" testID="about-username-available">
-                  <Icon name="check" color="brandText" size={16} strokeWidth={2.4} />
+                  <Icon name="check" color="brandText" size={16} />
                   <Text style={[textStyle('label', '700'), { color: colors.brandText }]}>
                     {t('setup.about.available')}
                   </Text>

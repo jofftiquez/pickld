@@ -58,7 +58,7 @@ export function PreviewActionButton({
       ]}
     >
       <View style={[styles.well, { backgroundColor: tint }]}>
-        <Icon name={icon} color={danger ? 'danger' : selected ? 'brandText' : 'ink'} size={20} strokeWidth={2} />
+        <Icon name={icon} color={danger ? 'danger' : selected ? 'brandText' : 'ink'} size={20} />
       </View>
       {/* Up to 200%, where "Visibility" still fits half the bar; past that it would break mid-word. */}
       <Text

@@ -375,7 +375,7 @@ export const sizes = {
   momentTileFade: 64, // bottom fade on a moment tile
   tileIconWell: 40, // slot icon square on the first-moment tip
   momentTileIconWell: 48, // slot icon square on empty and Now tiles (3:4 grid)
-  momentTileIcon: 30, // the slot icon inside it
+  momentTileIcon: 24, // the slot icon inside it
   tilePlus: 28, // + circle on empty tiles
   uploadRing: 34, // progress ring on an uploading tile
   tileBorder: 1.5, // dashed border on empty tiles
@@ -396,7 +396,7 @@ export const sizes = {
   calendarJar: 26, // jar in a calendar cell, one layer per moment; grows with large text up to the tile cap
   todayRing: 2.5, // outline around today's cell
   publishedBadge: 16, // the check on a published day's jar (Calendar)
-  publishedBadgeIcon: 10, // its check mark
+  publishedBadgeIcon: 14, // its check mark
   publishedBadgeRing: 1.5, // the white ring that lifts it off the jar
   monthButton: 36, // My days month chooser pill that opens the month picker; hitSlop brings it to 44 (D-140)
   monthButtonIcon: 16, // its chevron
@@ -428,7 +428,7 @@ export const sizes = {
   pageDot: 7, // How it works page dots
   pageDotActive: 22,
   checkEmailWell: 96, // envelope tile on Check your email (CheckEmail)
-  checkEmailIcon: 40,
+  checkEmailIcon: 32,
   codeBox: 56, // each of the six code boxes on Check your email (CheckEmail); grows with large text
   textFieldTrailing: 120, // room kept on the right of a field for its trailing note (About: ✓ Available)
   sheetMaxHeight: 520, // a scrollable sheet stops growing here and scrolls (SelectField on About)
@@ -498,7 +498,7 @@ export const sizes = {
   overlayOutlineWidth: 1.5,
   overlayDelete: 24, // white delete circle on the outline's top-right corner (Stickers)
   overlayDeleteOffset: 14, // how far it pokes out past the overlay's top and right edges
-  overlayDeleteIcon: 12,
+  overlayDeleteIcon: 14,
   overlayHandle: 18, // white resize-and-rotate handle on the bottom-right corner (Stickers)
   overlayHandleOffset: 12, // how far it pokes out past the overlay's bottom and right edges
   textRowLabel: 44, // "Color" and "Size" labels in the Text panel
@@ -694,7 +694,7 @@ export const crop = {
   chipTop: 18,
   chipPaddingX: 12,
   chipPaddingY: 4,
-  chipIcon: 12,
+  chipIcon: 14,
   chipGap: 5,
   hintBottom: 22,
   headerAction: 64, // Cancel minimum width
@@ -709,7 +709,7 @@ export const crop = {
   fitTileBorder: { none: 1, thin: 2, medium: 4, thick: 6 }, // the glyph's outline for each border width (none: dashed)
   fitTileRadius: { none: 0, small: 3, medium: 6, large: 10 }, // the glyph's corners for each corner choice
   toolRadius: 18,
-  zoomIcon: 18,
+  zoomIcon: 16,
   // Straighten's dial under the frame: a ruler of one tick per degree that slides under a fixed green marker.
   dialTickGap: 8, // points per degree
   dialTick: 8, // a degree's tick; every fifth is `dialTickMajor`
@@ -850,8 +850,6 @@ export const bubble = {
   swatchRing: 2, // white gap, then an ink ring, around the selected color
   colorLabelWidth: 44,
   flipHeight: 36, // the tail flip button; hitSlop brings it to 44
-  flipGlyphWidth: 26, // the small bubble inside it that shows the tail's side
-  flipGlyphHeight: 18,
 } as const;
 
 // A place sticker (Place tool): a one-line pill with a pin, in the bubble colors. Laid out in reference

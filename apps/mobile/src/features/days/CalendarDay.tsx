@@ -98,7 +98,7 @@ export function PublishedBadge({ inline = false }: { inline?: boolean }) {
       importantForAccessibility="no-hide-descendants"
       testID="day-published"
     >
-      <Icon name="check" color="surface" size={sizes.publishedBadgeIcon} strokeWidth={3.2} />
+      <Icon name="check" color="surface" size={sizes.publishedBadgeIcon} />
     </View>
   );
 }

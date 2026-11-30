@@ -23,7 +23,7 @@ export type TabBarButtonProps = {
   testID: string;
 };
 
-const iconSize = 22;
+const iconSize = 24;
 
 /** One tab of FloatingTabBar: icon in a pill (tinted when selected) over a caption. */
 export function TabBarButton({
@@ -57,7 +57,7 @@ export function TabBarButton({
         style={[styles.pill, focused ? styles.pillActive : glyph?.icon]}
         testID={focused ? 'tab-active-pill' : undefined}
       >
-        <Icon name={icon} color={tint} size={iconSize} strokeWidth={focused ? 2 : 1.8} />
+        <Icon name={icon} color={tint} size={iconSize} />
         {badge ? <View style={styles.dot} pointerEvents="none" testID={`${testID}-dot`} /> : null}
       </View>
       {/* Four tabs share the bar (D-130): a label stays on one line and shrinks a little rather than wrap. */}

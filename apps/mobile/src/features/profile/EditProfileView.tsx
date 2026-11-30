@@ -143,7 +143,7 @@ export function EditProfileView({
                 textWeight: '700',
                 paddingHorizontal: space.md,
                 stretch: false,
-                icon: { size: 14, strokeWidth: 2 },
+                icon: { size: 14 },
                 // Past 2× text it ran into the avatar at the cover's bottom left.
                 maxTextScale: maxTextScale.control,
               }}
@@ -168,7 +168,7 @@ export function EditProfileView({
               {uploading.avatar ? (
                 <ActivityIndicator color={colors.surface} size="small" />
               ) : (
-                <Icon name="capture" color="surface" size={14} strokeWidth={2.2} />
+                <Icon name="capture" color="surface" size={14} />
               )}
             </View>
           </Pressable>

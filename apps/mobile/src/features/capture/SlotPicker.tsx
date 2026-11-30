@@ -104,7 +104,7 @@ function SlotPickerRow({ slot, selected, done, divider, onPress }: SlotPickerRow
       ) : null}
       {selected ? (
         <View style={styles.check} testID={`camera-slot-picker-${slot}-check`}>
-          <Icon name="check" color="surface" size={16} strokeWidth={2.6} />
+          <Icon name="check" color="surface" size={16} />
         </View>
       ) : null}
     </Pressable>

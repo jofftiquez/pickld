@@ -186,7 +186,7 @@ export function SettingsView(props: SettingsViewProps) {
                   testID={`settings-reminder-${r.slot}`}
                 >
                   <View style={styles.iconWell}>
-                    <Icon name={r.slot} size={20} strokeWidth={1.8} />
+                    <Icon name={r.slot} size={20} />
                   </View>
                   <Text style={[textStyle('body', '600'), styles.rowLabel, large && styles.rowLabelLarge]}>{slot}</Text>
                   <SelectField

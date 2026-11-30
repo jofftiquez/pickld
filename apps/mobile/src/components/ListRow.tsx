@@ -51,7 +51,7 @@ export function ListRow({
       {value || !danger ? (
         <View style={styles.trailing}>
           {value ? <Text style={[textStyle('bodyMedium'), styles.value]}>{value}</Text> : null}
-          {danger ? null : <Icon name="chevronRight" color="chevron" size={18} strokeWidth={2} />}
+          {danger ? null : <Icon name="chevronRight" color="chevron" size={16} />}
         </View>
       ) : null}
     </Pressable>

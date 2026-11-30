@@ -61,7 +61,7 @@ export function ReportSheet({ visible, subject, name, onClose, onBlock }: Report
       {report.isSuccess && subject ? (
         <View style={styles.sent} testID="report-sent">
           <View style={styles.check}>
-            <Icon name="check" color="brandText" size={28} strokeWidth={2.4} />
+            <Icon name="check" color="brandText" size={24} />
           </View>
           <Text accessibilityRole="header" style={[textStyle('profileName'), styles.center, { color: colors.ink }]}>
             {t('report.sentTitle')}

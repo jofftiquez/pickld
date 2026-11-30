@@ -104,12 +104,12 @@ export function JarTile({ moment, width, stamp, isCover = false, onPress, access
               ) : null}
               {onlyMe ? (
                 <View style={styles.lock} testID={`jar-tile-${moment.slot}-lock`}>
-                  <Icon name="lock" color="surface" size={12} strokeWidth={2} />
+                  <Icon name="lock" color="surface" size={14} />
                 </View>
               ) : null}
               {closeFriends ? (
                 <View style={styles.lock} testID={`jar-tile-${moment.slot}-close-friends`}>
-                  <Icon name="star" color="surface" size={12} strokeWidth={2} />
+                  <Icon name="star" color="surface" size={14} />
                 </View>
               ) : null}
             </>

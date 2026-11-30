@@ -32,7 +32,7 @@ export function CommentsButton({ count, height, onPress, testID }: CommentsButto
       style={[styles.pill, { height }, pressed ? { opacity: PRESSED_OPACITY } : null]}
       testID={testID}
     >
-      <Icon name="comment" color="ink" size={16} strokeWidth={2} />
+      <Icon name="comment" color="ink" size={16} />
       <Text style={[textStyle('bodyMedium', '600'), { color: colors.ink }]}>{count}</Text>
     </Pressable>
   );

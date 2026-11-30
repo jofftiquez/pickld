@@ -77,7 +77,7 @@ export function PermissionsView({ insets, states, times, onAllow, onContinue, on
           return (
             <Card key={kind} style={[styles.card, large && styles.wrap]} testID={`permission-${kind}`}>
               <View style={styles.icon}>
-                <Icon name={ICON[kind]} color="brandText" size={22} />
+                <Icon name={ICON[kind]} color="brandText" size={20} />
               </View>
               <View style={[styles.text, large && styles.textLarge]}>
                 <Text style={[textStyle('cardTitle'), { color: colors.ink }]}>{name}</Text>
@@ -90,7 +90,7 @@ export function PermissionsView({ insets, states, times, onAllow, onContinue, on
                   accessibilityLabel={t('setup.permissions.allowedLabel', { name })}
                   testID={`permission-${kind}-allowed`}
                 >
-                  <Icon name="check" color="brandLink" size={18} />
+                  <Icon name="check" color="brandLink" size={16} />
                   <Text style={[textStyle('bodyMedium', '700'), { color: colors.brandLink }]}>
                     {t('setup.permissions.allowed')}
                   </Text>

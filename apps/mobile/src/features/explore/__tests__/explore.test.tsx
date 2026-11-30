@@ -6,6 +6,7 @@ import type { FeedMoment } from '@/features/moments/momentsModel';
 import { DiscoverView, type DiscoverViewProps } from '../DiscoverView';
 import { mergeSuggestions, searchTerm, type Explore, type Person } from '../explore';
 import { withoutAuthor } from '../useDiscover';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 const insets = { top: 0, bottom: 0, left: 0, right: 0 };
 const person = (id: string, name: string, reading = false): Person => ({
@@ -207,6 +208,7 @@ describe('DiscoverView', () => {
     await renderDiscover({ moments: [], data: { ...DATA, suggestions: [] } });
     expect(screen.getByTestId('discover-empty')).toHaveTextContent(
       /^Nothing to discover yetPublic moments and jars from people you don’t read\.Pull down to refresh$/,
+      withoutIcons,
     );
     expect(screen.queryByText('Suggested authors')).toBeNull();
   });
@@ -237,7 +239,7 @@ describe('DiscoverView', () => {
 
   it('says when nobody matches', async () => {
     await renderDiscover({ query: 'zzz', searching: true, results: [] });
-    expect(screen.getByTestId('explore-no-results')).toHaveTextContent(/^No one found$/);
+    expect(screen.getByTestId('explore-no-results')).toHaveTextContent(/^No one found$/, withoutIcons);
   });
 });
 

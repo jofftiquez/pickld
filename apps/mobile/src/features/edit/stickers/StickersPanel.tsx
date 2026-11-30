@@ -125,7 +125,7 @@ export function StickersPanel({ slot, onAdd }: StickersPanelProps) {
             ]}
             testID={`stickers-locked-${pack.slug}`}
           >
-            <Icon name="lock" size={14} strokeWidth={2.2} />
+            <Icon name="lock" size={14} />
             <Text style={[textStyle('label', '700'), { color: colors.ink }]}>{pack.name}</Text>
           </Pressable>
         ))}

@@ -55,7 +55,7 @@ export function CheckingView({ slot, photoUrl, insets, onClose }: CheckingViewPr
         <View style={styles.status} accessible accessibilityRole="progressbar">
           {/* Reduce Motion: a still clock instead of the spinner (rule 11). */}
           {reduceMotion ? (
-            <Icon name="clock" color="surface" size={36} strokeWidth={2} />
+            <Icon name="clock" color="surface" size={32} />
           ) : (
             <ActivityIndicator color={colors.surface} size="large" />
           )}

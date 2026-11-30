@@ -62,7 +62,7 @@ export function PeopleView({ insets, answers, busy, failed, onToggle, onContinue
           <View key={group} style={styles.group}>
             <View style={styles.question}>
               <View style={styles.icon}>
-                <Icon name={group} color="brandText" size={18} />
+                <Icon name={group} color="brandText" size={16} />
               </View>
               <Text accessibilityRole="header" style={[textStyle('body', '700'), { color: colors.ink }]}>
                 {t(`setup.people.${group}`)}

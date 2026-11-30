@@ -141,7 +141,7 @@ export function InviteCard({
           {MASK}
         </Text>
         <View style={styles.status}>
-          <Icon name="lock" size={14} strokeWidth={2.2} color="muted" />
+          <Icon name="lock" size={14} color="muted" />
           <Text style={[textStyle('label', '700'), { color: ink }]}>{label}</Text>
         </View>
       </View>
@@ -212,7 +212,7 @@ function CardButton({
       style={[styles.button, pressed ? { opacity: PRESSED_OPACITY } : null]}
       testID={testID}
     >
-      <Icon name={icon} size={18} strokeWidth={2.2} color="surface" />
+      <Icon name={icon} size={16} color="surface" />
     </Pressable>
   );
 }

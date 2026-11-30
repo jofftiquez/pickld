@@ -20,6 +20,10 @@ export const fontFiles = {
   [textFontFamilies.strong]: require('../../assets/fonts/Anton-Regular.ttf'),
   [textFontFamilies.marker]: require('../../assets/fonts/PermanentMarker-Regular.ttf'),
   [textFontFamilies.hand]: require('../../assets/fonts/CaveatBrush-Regular.ttf'),
+  // Icons (<Icon>): Phosphor trimmed to the app's icons by scripts/icon-font.py.
+  Phosphor: require('../../assets/fonts/Phosphor.ttf'),
+  'Phosphor-Bold': require('../../assets/fonts/Phosphor-Bold.ttf'),
+  'Phosphor-Fill': require('../../assets/fonts/Phosphor-Fill.ttf'),
 };
 
 export { fontFamilies } from './fontFamilies';

@@ -22,6 +22,7 @@ import { useAuthStore } from '@/lib/authStore';
 import { setDeviceOnline } from '@/lib/connectivity';
 import { useToastStore } from '@/lib/toast';
 import type { Session } from '@supabase/supabase-js';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 // Editor (FR-CAP-04, FR-CAP-08, FR-CAP-09; D-103): loads the queued photo, draws it with the selected
 // filter's matrix and switches tools on the photo step, then Next opens the details step, whose Save stores
@@ -1065,6 +1066,7 @@ describe('An uploaded moment, from Moment options (M2-23)', () => {
     await openEditor(`/edit/${MOMENT}`);
     expect(await screen.findByTestId('editor-missing')).toHaveTextContent(
       'Couldn’t open this moment. Check your connection and try again.',
+      withoutIcons,
     );
   });
 });

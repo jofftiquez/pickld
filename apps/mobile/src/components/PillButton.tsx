@@ -29,7 +29,7 @@ export function PillButton({ variant = 'primary', ...props }: PillButtonProps) {
         textWeight: '700',
         paddingHorizontal: space.md,
         stretch: false,
-        icon: { size: 14, strokeWidth: 2.6 },
+        icon: { size: 14 },
       }}
     />
   );

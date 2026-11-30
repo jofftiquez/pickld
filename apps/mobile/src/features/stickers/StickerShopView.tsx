@@ -57,7 +57,7 @@ export function StickerShopView({
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
       >
         <View style={styles.search}>
-          <Icon name="search" size={18} color="muted" />
+          <Icon name="search" size={16} color="muted" />
           <TextInput
             value={query}
             onChangeText={onQuery}
@@ -273,7 +273,7 @@ function PackCard({
             </Text>
             {showThumbs ? (
               <View style={styles.cardThumbs} testID={`sticker-shop-likes-${pack.slug}`}>
-                <Icon name="heart" size={12} strokeWidth={2.2} color="muted" />
+                <Icon name="heart" size={14} color="muted" />
                 <Text style={[textStyle('caption', '500'), { color: colors.muted }]}>{thumbs}</Text>
               </View>
             ) : null}
@@ -286,7 +286,7 @@ function PackCard({
             </View>
           ) : (
             <View style={styles.owned}>
-              <Icon name="check" size={14} strokeWidth={2.6} color="brandText" />
+              <Icon name="check" size={14} color="brandText" />
               <Text style={[textStyle('label', '700'), { color: colors.brandText }]}>{t('stickerShop.owned')}</Text>
             </View>
           )

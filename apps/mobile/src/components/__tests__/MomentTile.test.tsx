@@ -5,7 +5,7 @@ import { processColor } from 'react-native';
 import { MomentTile, momentTileStates, type MomentTileProps } from '../MomentTile';
 import { PhotoTile } from '../PhotoTile';
 import { colors, photo, radius, sizes } from '@/theme/tokens';
-import { expectMinTapArea, flatStyle } from './testUtils';
+import { expectMinTapArea, flatStyle, iconColor } from './testUtils';
 
 const URI = 'file:///queue/ootd.jpg';
 const hidden = { includeHiddenElements: true } as const;
@@ -97,7 +97,7 @@ describe('MomentTile', () => {
     await renderTile({ visibility: 'only_me' });
     expect(screen.getByRole('button', { name: '#ootd, 7:30 AM, private' })).toBeTruthy();
     expect(screen.getByTestId('tile-lock', hidden)).toBeTruthy();
-    expect(screen.getByTestId('icon-lock', hidden).props.stroke).toBe(colors.surface);
+    expect(iconColor(screen.getByTestId('icon-lock', hidden))).toBe(colors.surface);
   });
 
   it.each([

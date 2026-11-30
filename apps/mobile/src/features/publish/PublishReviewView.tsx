@@ -113,7 +113,7 @@ export function PublishReviewView({
 
         {note ? (
           <View style={styles.note} testID="publish-note">
-            <Icon name="lock" color="inkSoft" size={16} strokeWidth={2} />
+            <Icon name="lock" color="inkSoft" size={16} />
             <Text style={[textStyle('bodySmall'), styles.noteText]}>{note}</Text>
           </View>
         ) : null}
@@ -186,7 +186,7 @@ function ReviewSlot({ tile }: { tile: GridTile }) {
               <VisibilityBadge
                 visibility={tile.visibility}
                 tone="badge"
-                iconSize={12}
+                iconSize={14}
                 testID={
                   tile.visibility === 'only_me'
                     ? `publish-slot-${tile.slot}-lock`

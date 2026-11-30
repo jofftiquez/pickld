@@ -11,6 +11,7 @@ import { replaceItem, retryItem, type QueueItem } from '@/lib/queue/store';
 
 import TodayScreen from '../../../../app/(tabs)/today';
 import type { TodayJar } from '../useToday';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 // The real Today route with its hooks (useToday, useRollover, useIsOffline); only the edges are fakes:
 // Supabase, the SQLite queue, the router and the phone zone.
@@ -418,6 +419,7 @@ describe('Today screen', () => {
     await waitFor(() =>
       expect(screen.getByTestId('offline-banner')).toHaveTextContent(
         'You’re offline. 1 moment is saved on your phone and will upload when you’re back.',
+        withoutIcons,
       ),
     );
     expect(screen.getByText('3 of 8 moments')).toBeTruthy();

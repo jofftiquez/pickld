@@ -345,7 +345,7 @@ export function ProfileView({
                 ) : null}
                 {!isOwner && closeFriend ? (
                   <View style={[styles.readsYou, styles.closeFriend]} testID="profile-close-friend">
-                    <Icon name="star" color="brandText" size={12} strokeWidth={2.4} />
+                    <Icon name="star" color="brandText" size={14} />
                     <Text style={[textStyle('caption'), { color: colors.brandText }]}>{t('profile.closeFriend')}</Text>
                   </View>
                 ) : null}

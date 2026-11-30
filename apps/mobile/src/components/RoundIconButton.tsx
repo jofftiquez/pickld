@@ -69,12 +69,12 @@ export function RoundIconButton({
           {(glyph) => (
             // On Liquid Glass a soft shadow keeps the white icon readable over a bright photo (D-80).
             <View style={glyph?.icon}>
-              <Icon name={icon} color="surface" size={22} strokeWidth={2} />
+              <Icon name={icon} color="surface" size={20} />
             </View>
           )}
         </GlassSurface>
       ) : (
-        <Icon name={icon} color="ink" size={22} strokeWidth={2} />
+        <Icon name={icon} color="ink" size={20} />
       )}
     </Pressable>
   );

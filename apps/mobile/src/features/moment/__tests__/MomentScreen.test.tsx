@@ -7,6 +7,7 @@ import { photo } from '@/theme/tokens';
 
 import MomentScreen from '../../../../app/moment/[id]';
 import { RemovedView } from '../RemovedView';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 // The real /moment/[id] route with useOwnMoment; only Supabase, the router and insets are fakes.
 
@@ -185,6 +186,7 @@ describe('/moment/[id]: Checking photo (FR-SAF-03, FR-PUB-07)', () => {
     expect(screen.getByText('This usually takes a few seconds.')).toBeTruthy();
     expect(screen.getByTestId('moment-owner-note')).toHaveTextContent(
       'Only you can see it for nowEvery new photo gets a quick safety check before your readers see it.',
+      withoutIcons,
     );
     // Always asks for the signed-in user's own moment.
     expect(mockBackend.queries).toEqual([{ id: CHECKING_ID, user_id: USER }]);

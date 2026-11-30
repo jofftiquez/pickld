@@ -60,7 +60,7 @@ export function DayLine({ line, onSave }: DayLineProps) {
         style={[styles.row, line ? null : styles.empty, pressed ? { opacity: PRESSED_OPACITY } : null]}
         testID="day-line"
       >
-        <Icon name="edit" color={line ? 'muted' : 'brandText'} size={18} strokeWidth={2} />
+        <Icon name="edit" color={line ? 'muted' : 'brandText'} size={16} />
         <Text
           style={[textStyle(line ? 'body' : 'bodySmall', line ? '500' : '700'), line ? styles.line : styles.addText]}
           testID="day-line-text"

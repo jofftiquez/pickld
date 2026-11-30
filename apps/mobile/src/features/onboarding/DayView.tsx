@@ -89,7 +89,7 @@ export function DayView({
                 testID={`day-${type}`}
               >
                 <View style={[styles.icon, { backgroundColor: selected ? colors.brandTint : colors.subtle }]}>
-                  <Icon name={TYPE_ICON[type]} color={selected ? 'brandText' : 'ink'} size={22} />
+                  <Icon name={TYPE_ICON[type]} color={selected ? 'brandText' : 'ink'} size={20} />
                 </View>
                 <View style={styles.choiceText}>
                   <Text style={[textStyle('cardTitle'), { color: colors.ink }]}>
@@ -100,14 +100,14 @@ export function DayView({
                   </Text>
                 </View>
                 <View style={[styles.check, selected ? styles.checkOn : styles.checkOff]}>
-                  {selected ? <Icon name="check" color="surface" size={14} strokeWidth={3} /> : null}
+                  {selected ? <Icon name="check" color="surface" size={14} /> : null}
                 </View>
               </Pressable>
             );
           })}
         </View>
         <View style={[styles.nudges, large && styles.wrap]} testID="day-nudges">
-          <Icon name="bell" color="surface" size={22} />
+          <Icon name="bell" color="surface" size={20} />
           <View style={[styles.nudgesText, large && styles.nudgesTextLarge]}>
             <Text style={[textStyle('label'), { color: colors.onDarkMuted }]}>{t('setup.day.nudges')}</Text>
             <Text style={[textStyle('cardTitle', '800'), { color: colors.surface }]} testID="day-nudge-times">

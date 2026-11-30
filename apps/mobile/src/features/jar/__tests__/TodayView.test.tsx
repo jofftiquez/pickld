@@ -7,6 +7,7 @@ import { colors, sizes, space } from '@/theme/tokens';
 
 import { buildTodayGrid, type ServerMoment } from '../todayGrid';
 import { TodayView, type TodayViewProps } from '../TodayView';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 const TZ = 'Asia/Manila';
 const NOW = new Date('2026-11-10T08:15:00+08:00'); // Tue, Nov 10, morning
@@ -227,6 +228,7 @@ describe('TodayView', () => {
     const banner = screen.getByTestId('offline-banner');
     expect(banner).toHaveTextContent(
       'You’re offline. 2 moments are saved on your phone and will upload when you’re back.',
+      withoutIcons,
     );
     expect(banner.props.accessibilityLabel).toBe(
       'You’re offline. 2 moments are saved on your phone and will upload when you’re back.',
@@ -234,6 +236,7 @@ describe('TodayView', () => {
     await renderToday({ hasAnyJar: true, offlineCount: 1 });
     expect(screen.getByTestId('offline-banner')).toHaveTextContent(
       'You’re offline. 1 moment is saved on your phone and will upload when you’re back.',
+      withoutIcons,
     );
   });
 

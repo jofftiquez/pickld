@@ -34,7 +34,7 @@ export function EmptyState({ illustration, title, body, action, refreshable = fa
           <JarGraphic count={0} size={sizes.emptyJar} decorative />
         ) : (
           <View style={styles.well}>
-            <Icon name={illustration} color="brandText" size={28} />
+            <Icon name={illustration} color="brandText" size={24} />
           </View>
         )}
       </View>

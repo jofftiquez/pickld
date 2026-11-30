@@ -90,7 +90,7 @@ export function MemoriesView({
               >
                 <Card style={styles.yearRow}>
                   <View style={styles.yearIcon}>
-                    <Icon name="sparkle" size={22} strokeWidth={2} color="brandText" />
+                    <Icon name="sparkle" size={20} color="brandText" />
                   </View>
                   <View style={styles.rowText}>
                     <Text style={[textStyle('body', '700'), { color: colors.ink }]}>
@@ -100,7 +100,7 @@ export function MemoriesView({
                       {t('memories.yearBody', { count: data.year.jarsFilled })}
                     </Text>
                   </View>
-                  <Icon name="chevronRight" size={20} strokeWidth={2} color="chevron" />
+                  <Icon name="chevronRight" size={20} color="chevron" />
                 </Card>
               </Pressable>
             </>

@@ -49,7 +49,7 @@ export function FeedEmpty({
           <View style={styles.tiles} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {tiles.map(({ icon, rotate }) => (
               <View key={icon} style={[styles.tile, { transform: [{ rotate }] }]}>
-                <Icon name={icon} size={22} color="brandText" />
+                <Icon name={icon} size={20} color="brandText" />
               </View>
             ))}
           </View>

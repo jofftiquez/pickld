@@ -12,7 +12,7 @@ export function PullToRefreshHint({ testID }: { testID?: string }) {
   return (
     <View style={styles.hint} testID={testID}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Icon name="chevronDown" color="muted" size={14} strokeWidth={2.2} />
+        <Icon name="chevronDown" color="muted" size={14} />
       </View>
       <Text style={[textStyle('label', '500'), styles.text]}>{t('emptyState.pullToRefresh')}</Text>
     </View>

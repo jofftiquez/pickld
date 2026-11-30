@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { BlockedAccount } from '../block';
 import { BlockedView, type BlockedViewProps } from '../BlockedView';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 const insets = { top: 0, right: 0, bottom: 0, left: 0 };
 const kevin: BlockedAccount = {
@@ -39,6 +40,6 @@ describe('BlockedView', () => {
     expect(screen.getByTestId('blocked-empty')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'You haven’t blocked anyone' })).toBeTruthy();
     // Only the title: no explaining line, and not a pull-to-refresh list.
-    expect(screen.getByTestId('blocked-empty')).toHaveTextContent(/^You haven’t blocked anyone$/);
+    expect(screen.getByTestId('blocked-empty')).toHaveTextContent(/^You haven’t blocked anyone$/, withoutIcons);
   });
 });

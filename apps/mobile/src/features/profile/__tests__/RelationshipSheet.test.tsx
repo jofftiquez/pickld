@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { RelationshipSheet, type RelationshipSheetProps } from '../RelationshipSheet';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
@@ -76,7 +77,7 @@ describe('RelationshipSheet', () => {
 
   it('offers Read back to a reader you don’t read yet', async () => {
     await renderSheet({ relationship: { reading: false, readsYou: true, requested: false } });
-    expect(screen.getByTestId('relationship-readBack')).toHaveTextContent('Read back');
+    expect(screen.getByTestId('relationship-readBack')).toHaveTextContent('Read back', withoutIcons);
     expect(screen.queryByText('Stop reading')).toBeNull();
   });
 });

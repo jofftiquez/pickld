@@ -57,7 +57,7 @@ export function HelpView({
   }) => (
     <Card style={styles.actionCard}>
       <View style={[styles.actionIcon, { backgroundColor: o.tint ? colors.brandTint : colors.subtle }]}>
-        <Icon name={o.icon} size={20} strokeWidth={1.8} />
+        <Icon name={o.icon} size={20} />
       </View>
       <View style={styles.actionText}>
         <Text style={[textStyle('cardTitle', '800'), { color: colors.ink }]}>{o.title}</Text>
@@ -85,7 +85,7 @@ export function HelpView({
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
       >
         <View style={styles.search}>
-          <Icon name="search" size={20} strokeWidth={2} />
+          <Icon name="search" size={20} />
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -148,7 +148,7 @@ export function HelpView({
                   >
                     <Text style={[textStyle('body', '600'), styles.questionText]}>{f.q}</Text>
                     <View style={expanded ? styles.chevronOpen : undefined}>
-                      <Icon name="chevronRight" size={18} strokeWidth={2} />
+                      <Icon name="chevronRight" size={16} />
                     </View>
                   </Pressable>
                   {expanded ? (
