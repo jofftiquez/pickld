@@ -50,13 +50,14 @@ async function setup(props: Partial<JarPageViewProps> = {}) {
 }
 
 describe('JarPageView', () => {
-  it('has a plain header with the author, day title, date, count and Full jar tag, and no cover band (D-97)', async () => {
+  it('has a toolbar with the day title, the author, date and count, a full jar’s small jar, and no cover band (D-97)', async () => {
     // The owner's count is every moment (D-9), so their full jar says so.
     const onOpenAuthor = jest.fn();
     await setup({ data: { ...daleJar, viewerId: 'dale-id' }, onOpenAuthor });
     expect(screen.getByRole('header', { name: 'Dale’s Sunday' })).toBeTruthy();
     expect(screen.getByTestId('jar-subtitle')).toHaveTextContent('Nov 8, 2026 · 8 of 8 moments');
-    expect(screen.getByTestId('jar-full-tag')).toHaveTextContent('Full jar');
+    // A small lidded jar instead of the green pill (Joff), still spoken as Full jar.
+    expect(screen.getByRole('image', { name: 'Full jar' }).props.testID).toBe('jar-full-tag');
     expect(screen.queryByTestId('jar-highlight')).toBeNull();
     expect(screen.queryByTestId('jar-cover-photo')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Dale Santos' }));

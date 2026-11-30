@@ -363,6 +363,7 @@ export const sizes = {
   avatarEdit: 80, // Edit profile, over the cover
   avatarEditBadge: 28, // green camera badge on it
   avatarHeader: 44, // Today header, next to the calendar button (Main)
+  avatarByline: 28, // the author on the Jar page toolbar's second line; initials stay at the 11 pt minimum
   avatarRing: 3, // white ring on profile headers
   handleWidth: 40,
   handleHeight: 5,
@@ -394,6 +395,9 @@ export const sizes = {
   dayGap: 5, // gap between calendar cells and weekday columns (Calendar)
   calendarJar: 26, // jar in a calendar cell, one layer per moment; grows with large text up to the tile cap
   todayRing: 2.5, // outline around today's cell
+  publishedBadge: 16, // the check on a published day's jar (Calendar)
+  publishedBadgeIcon: 10, // its check mark
+  publishedBadgeRing: 1.5, // the white ring that lifts it off the jar
   monthButton: 36, // My days month chooser pill that opens the month picker; hitSlop brings it to 44 (D-140)
   monthButtonIcon: 16, // its chevron
   bannerPaddingY: 10, // offline banner (UploadStates)

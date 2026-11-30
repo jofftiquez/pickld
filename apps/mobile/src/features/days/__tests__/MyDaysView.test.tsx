@@ -124,7 +124,7 @@ describe('MyDaysView', () => {
     expect(onSelectDay).toHaveBeenCalledWith('2026-11-06');
   });
 
-  it('draws a jar with a layer per moment on days with moments, and the lid only on published days', async () => {
+  it('draws a jar with a layer per moment on days with moments, and the lid and check only on published days', async () => {
     await renderMyDays();
     const day = (date: string) => within(screen.getByTestId(`day-${date}`));
     const layers = (date: string) => day(date).queryAllByTestId('jar-layer', { includeHiddenElements: true });
@@ -136,6 +136,12 @@ describe('MyDaysView', () => {
     expect(lid('2026-11-06')).toBeNull();
     expect(layers('2026-11-08')).toHaveLength(5);
     expect(lid('2026-11-08')).toBeTruthy();
+    const check = (date: string) => day(date).queryByTestId('day-published', { includeHiddenElements: true });
+    expect(check('2026-11-08')).toBeTruthy();
+    expect(check('2026-11-06')).toBeNull();
+    // Today, open, and a day without moments have none.
+    expect(check('2026-11-09')).toBeNull();
+    expect(check('2026-11-07')).toBeNull();
   });
 
   it('draws weekday letters in the grid order, hidden from screen readers', async () => {

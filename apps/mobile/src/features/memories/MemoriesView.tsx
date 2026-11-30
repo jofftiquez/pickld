@@ -6,12 +6,12 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { MomentThumb } from '@/features/moment/MomentThumb';
 import { momentRender } from '@/features/moment/momentRenders';
 import { deviceLocale, formatDate } from '@/lib/format';
-import { maxTextScale, textStyle } from '@/theme/text';
+import { textStyle } from '@/theme/text';
 import { colors, memories as m, radius, space } from '@/theme/tokens';
 
 import type { Memories, RecapPhoto } from './memories';
@@ -52,66 +52,62 @@ export function MemoriesView({
   const { t } = useTranslation();
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, space.lg) + space.lg }}
-      testID="memories"
-    >
-      <View style={styles.header}>
-        <Text
-          maxFontSizeMultiplier={maxTextScale.title}
-          accessibilityRole="header"
-          style={[textStyle('screenTitle'), styles.title]}
-        >
-          {t('memories.title')}
-        </Text>
-        <RoundIconButton icon="back" accessibilityLabel={t('memories.back')} onPress={onBack} testID="memories-back" />
-      </View>
-
-      <View style={styles.content}>
-        {data === undefined ? (
-          <View style={styles.message}>
-            {failed ? (
-              <>
-                <Text style={[textStyle('body'), styles.center]}>{t('memories.failed')}</Text>
-                <SecondaryButton label={t('memories.retry')} onPress={onRetry} testID="memories-retry" />
-              </>
-            ) : (
-              <>
-                <ActivityIndicator color={colors.muted} />
-                <Text style={[textStyle('body'), styles.center]}>{t('memories.loading')}</Text>
-              </>
-            )}
-          </View>
-        ) : (
-          <>
-            {data.onThisDay ? <OnThisDayCard memory={data.onThisDay} locale={locale} onOpen={onOpenJar} /> : null}
-            <RecapCard recap={data.recap} locale={locale} onOpenPhoto={onOpenPhoto} />
-            <Pressable
-              onPress={onYear}
-              accessibilityRole="button"
-              accessibilityLabel={`${t('memories.yearTitle', { year: data.year.year })}. ${t('memories.yearBody', { count: data.year.jarsFilled })}`}
-              testID="memories-year"
-            >
-              <Card style={styles.yearRow}>
-                <View style={styles.yearIcon}>
-                  <Icon name="sparkle" size={22} strokeWidth={2} color="brandText" />
-                </View>
-                <View style={styles.rowText}>
-                  <Text style={[textStyle('body', '700'), { color: colors.ink }]}>
-                    {t('memories.yearTitle', { year: data.year.year })}
-                  </Text>
-                  <Text style={[textStyle('label', '500'), { color: colors.muted }]}>
-                    {t('memories.yearBody', { count: data.year.jarsFilled })}
-                  </Text>
-                </View>
-                <Icon name="chevronRight" size={20} strokeWidth={2} color="chevron" />
-              </Card>
-            </Pressable>
-          </>
-        )}
-      </View>
-    </ScrollView>
+    <View style={styles.screen}>
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('memories.back'), onPress: onBack, testID: 'memories-back' }}
+        title={t('memories.title')}
+      />
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={{ paddingTop: space.md, paddingBottom: Math.max(insets.bottom, space.lg) + space.lg }}
+        testID="memories"
+      >
+        <View style={styles.content}>
+          {data === undefined ? (
+            <View style={styles.message}>
+              {failed ? (
+                <>
+                  <Text style={[textStyle('body'), styles.center]}>{t('memories.failed')}</Text>
+                  <SecondaryButton label={t('memories.retry')} onPress={onRetry} testID="memories-retry" />
+                </>
+              ) : (
+                <>
+                  <ActivityIndicator color={colors.muted} />
+                  <Text style={[textStyle('body'), styles.center]}>{t('memories.loading')}</Text>
+                </>
+              )}
+            </View>
+          ) : (
+            <>
+              {data.onThisDay ? <OnThisDayCard memory={data.onThisDay} locale={locale} onOpen={onOpenJar} /> : null}
+              <RecapCard recap={data.recap} locale={locale} onOpenPhoto={onOpenPhoto} />
+              <Pressable
+                onPress={onYear}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('memories.yearTitle', { year: data.year.year })}. ${t('memories.yearBody', { count: data.year.jarsFilled })}`}
+                testID="memories-year"
+              >
+                <Card style={styles.yearRow}>
+                  <View style={styles.yearIcon}>
+                    <Icon name="sparkle" size={22} strokeWidth={2} color="brandText" />
+                  </View>
+                  <View style={styles.rowText}>
+                    <Text style={[textStyle('body', '700'), { color: colors.ink }]}>
+                      {t('memories.yearTitle', { year: data.year.year })}
+                    </Text>
+                    <Text style={[textStyle('label', '500'), { color: colors.muted }]}>
+                      {t('memories.yearBody', { count: data.year.jarsFilled })}
+                    </Text>
+                  </View>
+                  <Icon name="chevronRight" size={20} strokeWidth={2} color="chevron" />
+                </Card>
+              </Pressable>
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -238,15 +234,6 @@ function RecapThumb({ photo }: { photo: RecapPhoto }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.xl,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  title: { color: colors.ink, flexShrink: 1 },
   content: { paddingHorizontal: space.xl, gap: space.md },
   hero: {
     height: m.heroHeight,
