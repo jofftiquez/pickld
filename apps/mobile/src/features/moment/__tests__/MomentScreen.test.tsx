@@ -39,6 +39,9 @@ const mockBackend = {
   /** Appeals sent (M3-24) and the error the next insert returns. */
   appeals: [] as Record<string, unknown>[],
   appealError: null as { code: string; message: string } | null,
+  /** Moments sent to delete_removed_moment (0184) and the error it returns. */
+  deleted: [] as string[],
+  deleteError: null as { code: string; message: string } | null,
 };
 
 jest.mock('@/lib/supabase', () => {
@@ -92,6 +95,11 @@ jest.mock('@/lib/supabase', () => {
       return builder;
     },
     rpc: async (name: string, args: { p_moment: string }) => {
+      if (name === 'delete_removed_moment') {
+        if (mockBackend.deleteError) return { data: null, error: mockBackend.deleteError };
+        mockBackend.deleted.push(args.p_moment);
+        return { data: null, error: null };
+      }
       if (name !== 'my_removal') throw new Error(`unexpected rpc ${name}`);
       return { data: args.p_moment === REMOVED_ID ? mockBackend.removal : [], error: null };
     },
@@ -128,6 +136,8 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 // The Report sheet and Block (M3-21, M3-22) have their own tests; here they would pull in native modules.
 jest.mock('@/features/safety/ReportSheet', () => ({ ReportSheet: () => null }));
+const mockShowToast = jest.fn();
+jest.mock('@/lib/toast', () => ({ showToast: (...args: unknown[]) => mockShowToast(...args) }));
 jest.mock('@/features/safety/useBlockFlow', () => ({ useBlockFlow: () => ({ open: jest.fn(), dialog: null }) }));
 
 function row(id: string, status: string, over: Partial<Row> = {}): Row {
@@ -157,6 +167,8 @@ beforeEach(() => {
   mockBackend.removal = [];
   mockBackend.appeals = [];
   mockBackend.appealError = null;
+  mockBackend.deleted = [];
+  mockBackend.deleteError = null;
   useAuthStore.setState({ status: 'signedIn', session: { user: { id: USER } } as Session, error: null });
 });
 
@@ -232,6 +244,7 @@ describe('/moment/[id]: Moment removed (FR-PUB-07)', () => {
         guideline="violence"
         review="none"
         onRequestReview={jest.fn()}
+        onDelete={jest.fn()}
         insets={{ top: 0, bottom: 0 }}
         onClose={jest.fn()}
       />,
@@ -330,6 +343,48 @@ describe('/moment/[id]: Request a review (FR-SAF-05)', () => {
       'It didn’t follow our community guidelines. Your other moments and your account aren’t affected.',
     );
     expect(screen.queryByText('Think we got it wrong?')).toBeNull();
+  });
+});
+
+describe('/moment/[id]: Delete this moment on the removed notice (0184)', () => {
+  it('asks first; Cancel deletes nothing', async () => {
+    mockBackend.removal = [removal()];
+    await renderRoute(REMOVED_ID);
+    await waitFor(() => expect(screen.getByTestId('moment-removed')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete this moment' }));
+    expect(screen.getByText('Delete this moment?')).toBeTruthy();
+    expect(
+      screen.getByText('It leaves your jar and you can fill the slot again. We keep a record of the removal.'),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(mockBackend.deleted).toEqual([]);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('with a review waiting, says the request is withdrawn; Delete deletes this moment and leaves', async () => {
+    mockBackend.removal = [removal({ can_appeal: false, appeal_status: 'open' })];
+    await renderRoute(REMOVED_ID);
+    await waitFor(() => expect(screen.getByTestId('moment-review-sent')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete this moment' }));
+    expect(screen.getByText(/Your review request is withdrawn\./)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('delete-removed-confirm'));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
+    expect(mockBackend.deleted).toEqual([REMOVED_ID]);
+    expect(mockShowToast).toHaveBeenCalledWith('momentDeleted');
+  });
+
+  it('a failed delete stays on the notice and says so', async () => {
+    mockBackend.deleteError = { code: 'PGRST000', message: 'TypeError: Network request failed' };
+    await renderRoute(REMOVED_ID);
+    await waitFor(() => expect(screen.getByTestId('moment-removed')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete this moment' }));
+    await fireEvent.press(screen.getByTestId('delete-removed-confirm'));
+    await waitFor(() =>
+      expect(screen.getByText('Couldn’t delete it. Check your connection and try again.')).toBeTruthy(),
+    );
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(mockShowToast).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Delete this moment' })).toBeTruthy();
   });
 });
 

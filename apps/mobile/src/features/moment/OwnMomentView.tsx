@@ -4,12 +4,13 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { useAuthStore } from '@/lib/authStore';
+import { showToast } from '@/lib/toast';
 import { textStyle } from '@/theme/text';
 import { colors, space } from '@/theme/tokens';
 
 import { CheckingView } from './CheckingView';
 import { RemovedView } from './RemovedView';
-import { requestReview, type OwnMomentResult } from './useOwnMoment';
+import { deleteRemovedMoment, requestReview, type OwnMomentResult } from './useOwnMoment';
 
 export type OwnMomentViewProps = {
   result: OwnMomentResult;
@@ -44,6 +45,19 @@ export function OwnMomentView({ result, insets, onClose }: OwnMomentViewProps) {
             const sent = await requestReview(userId, moment.removalItemId, message);
             if (sent !== 'error') void queryClient.invalidateQueries({ queryKey: ['moment', userId, moment.id] });
             return sent;
+          }}
+          onDelete={async () => {
+            if (!userId || !(await deleteRemovedMoment(moment.id))) return false;
+            onClose();
+            // The Removed tile goes and the slot shows as free again (Today, a past day, the jar page).
+            void queryClient.invalidateQueries({ queryKey: ['jar', userId] });
+            void queryClient.invalidateQueries({ queryKey: ['day', userId] });
+            void queryClient.invalidateQueries({ queryKey: ['jarPage', userId] });
+            // The server drops the owner's notifications about it.
+            void queryClient.invalidateQueries({ queryKey: ['notifications', userId] });
+            queryClient.removeQueries({ queryKey: ['moment', userId, moment.id] });
+            showToast('momentDeleted');
+            return true;
           }}
           insets={insets}
           onClose={onClose}
