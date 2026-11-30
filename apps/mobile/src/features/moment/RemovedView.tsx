@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DangerButton } from '@/components/DangerButton';
 import { Dialog } from '@/components/Dialog';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { formatShortDate } from '@/lib/format';
 import { maxTextScale, textStyle } from '@/theme/text';
@@ -69,14 +69,12 @@ export function RemovedView({
   const tag = t(`slots.${slot}`);
   const bodyStyle = [textStyle('body'), styles.body];
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="moment-removed">
-      <View style={styles.header}>
-        <RoundIconButton icon="back" accessibilityLabel={t('moment.back')} onPress={onClose} testID="moment-back" />
-        <Text accessibilityRole="header" style={[textStyle('cardTitle'), styles.headerTitle]}>
-          {t('moment.removed.header')}
-        </Text>
-        <View style={styles.headerSide} />
-      </View>
+    <View style={styles.screen} testID="moment-removed">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('moment.back'), onPress: onClose, testID: 'moment-back' }}
+        title={t('moment.removed.header')}
+      />
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
@@ -161,16 +159,6 @@ export function RemovedView({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-    paddingHorizontal: space.lg,
-  },
-  headerTitle: { flex: 1, textAlign: 'center', color: colors.ink },
-  headerSide: { width: sizes.roundButton },
   content: { flexGrow: 1, paddingTop: space.sm, paddingHorizontal: space.xxl, gap: space.md },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   thumb: {

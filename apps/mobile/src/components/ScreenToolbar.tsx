@@ -9,12 +9,13 @@ import { RoundIconButton } from './RoundIconButton';
 export type ScreenToolbarProps = {
   /** Safe-area top inset: the bar runs up under the status bar. */
   topInset: number;
-  /** Back, as a plain icon at the start of the title row. Already translated. */
-  back?: { accessibilityLabel: string; onPress: () => void; testID: string };
+  /** Back (or Close on a screen that cancels, like Edit profile), as a plain icon at the start of the title row. */
+  back?: { icon?: 'back' | 'close'; accessibilityLabel: string; onPress: () => void; testID: string };
   /** The screen's title, beside Back. Left out while the screen loads. */
   title?: string;
   /** What screen readers say for the title, when it should say more than the title (e.g. the full date). */
   titleLabel?: string;
+  titleTestID?: string;
   /** The screen's actions at the end of the title row (plain `RoundIconButton`s). */
   actions?: ReactNode;
   /** The second row's start: a date, a count, a byline. */
@@ -28,14 +29,15 @@ export type ScreenToolbarProps = {
 const TITLE_MIN_SCALE = 15 / 20;
 
 /**
- * The toolbar on stack screens (My jars, Jar page, a past day, Memories): a white bar pinned under the status
- * bar, with Back, the title and the actions on one row, then the subtitle and smaller actions on the next.
+ * The toolbar on every screen with a title header except Today and a past day (Joff): a white bar pinned under
+ * the status bar, with Back, the title and the actions on one row, then the subtitle and smaller actions on the next.
  */
 export function ScreenToolbar({
   topInset,
   back,
   title,
   titleLabel,
+  titleTestID = 'screen-title',
   actions = null,
   subtitle = null,
   subActions = null,
@@ -46,7 +48,7 @@ export function ScreenToolbar({
       <View style={styles.titleRow}>
         {back ? (
           <RoundIconButton
-            icon="back"
+            icon={back.icon ?? 'back'}
             variant="plain"
             accessibilityLabel={back.accessibilityLabel}
             onPress={back.onPress}
@@ -64,7 +66,7 @@ export function ScreenToolbar({
               maxFontSizeMultiplier={maxTextScale.title}
               accessibilityRole="header"
               accessibilityLabel={titleLabel}
-              testID="screen-title"
+              testID={titleTestID}
               style={[textStyle('sectionTitle'), { color: colors.ink }]}
             >
               {title}

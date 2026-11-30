@@ -21,7 +21,7 @@ import { DISABLED_OPACITY } from '@/components/BaseButton';
 import { DangerButton } from '@/components/DangerButton';
 import { Dialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import type { Edits } from '@/features/edit/edits';
 import type { StampMoment } from '@/features/edit/stickers/stamps';
@@ -158,22 +158,16 @@ export function CommentsView({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.screen, { paddingTop: insets.top }]}
+      style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       testID="comments"
     >
-      <View style={styles.header}>
-        <RoundIconButton icon="back" accessibilityLabel={t('comments.back')} onPress={onBack} testID="comments-back" />
-        <View style={styles.titles}>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            accessibilityRole="header"
-            style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-          >
-            {t('comments.title')}
-          </Text>
-          {jarTitle !== null ? (
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('comments.back'), onPress: onBack, testID: 'comments-back' }}
+        title={t('comments.title')}
+        subtitle={
+          jarTitle !== null ? (
             <Text
               style={[textStyle('label', '500'), { color: colors.muted }]}
               numberOfLines={1}
@@ -181,10 +175,9 @@ export function CommentsView({
             >
               {t('comments.subtitle', { title: jarTitle, count: count ?? 0 })}
             </Text>
-          ) : null}
-        </View>
-        <View style={styles.headerSpacer} />
-      </View>
+          ) : undefined
+        }
+      />
 
       {moment && !unavailable ? (
         // A moment thread: the moment is the top of the list and scrolls away with the comments. While
@@ -356,19 +349,7 @@ export function CommentsView({
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the header's buttons off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-    paddingHorizontal: space.lg,
-  },
-  titles: { flex: 1, alignItems: 'center' },
-  headerSpacer: { width: sizes.roundButton },
   // A moment thread's list: the moment, its text and the comments share the side margins (D-95).
   momentList: { paddingBottom: space.lg },
   momentPhoto: { marginHorizontal: space.xl, borderRadius: radius.tile, overflow: 'hidden' },

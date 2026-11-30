@@ -5,9 +5,9 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/Card';
 import { Icon } from '@/components/Icon';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import type { IconName } from '@/components/icons';
 import { PillButton } from '@/components/PillButton';
-import { RoundIconButton } from '@/components/RoundIconButton';
 import { hitSlopFor } from '@/lib/hitSlop';
 import { textStyle } from '@/theme/text';
 import { colors, radius, sizes, space } from '@/theme/tokens';
@@ -74,19 +74,12 @@ export function HelpView({
   );
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="help-screen">
-      <View style={styles.header}>
-        <RoundIconButton icon="back" accessibilityLabel={t('help.back')} onPress={onBack} testID="help-back" />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-        >
-          {t('help.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.screen} testID="help-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('help.back'), onPress: onBack, testID: 'help-back' }}
+        title={t('help.title')}
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
@@ -215,19 +208,8 @@ export function HelpView({
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the header's buttons off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  headerSpacer: { width: sizes.roundButton },
-  content: { paddingHorizontal: space.xl, gap: space.sm + 2 },
+  content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.sm + 2 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

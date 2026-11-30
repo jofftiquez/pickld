@@ -7,7 +7,7 @@ import { Card } from '@/components/Card';
 import { DangerButton } from '@/components/DangerButton';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { TextField } from '@/components/TextField';
 import { formatShortDate, formatTime } from '@/lib/format';
 import { hitSlopFor } from '@/lib/hitSlop';
@@ -53,26 +53,14 @@ export function DeleteAccountView(props: DeleteAccountViewProps) {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.screen, { paddingTop: insets.top }]}
+      style={styles.screen}
       testID="delete-screen"
     >
-      <View style={styles.header}>
-        <RoundIconButton
-          icon="back"
-          accessibilityLabel={t('deleteAccount.back')}
-          onPress={props.onBack}
-          testID="delete-back"
-        />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-        >
-          {t('deleteAccount.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('deleteAccount.back'), onPress: props.onBack, testID: 'delete-back' }}
+        title={t('deleteAccount.title')}
+      />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.warning}>
           <Icon name="warning" size={28} strokeWidth={2} color="danger" />
@@ -167,18 +155,7 @@ export function DeleteAccountView(props: DeleteAccountViewProps) {
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the header's buttons off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  headerSpacer: { width: sizes.roundButton },
   content: { paddingHorizontal: space.xxl, paddingTop: space.lg, gap: space.md },
   warning: {
     width: sizes.permissionIcon + 10,

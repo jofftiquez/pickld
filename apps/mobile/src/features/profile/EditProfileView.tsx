@@ -17,7 +17,7 @@ import { Avatar } from '@/components/Avatar';
 import { BaseButton, PRESSED_OPACITY } from '@/components/BaseButton';
 import { Icon } from '@/components/Icon';
 import { JarGraphic } from '@/components/JarGraphic';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { TextField } from '@/components/TextField';
 import { hitSlopFor } from '@/lib/hitSlop';
 import { maxTextScale, textStyle } from '@/theme/text';
@@ -84,41 +84,37 @@ export function EditProfileView({
 
   return (
     <KeyboardAvoidingView
-      style={[styles.screen, { paddingTop: insets.top }]}
+      style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       testID="edit-profile"
     >
-      <View style={styles.header}>
-        <RoundIconButton
-          icon="close"
-          accessibilityLabel={t('editProfile.cancel')}
-          onPress={onCancel}
-          testID="edit-profile-cancel"
-        />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-        >
-          {t('editProfile.title')}
-        </Text>
-        <BaseButton
-          label={saving ? t('editProfile.saving') : t('editProfile.save')}
-          onPress={onSave}
-          disabled={!canSave || saving}
-          testID="edit-profile-save"
-          tone={{
-            background: 'brand',
-            text: 'surface',
-            height: sizes.profileButton,
-            textVariant: 'bodyMedium',
-            textWeight: '800',
-            paddingHorizontal: space.lg,
-            stretch: false,
-          }}
-        />
-      </View>
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{
+          icon: 'close',
+          accessibilityLabel: t('editProfile.cancel'),
+          onPress: onCancel,
+          testID: 'edit-profile-cancel',
+        }}
+        title={t('editProfile.title')}
+        actions={
+          <BaseButton
+            label={saving ? t('editProfile.saving') : t('editProfile.save')}
+            onPress={onSave}
+            disabled={!canSave || saving}
+            testID="edit-profile-save"
+            tone={{
+              background: 'brand',
+              text: 'surface',
+              height: sizes.profileButton,
+              textVariant: 'bodyMedium',
+              textWeight: '800',
+              paddingHorizontal: space.lg,
+              stretch: false,
+            }}
+          />
+        }
+      />
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
         keyboardShouldPersistTaps="handled"
@@ -260,17 +256,7 @@ export function EditProfileView({
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the header's buttons off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
   cover: {
     marginHorizontal: space.xl,
     height: sizes.editCover,

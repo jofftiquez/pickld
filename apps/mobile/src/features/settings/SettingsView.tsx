@@ -10,7 +10,7 @@ import { DangerButton } from '@/components/DangerButton';
 import { Dialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
 import { ListRow } from '@/components/ListRow';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { SelectField } from '@/components/SelectField';
 import { Toggle } from '@/components/Toggle';
@@ -108,24 +108,12 @@ export function SettingsView(props: SettingsViewProps) {
       : 'settings.discoverableBody';
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="settings-screen">
-      <View style={styles.header}>
-        <RoundIconButton
-          icon="back"
-          accessibilityLabel={t('settings.back')}
-          onPress={props.onBack}
-          testID="settings-back"
-        />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-        >
-          {t('settings.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.screen} testID="settings-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('settings.back'), onPress: props.onBack, testID: 'settings-back' }}
+        title={t('settings.title')}
+      />
       {loading ? (
         <View style={styles.message}>
           {props.failed ? (
@@ -495,19 +483,8 @@ export function SettingsView(props: SettingsViewProps) {
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the header's buttons off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  headerSpacer: { width: sizes.roundButton },
-  content: { paddingHorizontal: space.xl, gap: space.sm + 2 },
+  content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.sm + 2 },
   accountCard: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   accountText: { flex: 1, gap: 2 },
   link: { color: colors.brandLink, textDecorationLine: 'underline' },
