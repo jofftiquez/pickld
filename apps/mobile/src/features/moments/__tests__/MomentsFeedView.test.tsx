@@ -177,7 +177,7 @@ describe('MomentsFeedView', () => {
   it('reading nobody, the user’s own moments sit under a Find people card (D-53)', async () => {
     const h = await setup({ moments: [mine], authors: [] });
     expect(screen.getByTestId('feed-find-people-card')).toBeTruthy();
-    expect(screen.getByText('Their moments will show up here with yours.')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Read a few friends’ days' })).toBeTruthy();
     expect(screen.getByTestId('moments-card-m2')).toBeTruthy();
     expect(screen.queryByTestId('feed-empty')).toBeNull();
     await fireEvent.press(screen.getByTestId('feed-find-people'));
@@ -197,8 +197,8 @@ describe('MomentsFeedView', () => {
     const h = await setup({ moments: [] });
     expect(screen.queryByTestId('feed-empty')).toBeNull();
     expect(screen.queryByTestId('feed-find-people-card')).toBeNull();
-    expect(screen.getByRole('header', { name: 'Nothing new yet' })).toBeTruthy();
-    expect(screen.getByText('When the people you read add moments, they show up here.')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'No moments yet' })).toBeTruthy();
+    expect(screen.getByText('People you read haven’t added one yet.')).toBeTruthy();
     expect(screen.getByTestId('moments-empty-refresh-hint')).toHaveTextContent('Pull down to refresh');
     await fireEvent.press(screen.getByRole('button', { name: 'Find more people' }));
     expect(h.onFindPeople).toHaveBeenCalled();

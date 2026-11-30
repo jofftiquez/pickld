@@ -126,7 +126,6 @@ export function NotificationsView({
           <EmptyState
             illustration="bell"
             title={t('notifications.emptyTitle')}
-            body={t('notifications.empty')}
             refreshable
             testID="notifications-empty"
           />

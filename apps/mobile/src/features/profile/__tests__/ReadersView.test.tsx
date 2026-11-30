@@ -135,7 +135,7 @@ describe('ReadersView', () => {
 
   it('says when a search matches nobody', async () => {
     await renderView({ query: 'zzz', rows: [] });
-    expect(screen.getByTestId('readers-empty')).toHaveTextContent('No matchesNo one matches that search.');
+    expect(screen.getByTestId('readers-empty')).toHaveTextContent(/^No one found$/);
   });
 
   it('your empty Authors list offers Find people; someone else’s does not (D-87)', async () => {

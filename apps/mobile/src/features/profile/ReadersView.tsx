@@ -168,32 +168,13 @@ export function ReadersView({
             <ActivityIndicator color={colors.muted} style={styles.loading} testID="readers-loading" />
           ) : rows.length === 0 ? (
             query.trim() !== '' ? (
-              <EmptyState
-                illustration="search"
-                title={t('readers.noMatchTitle')}
-                body={t('readers.noMatch')}
-                testID="readers-empty"
-              />
+              <EmptyState illustration="search" title={t('readers.noMatchTitle')} testID="readers-empty" />
             ) : list === 'readers' ? (
-              <EmptyState
-                illustration="readers"
-                title={t('readers.noReaders')}
-                body={
-                  isOwner
-                    ? t('readers.noReadersMine')
-                    : t('readers.noReadersOther', { name: profile?.display_name ?? '' })
-                }
-                testID="readers-empty"
-              />
+              <EmptyState illustration="readers" title={t('readers.noReaders')} testID="readers-empty" />
             ) : (
               <EmptyState
                 illustration="readers"
                 title={t('readers.noAuthors')}
-                body={
-                  isOwner
-                    ? t('readers.noAuthorsMine')
-                    : t('readers.noAuthorsOther', { name: profile?.display_name ?? '' })
-                }
                 action={
                   isOwner && onFindPeople
                     ? { label: t('readers.findPeople'), onPress: onFindPeople, testID: 'readers-find-people' }

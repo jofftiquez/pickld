@@ -203,10 +203,12 @@ describe('DiscoverView', () => {
     expect(screen.getByRole('header', { name: 'Beyond your network' })).toBeTruthy();
   });
 
-  it('says when there is nothing to discover, with the pull hint', async () => {
-    await renderDiscover({ moments: [] });
-    expect(screen.getByText('Nothing to discover yet')).toBeTruthy();
-    expect(screen.getByText('Pull down to refresh')).toBeTruthy();
+  it('says when there is nothing to discover, with the pull hint, and leaves out Suggested authors with none', async () => {
+    await renderDiscover({ moments: [], data: { ...DATA, suggestions: [] } });
+    expect(screen.getByTestId('discover-empty')).toHaveTextContent(
+      /^Nothing to discover yetPublic moments and jars from people you don’t read\.Pull down to refresh$/,
+    );
+    expect(screen.queryByText('Suggested authors')).toBeNull();
   });
 
   it('shows loading, then a retry when the list fails', async () => {
@@ -235,7 +237,7 @@ describe('DiscoverView', () => {
 
   it('says when nobody matches', async () => {
     await renderDiscover({ query: 'zzz', searching: true, results: [] });
-    expect(screen.getByText('No one matches that name.')).toBeTruthy();
+    expect(screen.getByTestId('explore-no-results')).toHaveTextContent(/^No one found$/);
   });
 });
 

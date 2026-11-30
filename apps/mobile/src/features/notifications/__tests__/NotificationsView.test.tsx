@@ -91,7 +91,8 @@ describe('NotificationsView', () => {
     await setup({}, { rows: [] });
     expect(screen.getByTestId('notifications-empty')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'No notifications yet' })).toBeTruthy();
-    expect(screen.getByText('Likes, comments and new readers show up here.')).toBeTruthy();
+    // The title says it all; no line repeats it.
+    expect(screen.getByTestId('notifications-empty')).toHaveTextContent(/^No notifications yetPull down to refresh$/);
     expect(screen.getByTestId('notifications-empty-refresh-hint')).toHaveTextContent('Pull down to refresh');
   });
 });

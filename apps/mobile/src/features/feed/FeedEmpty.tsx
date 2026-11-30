@@ -57,9 +57,7 @@ export function FeedEmpty({
         <Text accessibilityRole="header" style={[textStyle('sectionTitle'), styles.title]}>
           {t(aboveOwnJars ? `${copy}.findPeopleTitle` : `${copy}.emptyTitle`)}
         </Text>
-        <Text style={[textStyle('bodyMedium'), styles.body]}>
-          {t(aboveOwnJars ? `${copy}.findPeopleBody` : `${copy}.emptyBody`)}
-        </Text>
+        {aboveOwnJars ? null : <Text style={[textStyle('bodyMedium'), styles.body]}>{t(`${copy}.emptyBody`)}</Text>}
       </View>
       <View style={styles.actions}>
         <PrimaryButton label={t('feed.findPeople')} onPress={onFindPeople} testID="feed-find-people" />

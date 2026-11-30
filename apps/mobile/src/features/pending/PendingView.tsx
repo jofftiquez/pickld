@@ -64,12 +64,7 @@ export function PendingView({ days, now, insets, onBack, onOpen, onRetry, onRepl
         {days === undefined ? (
           <ActivityIndicator color={colors.muted} style={styles.message} testID="pending-loading" />
         ) : days.length === 0 ? (
-          <EmptyState
-            illustration="check"
-            title={t('pending.emptyTitle')}
-            body={t('pending.empty')}
-            testID="pending-empty"
-          />
+          <EmptyState illustration="check" title={t('pending.emptyTitle')} testID="pending-empty" />
         ) : (
           <>
             <Text style={[textStyle('bodySmall'), styles.intro]}>{t('pending.intro')}</Text>
