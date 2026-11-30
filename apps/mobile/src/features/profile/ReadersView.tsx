@@ -7,7 +7,7 @@ import { DangerButton } from '@/components/DangerButton';
 import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import type { AvatarUrls } from '@/lib/avatars';
@@ -89,20 +89,13 @@ export function ReadersView({
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="readers-screen">
-      <View style={styles.header}>
-        <RoundIconButton icon="back" accessibilityLabel={t('readers.back')} onPress={onBack} testID="readers-back" />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, styles.title, { color: colors.ink }]}
-          testID="readers-title"
-        >
-          {profile?.username ?? ''}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.screen} testID="readers-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('readers.back'), onPress: onBack, testID: 'readers-back' }}
+        title={profile?.username ?? ''}
+        titleTestID="readers-title"
+      />
       {profile === null ? (
         <View style={styles.message}>
           <Text style={[textStyle('body'), styles.centerText, { color: colors.muted }]} testID="readers-unavailable">
@@ -228,20 +221,8 @@ export function ReadersView({
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the header's buttons off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  title: { flex: 1, textAlign: 'center' },
-  headerSpacer: { width: sizes.roundButton },
-  content: { paddingHorizontal: space.xl, gap: space.md },
+  content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.md },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

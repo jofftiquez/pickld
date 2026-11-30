@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { maxTextScale, textStyle } from '@/theme/text';
-import { colors, sizes, space } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 
 import { MyStickersPane } from './MyStickersPane';
 import type { ShopPack } from './shop';
@@ -31,22 +30,17 @@ export function StickersHome({ initialTab, insets, onClose, onOpenPack }: Sticke
   // The page draws the top inset; each pane keeps the bottom one for its scroll padding.
   const paneInsets = { ...insets, top: 0 };
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="stickers-home">
-      <View style={styles.header}>
-        <Text
-          maxFontSizeMultiplier={maxTextScale.title}
-          accessibilityRole="header"
-          style={[textStyle('screenTitle'), styles.title]}
-        >
-          {t('stickersHome.title')}
-        </Text>
-        <RoundIconButton
-          icon="close"
-          accessibilityLabel={t('stickersHome.close')}
-          onPress={onClose}
-          testID="stickers-close"
-        />
-      </View>
+    <View style={styles.screen} testID="stickers-home">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{
+          icon: 'close',
+          accessibilityLabel: t('stickersHome.close'),
+          onPress: onClose,
+          testID: 'stickers-close',
+        }}
+        title={t('stickersHome.title')}
+      />
       <View style={styles.switch}>
         <SegmentedControl
           segments={[
@@ -70,15 +64,5 @@ export function StickersHome({ initialTab, insets, onClose, onOpenPack }: Sticke
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.md,
-    paddingHorizontal: space.xl,
-    paddingTop: sizes.headerTop,
-    paddingBottom: space.md,
-  },
-  title: { color: colors.ink, flexShrink: 1 },
-  switch: { paddingHorizontal: space.xl, paddingBottom: space.md },
+  switch: { paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.md },
 });

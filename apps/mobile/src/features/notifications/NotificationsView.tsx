@@ -5,12 +5,12 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { deviceLocale } from '@/lib/format';
 import type { DaySlot } from '@/lib/jars';
 import { useLargeText } from '@/lib/useLargeText';
-import { maxTextScale, textStyle } from '@/theme/text';
+import { textStyle } from '@/theme/text';
 import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
 
 import { NotificationRow } from './NotificationRow';
@@ -74,22 +74,17 @@ export function NotificationsView({
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="notifications-screen">
-      <View style={styles.header}>
-        <Text
-          maxFontSizeMultiplier={maxTextScale.title}
-          accessibilityRole="header"
-          style={[textStyle('screenTitle'), { color: colors.ink }]}
-        >
-          {t('notifications.title')}
-        </Text>
-        <RoundIconButton
-          icon="close"
-          accessibilityLabel={t('notifications.close')}
-          onPress={onClose}
-          testID="notifications-close"
-        />
-      </View>
+    <View style={styles.screen} testID="notifications-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{
+          icon: 'close',
+          accessibilityLabel: t('notifications.close'),
+          onPress: onClose,
+          testID: 'notifications-close',
+        }}
+        title={t('notifications.title')}
+      />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />}
@@ -186,15 +181,7 @@ export function NotificationsView({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.xl,
-    paddingTop: sizes.headerTop,
-    paddingBottom: space.md,
-  },
-  content: { paddingHorizontal: space.xl, gap: space.sm + 2 },
+  content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.sm + 2 },
   reminder: {
     flexDirection: 'row',
     alignItems: 'center',

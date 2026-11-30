@@ -3,12 +3,12 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensi
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '@/components/EmptyState';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { parseEdits } from '@/features/edit/edits';
 import { deviceLocale } from '@/lib/format';
 import { textStyle } from '@/theme/text';
-import { colors, sizes, space } from '@/theme/tokens';
+import { colors, space } from '@/theme/tokens';
 
 import { ProfileGridTile } from './ProfileGridTile';
 import type { ProfileRow } from './profileModel';
@@ -61,20 +61,13 @@ export function TogetherView({
   const name = profile?.display_name ?? '';
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="together-screen">
-      <View style={styles.header}>
-        <RoundIconButton icon="back" accessibilityLabel={t('together.back')} onPress={onBack} testID="together-back" />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.title, { color: colors.ink }]}
-          testID="together-title"
-        >
-          {t('together.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.screen} testID="together-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('together.back'), onPress: onBack, testID: 'together-back' }}
+        title={t('together.title')}
+        titleTestID="together-title"
+      />
       {profile === null ? (
         <View style={styles.message}>
           <Text style={[textStyle('body'), styles.centerText, { color: colors.muted }]} testID="together-unavailable">
@@ -135,18 +128,7 @@ export function TogetherView({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  // Shrinks to fit one line at large text instead of pushing the back button off screen (D-37).
-  title: { flex: 1, flexShrink: 1, textAlign: 'center' },
-  headerSpacer: { width: sizes.roundButton },
-  content: { paddingHorizontal: GRID_PADDING, gap: space.md },
+  content: { paddingTop: space.md, paddingHorizontal: GRID_PADDING, gap: space.md },
   message: { gap: space.md, alignItems: 'center', paddingHorizontal: space.xxl, paddingTop: space.xxl },
   centerText: { textAlign: 'center' },
   loading: { marginTop: space.xxl },

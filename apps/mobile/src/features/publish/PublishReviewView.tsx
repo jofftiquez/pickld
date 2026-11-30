@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/components/Icon';
 import { MAX_LAYERS } from '@/components/JarGraphic';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { VisibilityBadge } from '@/components/VisibilityBadge';
 import { holdsSlot, momentCount, type GridTile } from '@/features/jar/todayGrid';
 import { MomentCover } from '@/features/moment/MomentCover';
@@ -71,27 +71,20 @@ export function PublishReviewView({
   const rows = [tiles.slice(0, 4), tiles.slice(4, 8)];
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="publish-review">
-      <View style={styles.header}>
-        <RoundIconButton icon="back" accessibilityLabel={t('publish.back')} onPress={onBack} testID="publish-back" />
-        <View accessible style={styles.headerText}>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            accessibilityRole="header"
-            style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-          >
-            {t('publish.title')}
-          </Text>
+    <View style={styles.screen} testID="publish-review">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('publish.back'), onPress: onBack, testID: 'publish-back' }}
+        title={t('publish.title')}
+        subtitle={
           <Text style={[textStyle('label', '500'), { color: colors.muted }]} testID="publish-subtitle">
             {t('publish.subtitle', {
               date: jarDate(localDate),
               moments: t('jar.moments', { count: momentCount(tiles), total: MAX_LAYERS }),
             })}
           </Text>
-        </View>
-        <View style={styles.headerSide} />
-      </View>
+        }
+      />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, space.xxl) }]}
         testID="publish-scroll"
@@ -218,19 +211,8 @@ function ReviewSlot({ tile }: { tile: GridTile }) {
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the header's buttons off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  headerText: { flex: 1, alignItems: 'center' },
-  headerSide: { width: sizes.minTap },
-  content: { flexGrow: 1, paddingHorizontal: space.xl, gap: space.md },
+  content: { flexGrow: 1, paddingTop: space.md, paddingHorizontal: space.xl, gap: space.md },
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.md + 2, ...shadow.card },
   slotRow: { flexDirection: 'row', gap: sizes.reviewSlotGap },
   slot: { flex: 1, marginBottom: space.xs },

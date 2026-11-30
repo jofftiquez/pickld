@@ -6,10 +6,10 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { Card } from '@/components/Card';
 import { Dialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import type { IconName } from '@/components/icons';
 import { PillButton } from '@/components/PillButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { RoundIconButton } from '@/components/RoundIconButton';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Toggle } from '@/components/Toggle';
@@ -258,19 +258,12 @@ export function InviteView({
   }
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="invite-screen">
-      <View style={styles.header}>
-        <RoundIconButton icon="back" accessibilityLabel={t('invite.back')} onPress={onBack} testID="invite-back" />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-        >
-          {t('invite.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.screen} testID="invite-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('invite.back'), onPress: onBack, testID: 'invite-back' }}
+        title={t('invite.title')}
+      />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxxl }]}>
         {body}
       </ScrollView>
@@ -321,18 +314,7 @@ function IconWell({ icon, tone }: { icon: IconName; tone: 'brand' | 'plain' }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  // Shrinks to fit one line at large text instead of pushing the back button off screen (D-37).
-  headerTitle: { flexShrink: 1 },
-  headerSpacer: { width: sizes.roundButton },
-  content: { paddingHorizontal: space.xl, gap: space.md },
+  content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.md },
   intro: { color: colors.inkSoft, marginHorizontal: space.xs, lineHeight: 22 },
   soft: { color: colors.inkSoft, lineHeight: 21 },
   center: { textAlign: 'center' },

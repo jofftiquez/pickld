@@ -193,7 +193,7 @@ export function TodayView({
   // off the phone's date in the travel window); Today never gets the past-day look.
   const pastDay = day !== null && day !== undefined;
   const screenStyle = pastDay ? [styles.screen, styles.pastDay] : styles.screen;
-  const stepper = step ? <DayStepper {...step} flat={day !== null} /> : null;
+  const stepper = step ? <DayStepper {...step} /> : null;
   const swipe = usePanGesture({
     runOnJS: true,
     enabled: step !== null,
@@ -213,28 +213,25 @@ export function TodayView({
   return (
     // The app has no gesture root, so the page brings its own for the day swipe.
     <GestureHandlerRootView style={screenStyle} testID={pastDay ? 'past-day-screen' : undefined}>
-      {/* A past day's toolbar stays put above the scrolling page; Today's header scrolls with it. */}
-      {day ? (
-        <DayHeader
-          date={day.date}
-          topInset={insets.top}
-          onBack={day.onBack}
-          stepper={stepper}
-          tag={pastDay ? <PastDayTag fillable={missing} /> : null}
-        />
-      ) : null}
       <GestureDetector gesture={swipe}>
         <ScrollView
           style={screenStyle}
           contentContainerStyle={[
             styles.content,
-            { paddingTop: day ? 0 : insets.top + sizes.headerTop, paddingBottom: bottomPadding },
+            { paddingTop: insets.top + sizes.headerTop, paddingBottom: bottomPadding },
           ]}
           testID={day ? 'day-scroll' : 'today-scroll'}
           // The line for the day's Save and Cancel work on the first tap while the keyboard is up.
           keyboardShouldPersistTaps="handled"
         >
-          {day ? null : (
+          {day ? (
+            <DayHeader
+              date={day.date}
+              onBack={day.onBack}
+              stepper={stepper}
+              tag={pastDay ? <PastDayTag fillable={missing} /> : null}
+            />
+          ) : (
             <TodayHeader
               date={todayDate ? formatShortDate(new Date(`${todayDate}T12:00:00Z`), 'UTC') : formatShortDate(now, tz)}
               greeting={greetingFor(currentSlot(now, tz))}

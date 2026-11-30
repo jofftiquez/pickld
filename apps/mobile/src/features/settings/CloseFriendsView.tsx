@@ -5,7 +5,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { Toggle } from '@/components/Toggle';
 import type { FollowListRow } from '@/features/profile/useFollowList';
@@ -49,24 +49,12 @@ export function CloseFriendsView({
   const { t } = useTranslation();
   const searching = query.trim() !== '';
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="close-friends-screen">
-      <View style={styles.header}>
-        <RoundIconButton
-          icon="back"
-          accessibilityLabel={t('closeFriends.back')}
-          onPress={onBack}
-          testID="close-friends-back"
-        />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-        >
-          {t('closeFriends.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.screen} testID="close-friends-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('closeFriends.back'), onPress: onBack, testID: 'close-friends-back' }}
+        title={t('closeFriends.title')}
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
@@ -148,18 +136,8 @@ export function CloseFriendsView({
 }
 
 const styles = StyleSheet.create({
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  headerSpacer: { width: sizes.roundButton },
-  content: { paddingHorizontal: space.xl, gap: space.sm + 2 },
+  content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.sm + 2 },
   intro: { color: colors.inkSoft, marginHorizontal: space.xs, lineHeight: 19 },
   count: { color: colors.ink, marginHorizontal: space.xs, marginTop: space.xs },
   search: {

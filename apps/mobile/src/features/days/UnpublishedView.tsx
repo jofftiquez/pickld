@@ -9,7 +9,7 @@ import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { PillButton } from '@/components/PillButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { photoSource } from '@/lib/image/photoCache';
 import { photoPlaceholder } from '@/lib/image/photoPlaceholders';
@@ -57,24 +57,12 @@ export function UnpublishedView({
   const [confirmAll, setConfirmAll] = useState(false);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="unpublished-screen">
-      <View style={styles.header}>
-        <RoundIconButton
-          icon="back"
-          accessibilityLabel={t('unpublished.back')}
-          onPress={onBack}
-          testID="unpublished-back"
-        />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-        >
-          {t('unpublished.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.screen} testID="unpublished-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('unpublished.back'), onPress: onBack, testID: 'unpublished-back' }}
+        title={t('unpublished.title')}
+      />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}>
         {jars === undefined ? (
           <ActivityIndicator color={colors.muted} style={styles.message} testID="unpublished-loading" />
@@ -200,19 +188,8 @@ function Row({ jar, day, divider, onOpen, onPublish, onKeep }: RowProps) {
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the back button off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  headerSpacer: { width: sizes.roundButton },
-  content: { paddingHorizontal: space.xl, gap: space.lg },
+  content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.lg },
   intro: { color: colors.inkSoft, marginHorizontal: space.xs, lineHeight: 19 },
   error: { color: colors.danger, marginHorizontal: space.xs },
   card: {

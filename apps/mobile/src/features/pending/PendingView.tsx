@@ -10,6 +10,7 @@ import { Dialog } from '@/components/Dialog';
 import { EmptyState } from '@/components/EmptyState';
 import { PillButton } from '@/components/PillButton';
 import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { pastDayLabel } from '@/features/days/pastDay';
 import { textStyle } from '@/theme/text';
 import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
@@ -47,19 +48,12 @@ export function PendingView({ days, now, insets, onBack, onOpen, onRetry, onRepl
   const dayLabel = (day: PendingDay) => pastDayLabel(day.localDate, now, day.tz) ?? t('pending.today');
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="pending-screen">
-      <View style={styles.header}>
-        <RoundIconButton icon="back" accessibilityLabel={t('pending.back')} onPress={onBack} testID="pending-back" />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-        >
-          {t('pending.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.screen} testID="pending-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('pending.back'), onPress: onBack, testID: 'pending-back' }}
+        title={t('pending.title')}
+      />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}>
         {days === undefined ? (
           <ActivityIndicator color={colors.muted} style={styles.message} testID="pending-loading" />
@@ -183,19 +177,8 @@ function Row({ row, day, divider, onOpen, onRetry, onReplace, onDiscard }: RowPr
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the back button off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  headerSpacer: { width: sizes.roundButton },
-  content: { paddingHorizontal: space.xl, gap: space.lg },
+  content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.lg },
   intro: { color: colors.inkSoft, marginHorizontal: space.xs, lineHeight: 19 },
   day: { gap: space.sm },
   dayLabel: { color: colors.muted, marginHorizontal: space.xs },

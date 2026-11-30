@@ -5,7 +5,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/EmptyState';
 import { PillButton } from '@/components/PillButton';
-import { RoundIconButton } from '@/components/RoundIconButton';
+import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { deviceLocale } from '@/lib/format';
 import { textStyle } from '@/theme/text';
@@ -40,19 +40,12 @@ export function BlockedView({
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(new Date(iso));
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]} testID="blocked-screen">
-      <View style={styles.header}>
-        <RoundIconButton icon="back" accessibilityLabel={t('blocked.back')} onPress={onBack} testID="blocked-back" />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          accessibilityRole="header"
-          style={[textStyle('cropTitle'), styles.headerTitle, { color: colors.ink }]}
-        >
-          {t('blocked.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <View style={styles.screen} testID="blocked-screen">
+      <ScreenToolbar
+        topInset={insets.top}
+        back={{ accessibilityLabel: t('blocked.back'), onPress: onBack, testID: 'blocked-back' }}
+        title={t('blocked.title')}
+      />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}>
         <Text style={[textStyle('bodySmall'), styles.intro]}>{t('blocked.intro')}</Text>
         {rows === undefined && failed ? (
@@ -99,19 +92,8 @@ export function BlockedView({
 }
 
 const styles = StyleSheet.create({
-  // Shrinks to fit one line at large text instead of pushing the header's buttons off screen (D-37).
-  headerTitle: { flexShrink: 1 },
   screen: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.lg,
-    paddingTop: space.xxl,
-    paddingBottom: space.md,
-  },
-  headerSpacer: { width: sizes.roundButton },
-  content: { paddingHorizontal: space.xl, gap: space.sm + 2 },
+  content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.sm + 2 },
   intro: { color: colors.inkSoft, marginHorizontal: space.xs, lineHeight: 19 },
   card: {
     backgroundColor: colors.surface,
