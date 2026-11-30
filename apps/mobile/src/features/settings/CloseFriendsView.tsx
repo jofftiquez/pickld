@@ -109,7 +109,7 @@ export function CloseFriendsView({
           <EmptyState
             illustration={searching ? 'search' : 'star'}
             title={t(searching ? 'closeFriends.noMatchTitle' : 'closeFriends.emptyTitle')}
-            body={t(searching ? 'closeFriends.noMatch' : 'closeFriends.empty')}
+            body={searching ? undefined : t('closeFriends.empty')}
             testID="close-friends-empty"
           />
         ) : (

@@ -27,10 +27,9 @@ describe('EmptyState (D-87)', () => {
     expect(screen.queryByText('Pull down to refresh')).toBeNull();
   });
 
-  it('adds the pull-to-refresh hint on a refreshable list', async () => {
-    await render(
-      <EmptyState illustration="jar" title="No jars yet" body="They show up here." refreshable testID="empty" />,
-    );
+  it('adds the pull-to-refresh hint on a refreshable list; with no body, the title stands alone', async () => {
+    await render(<EmptyState illustration="jar" title="No jars yet" refreshable testID="empty" />);
+    expect(screen.getByTestId('empty')).toHaveTextContent(/^No jars yetPull down to refresh$/);
     expect(screen.getByTestId('empty-refresh-hint')).toHaveTextContent('Pull down to refresh');
     expect(screen.queryByRole('button')).toBeNull();
   });

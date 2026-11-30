@@ -79,12 +79,7 @@ export function UnpublishedView({
         {jars === undefined ? (
           <ActivityIndicator color={colors.muted} style={styles.message} testID="unpublished-loading" />
         ) : jars.length === 0 ? (
-          <EmptyState
-            illustration="check"
-            title={t('unpublished.emptyTitle')}
-            body={t('unpublished.empty')}
-            testID="unpublished-empty"
-          />
+          <EmptyState illustration="check" title={t('unpublished.emptyTitle')} testID="unpublished-empty" />
         ) : (
           <>
             <Text style={[textStyle('bodySmall'), styles.intro]}>{t('unpublished.intro')}</Text>

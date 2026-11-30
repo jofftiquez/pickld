@@ -38,8 +38,7 @@ describe('BlockedView', () => {
     await setup({ rows: [] });
     expect(screen.getByTestId('blocked-empty')).toBeTruthy();
     expect(screen.getByRole('header', { name: 'You haven’t blocked anyone' })).toBeTruthy();
-    expect(screen.getByText('If you block someone, they show up here, and you can unblock them anytime.')).toBeTruthy();
-    // Not a pull-to-refresh list.
-    expect(screen.queryByText('Pull down to refresh')).toBeNull();
+    // Only the title: no explaining line, and not a pull-to-refresh list.
+    expect(screen.getByTestId('blocked-empty')).toHaveTextContent(/^You haven’t blocked anyone$/);
   });
 });

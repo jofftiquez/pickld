@@ -101,7 +101,7 @@ export function TogetherView({
             <EmptyState
               illustration="photo"
               title={t('together.emptyTitle')}
-              body={isOwner ? t('together.emptyMine') : t('together.emptyOther', { name })}
+              body={isOwner ? t('together.emptyMine') : undefined}
               testID="together-empty"
             />
           ) : (

@@ -427,13 +427,7 @@ export function ProfileView({
                   ? t(relationship.requested ? 'profile.privateRequested' : 'profile.privateBody', {
                       name: profile.display_name,
                     })
-                  : isOwner
-                    ? tab === 'jars'
-                      ? t('profile.emptyMine')
-                      : t('profile.emptyMomentsMine')
-                    : tab === 'jars'
-                      ? t('profile.emptyOther', { name: profile.display_name })
-                      : t('profile.emptyMomentsOther', { name: profile.display_name })
+                  : undefined
               }
               action={
                 isOwner && onAddMoment

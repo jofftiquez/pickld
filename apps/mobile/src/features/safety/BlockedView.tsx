@@ -63,12 +63,7 @@ export function BlockedView({
         ) : rows === undefined ? (
           <ActivityIndicator color={colors.muted} style={styles.message} testID="blocked-loading" />
         ) : rows.length === 0 ? (
-          <EmptyState
-            illustration="lock"
-            title={t('blocked.emptyTitle')}
-            body={t('blocked.empty')}
-            testID="blocked-empty"
-          />
+          <EmptyState illustration="lock" title={t('blocked.emptyTitle')} testID="blocked-empty" />
         ) : (
           <View style={styles.card} testID="blocked-list">
             {rows.map((row, i) => (

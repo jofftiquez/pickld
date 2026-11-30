@@ -205,45 +205,42 @@ export function DiscoverView({
         />
       ) : (
         <>
-          <Text accessibilityRole="header" style={[textStyle('sectionTitle'), styles.section]}>
-            {t('explore.suggested')}
-          </Text>
-          {data === undefined ? (
-            <View style={styles.message}>
-              {failed ? (
-                <>
-                  <Text style={[textStyle('body'), styles.center]}>{t('explore.failed')}</Text>
-                  <SecondaryButton label={t('explore.retry')} onPress={onRetry} testID="explore-retry" />
-                </>
+          {/* No suggestions: the section is left out instead of explained. */}
+          {data?.suggestions.length === 0 ? null : (
+            <>
+              <Text accessibilityRole="header" style={[textStyle('sectionTitle'), styles.section]}>
+                {t('explore.suggested')}
+              </Text>
+              {data === undefined ? (
+                <View style={styles.message}>
+                  {failed ? (
+                    <>
+                      <Text style={[textStyle('body'), styles.center]}>{t('explore.failed')}</Text>
+                      <SecondaryButton label={t('explore.retry')} onPress={onRetry} testID="explore-retry" />
+                    </>
+                  ) : (
+                    <ActivityIndicator color={colors.muted} accessibilityLabel={t('explore.loading')} />
+                  )}
+                </View>
               ) : (
-                <ActivityIndicator color={colors.muted} accessibilityLabel={t('explore.loading')} />
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.cards}
+                  testID="explore-suggested"
+                >
+                  {data.suggestions.map((s) => (
+                    <AuthorCard
+                      key={s.id}
+                      person={s}
+                      busy={busy}
+                      onOpen={() => onOpenProfile(s.username)}
+                      onRead={() => onSetReading(s, true)}
+                    />
+                  ))}
+                </ScrollView>
               )}
-            </View>
-          ) : data.suggestions.length === 0 ? (
-            <EmptyState
-              compact
-              illustration="readers"
-              title={t('explore.suggestedEmptyTitle')}
-              body={t('explore.suggestedEmpty')}
-              testID="explore-suggested-empty"
-            />
-          ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.cards}
-              testID="explore-suggested"
-            >
-              {data.suggestions.map((s) => (
-                <AuthorCard
-                  key={s.id}
-                  person={s}
-                  busy={busy}
-                  onOpen={() => onOpenProfile(s.username)}
-                  onRead={() => onSetReading(s, true)}
-                />
-              ))}
-            </ScrollView>
+            </>
           )}
           <View style={styles.tabs}>
             <SegmentedControl
@@ -435,14 +432,7 @@ function SearchResults({
     );
   }
   if (results.length === 0) {
-    return (
-      <EmptyState
-        illustration="search"
-        title={t('explore.noResultsTitle')}
-        body={t('explore.noResults')}
-        testID="explore-no-results"
-      />
-    );
+    return <EmptyState illustration="search" title={t('explore.noResultsTitle')} testID="explore-no-results" />;
   }
   return (
     <View style={styles.results} testID="explore-results">
