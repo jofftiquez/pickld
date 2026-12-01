@@ -85,16 +85,16 @@
     "description": "{{count}} of 8 moments from {{name}}’s {{weekday}}.",
     "descriptionReaders": "A jar for {{name}}’s readers.",
     "site": {
-      "alt": "Pickld: something good is pickling. Eight moments, one real day, one jar. Coming soon to iPhone.",
+      "alt": "Pickld: something good is pickling. Eight moments, one real day, one jar. Now in early access on iPhone.",
       "title1": "Something good",
       "title2": "is pickling.",
       "body": "Eight moments. One real day. One jar.",
-      "cta": "Join the waitlist at {{host}}"
+      "cta": "Get Pickld at {{host}}"
     }
   },
   "marketing": {
     "metaTitle": "Pickld: eight moments, one real day",
-    "metaDescription": "Pickld is a photo diary for the day you actually had. Fill a jar with eight moments, decorate them with stickers and let your friends read along. Coming soon to iPhone.",
+    "metaDescription": "Pickld is a photo diary for the day you actually had. Fill a jar with eight moments, decorate them with stickers and let your friends read along. Now on iPhone.",
     "skip": "Skip to content",
     "nav": {
       "label": "Main",
@@ -110,11 +110,15 @@
       "features": "New in Pickld"
     },
     "hero": {
-      "eyebrow": "Coming soon to iPhone",
+      "eyebrow": "Now in early access",
       "title1": "Eight moments.",
       "title2": "One real day.",
       "body": "Pickld is a photo diary for the day you actually had. Fill a jar with eight photos, from where you are to how your evening went, then let your friends read it.",
       "jarAlt": "Joff’s Sunday on Pickld: a jar of photos, each labelled with its moment, like #whereami and #ootd, with 15 likes and 10 comments"
+    },
+    "store": {
+      "badge": "Download on the App Store",
+      "note": "Download and sign up now. You’ll need an invite code to get in for now."
     },
     "form": {
       "label": "Email address",
@@ -350,8 +354,7 @@
     },
     "final": {
       "title": "You deserve to be you.",
-      "body": "The easiest way to tell your story. Join the waitlist and be first in when Pickld opens.",
-      "bodySoon": "The easiest way to tell your story. Pickld is coming soon to iPhone."
+      "body": "The easiest way to tell your story. Pickld is on iPhone now."
     },
     "footer": {
       "tagline": "Eight moments. One real day. A photo diary for the day you actually had.",
@@ -362,7 +365,7 @@
     "waitlist": {
       "metaTitle": "Join the waitlist · Pickld",
       "title": "Join the waitlist",
-      "body": "Be first to know when Pickld is in the App Store.",
+      "body": "Pickld is invite-only during early access. Join the list and we’ll email you when it’s your turn.",
       "joinedTitle": "You’re on the list",
       "joinedBody": "Thank you! Your email is checked. We’ll let you know when it’s your turn, then sign in to the app with this same email.",
       "alreadyTitle": "You’re already on the list",
@@ -519,8 +522,7 @@
     "videoPlay": "Play “You Deserve to Be You!”, the first Pickld video from 2016, from YouTube",
     "videoFrame": "You Deserve to Be You!, the first Pickld video, on YouTube",
     "finalTitle": "You deserve to be you.",
-    "finalBody": "That was true ten years ago, and it’s still why we make Pickld. Join the waitlist to be among the first to fill a jar.",
-    "finalBodySoon": "That was true ten years ago, and it’s still why we make Pickld. It’s coming soon to iPhone."
+    "finalBody": "That was true ten years ago, and it’s still why we make Pickld. It’s on iPhone now."
   },
   "why": {
     "metaTitle": "Why Pickld · Pickld",
@@ -631,8 +633,7 @@
     "readStudyLabel": "Read “{{title}}”",
     "missionLink": "Read our mission",
     "finalTitle": "Keep up with your people.",
-    "finalBody": "More than ten years on, it’s still a simple way to keep your days and be yourself. Pickld is coming to iPhone; join the waitlist to be among the first to fill a jar.",
-    "finalBodySoon": "More than ten years on, it’s still a simple way to keep your days and be yourself. Pickld is coming soon to iPhone."
+    "finalBody": "More than ten years on, it’s still a simple way to keep your days and be yourself. Pickld is on iPhone now."
   },
   "mission": {
     "metaTitle": "Our mission · Pickld",
@@ -677,8 +678,7 @@
     "promise": "Follow who matters. See what they share. Discover who connects you.",
     "whyLink": "How Pickld works",
     "finalTitle": "Fill a jar with your day.",
-    "finalBody": "Pickld is coming to iPhone. Join the waitlist to be among the first to try it.",
-    "finalBodySoon": "Pickld is coming soon to iPhone."
+    "finalBody": "Pickld is on iPhone now."
   },
   "features": {
     "metaTitle": "New in Pickld · Pickld",
@@ -738,7 +738,6 @@
     "saving": "There’s more we’re saving for launch day.",
     "momentsLink": "See the eight moments",
     "finalTitle": "Be among the first.",
-    "finalBody": "Pickld is coming to iPhone. Join the waitlist to be among the first to try it.",
-    "finalBodySoon": "Pickld is coming soon to iPhone."
+    "finalBody": "Pickld is on iPhone now."
   }
 }

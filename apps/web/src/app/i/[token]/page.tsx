@@ -21,8 +21,10 @@ type Props = { params: Promise<{ token: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await getInvite((await params).token);
+  // No Smart App Banner here: its Get skips Get the app, which copies the code first.
   const robots = { index: false, follow: false };
-  if (page.state !== 'ok') return { title: t('invite.unavailableTitle'), robots };
+  const itunes = null;
+  if (page.state !== 'ok') return { title: t('invite.unavailableTitle'), robots, itunes };
   const name = page.inviter?.display_name;
   const title = name ? t('invite.title', { name }) : t('invite.titleNoName');
   const description = name ? t('invite.description', { name }) : t('invite.descriptionNoName');
@@ -30,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     robots,
+    itunes,
     openGraph: { type: 'website', siteName: t('site.name'), title, description, url: `/i/${page.token}` },
     twitter: { card: 'summary_large_image', title, description },
   };

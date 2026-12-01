@@ -648,6 +648,11 @@ test('the home page shows the pitch, the eight moments and loaded screenshots wi
   // Decorative stickers are hidden from screen readers; every other image says what it shows.
   assert.ok(await imgs.evaluateAll((els) => els.every((e) => e.hasAttribute('alt'))));
   assert.equal(await page.getByRole('link', { name: 'Google Play' }).count(), 0, 'iPhone first');
+  // Apple's badge sits by both waitlist forms, and Safari offers the app with its Smart App Banner.
+  const badges = page.getByRole('link', { name: 'Download on the App Store' });
+  assert.equal(await badges.count(), 2);
+  assert.equal(await badges.first().getAttribute('href'), 'https://apps.apple.com/app/id690953885'); // read at build time
+  assert.equal(await page.locator('meta[name="apple-itunes-app"]').getAttribute('content'), 'app-id=690953885');
   assert.ok(await noSideScroll(page));
   await page.close();
 });
@@ -1075,6 +1080,8 @@ test('an invite names its sender, shows the code and copies it before opening th
   ]);
   assert.deepEqual(served, ['/img/av_dale.jpg']);
   assert.equal(await page.getByRole('link', { name: 'Open the app' }).getAttribute('href'), 'pickld://i/K7M2QX');
+  // No Smart App Banner: its Get would skip copying the code.
+  assert.equal(await page.locator('meta[name="apple-itunes-app"]').count(), 0);
   assert.ok(await noSideScroll(page));
   await page.getByRole('link', { name: 'Get the app' }).last().click();
   await page.waitForURL(`${stubUrl}/store`);

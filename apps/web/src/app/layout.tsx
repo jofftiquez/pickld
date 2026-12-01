@@ -6,7 +6,7 @@ import { colors } from '@/theme/tokens';
 
 import { FilterDefs } from '~/components/FilterDefs';
 import { t } from '~/i18n/t';
-import { siteUrl } from '~/lib/env';
+import { APP_STORE_ID, siteUrl } from '~/lib/env';
 
 const jakarta = localFont({
   src: [
@@ -29,6 +29,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: t('site.name'),
   description: t('site.tagline'),
+  // Safari's Smart App Banner: Open with the app installed, Get without it.
+  itunes: { appId: APP_STORE_ID },
 };
 
 export const viewport: Viewport = { themeColor: colors.surface, width: 'device-width', initialScale: 1 };

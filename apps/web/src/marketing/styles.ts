@@ -45,6 +45,11 @@ export const css = `
 .mk-lead{font-size:18px!important;max-width:34em}
 .mk-hero{display:grid;gap:40px;padding-top:40px;padding-bottom:56px;align-items:center}
 .mk-hero .mk-lead{margin-top:18px}
+.mk-store{margin-top:26px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.mk-store a{display:block;border-radius:${radius.thumbLg}px}
+.mk-store img{width:auto;height:48px}
+.mk .mk-store-note{font-size:15px;font-weight:700}
+.mk-dark .mk-store-note{color:${colors.onDarkMuted}}
 .mk-form{margin-top:26px;max-width:460px}
 .mk-form label{display:block;font-size:13px;font-weight:700;color:${colors.ink};margin-bottom:6px}
 .mk-form-row{display:flex;flex-wrap:wrap;gap:10px}
@@ -132,7 +137,7 @@ export const css = `
 .mk-faq details[open] summary::after{content:'–'}
 .mk-faq details p{padding:0 18px 18px;max-width:780px}
 .mk-final{border-radius:${radius.card}px;padding:36px 24px;display:flex;flex-direction:column;gap:12px}
-.mk-final .mk-form{margin-top:12px}
+.mk-final .mk-form,.mk-final .mk-store{margin-top:12px}
 .mk-foot{background:${colors.ink};padding:56px 0 32px;margin-top:auto}
 .mk-foot .mk-wrap{display:flex;flex-direction:column;gap:40px}
 .mk-foot-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 24px}
@@ -193,6 +198,7 @@ export const css = `
   .mk-timeline li::before{left:0;top:-41px}
   .mk-final{padding:56px;align-items:center;text-align:center}
   .mk-final .mk-form{margin-left:auto;margin-right:auto;width:100%}
+  .mk-final .mk-store{align-items:center}
   .mk-float-a{left:calc(50% - 215px)}
   .mk-float-b{right:calc(50% - 215px)}
   .mk-olivia{grid-template-columns:repeat(4,minmax(0,1fr))}

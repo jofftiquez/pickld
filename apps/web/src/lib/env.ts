@@ -11,10 +11,14 @@ export function env() {
 
 const optionalUrl = z.url().optional().catch(undefined);
 
+/** Pickld's App Store listing (live since 4.0.0), for the Smart App Banner and the store link. */
+export const APP_STORE_ID = '690953885';
+
 /** Store listings; static pages read them at build time, so they never need the Supabase settings. */
 export function storeLinks() {
   return {
-    appStore: optionalUrl.parse(process.env.APP_STORE_URL || undefined) ?? null,
+    appStore:
+      optionalUrl.parse(process.env.APP_STORE_URL || undefined) ?? `https://apps.apple.com/app/id${APP_STORE_ID}`,
     googlePlay:
       optionalUrl.parse(process.env.PLAY_STORE_URL || undefined) ??
       'https://play.google.com/store/apps/details?id=me.pickld.app',
@@ -44,7 +48,7 @@ export const IOS_BUNDLE_ID = 'com.teamops.apps.Pickld';
 export const ANDROID_PACKAGE = 'me.pickld.app';
 
 /**
- * The waitlist switch: open only when WAITLIST_OPEN is "true". Closed, every form shows "coming soon", the
+ * The waitlist switch: open only when WAITLIST_OPEN is "true". Closed, the forms are hidden, the
  * waitlist pages 404 and the server actions refuse. Static pages read it at build time and the actions at
  * request time, so a deploy sets it for both.
  */
