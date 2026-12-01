@@ -10,7 +10,7 @@ import { Turnstile } from '~/marketing/Turnstile';
  * pairs unique when a page has two forms.
  */
 export function WaitlistForm({ id, source }: { id: string; source: string }) {
-  if (!waitlistOpen()) return null; // the copy around it says "coming soon" (waitlistText)
+  if (!waitlistOpen()) return null; // the App Store badge above it stays
   return (
     <form className="mk-form" action={requestCode}>
       <label htmlFor={`${id}-email`}>{t('marketing.form.label')}</label>

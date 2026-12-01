@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { t } from '~/i18n/t';
 import { Phone } from '~/marketing/Phone';
 import * as shot from '~/marketing/shots';
-import { WaitlistForm, waitlistText } from '~/marketing/WaitlistForm';
+import { AppStoreBadge } from '~/marketing/AppStoreBadge';
+import { WaitlistForm } from '~/marketing/WaitlistForm';
 
 export const metadata: Metadata = {
   title: t('features.metaTitle'),
@@ -92,7 +93,8 @@ export default function Features() {
         <div className="mk-wrap">
           <div className="mk-final mk-dark">
             <h2 id="final">{t('features.finalTitle')}</h2>
-            <p className="mk-lead">{waitlistText('features.finalBody')}</p>
+            <p className="mk-lead">{t('features.finalBody')}</p>
+            <AppStoreBadge />
             <WaitlistForm id="final" source="features" />
           </div>
         </div>

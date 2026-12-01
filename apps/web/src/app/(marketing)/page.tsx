@@ -9,6 +9,7 @@ import { Phone } from '~/marketing/Phone';
 import * as shot from '~/marketing/shots';
 import { MomentFan } from '~/marketing/MomentFan';
 import { pack, stickerLabel } from '~/marketing/stickers';
+import { AppStoreBadge } from '~/marketing/AppStoreBadge';
 import { WaitlistForm, waitlistText } from '~/marketing/WaitlistForm';
 
 export const metadata: Metadata = {
@@ -49,6 +50,7 @@ export default function Home() {
             <span>{t('marketing.hero.title2')}</span>
           </h1>
           <p className="mk-lead">{t('marketing.hero.body')}</p>
+          <AppStoreBadge />
           <WaitlistForm id="hero" source="hero" />
         </div>
         <div className="mk-art">
@@ -204,7 +206,8 @@ export default function Home() {
         <div className="mk-wrap">
           <div className="mk-final mk-dark">
             <h2 id="final">{t('marketing.final.title')}</h2>
-            <p className="mk-lead">{waitlistText('marketing.final.body')}</p>
+            <p className="mk-lead">{t('marketing.final.body')}</p>
+            <AppStoreBadge />
             <WaitlistForm id="final" source="final" />
           </div>
         </div>
