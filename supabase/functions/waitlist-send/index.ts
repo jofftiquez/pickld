@@ -35,6 +35,16 @@ Deno.serve(
         if (error) throw new Error(`waitlist_mark_sent: ${error.code} ${error.message}`);
         return data as number;
       },
+      releaseUser: async (jwt, user) => {
+        const { data, error } = await userClient(jwt).rpc('user_invite_release', { p_user: user });
+        if (error) throw refusal(error) ?? new Error(`user_invite_release: ${error.code} ${error.message}`);
+        return (data ?? []) as Released[];
+      },
+      markUserSent: async (jwt, user) => {
+        const { data, error } = await userClient(jwt).rpc('user_invite_mark_sent', { p_user: user });
+        if (error) throw new Error(`user_invite_mark_sent: ${error.code} ${error.message}`);
+        return data as number;
+      },
       email: emailConfig,
       site: siteUrl,
       send: (apiKey, emails, key) => sendWithResend(apiKey, emails, key),

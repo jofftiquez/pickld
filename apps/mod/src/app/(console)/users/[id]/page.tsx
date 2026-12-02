@@ -10,13 +10,14 @@ import { BlurredPhoto } from '~/components/BlurredPhoto';
 import { DayBars } from '~/components/DayBars';
 import { InviteGraph } from '~/components/InviteGraph';
 import { GrantSetForm, InviteFreezeForm } from '~/components/InviteTools';
+import { SendUserCodeForm } from '~/components/SendUserCodeForm';
 import { SuspendForm } from '~/components/SuspendForm';
 import { Tile } from '~/components/Tile';
 import { t } from '~/i18n/t';
 import { loadUserStats } from '~/lib/analytics';
 import { actionLabel, details, when } from '~/lib/audit';
 import { type InviteTree, loadInviteTree, TREE_DEPTHS, treeDepth } from '~/lib/inviteGraph';
-import { loadUserInvites, type UserInviteInfo } from '~/lib/invites';
+import { loadUserInviteCode, loadUserInvites, shortDay, type UserInviteCode, type UserInviteInfo } from '~/lib/invites';
 import { photoUrls } from '~/lib/photos';
 import { dayLabel, monthLabel, reasonLabel } from '~/lib/queue';
 import { supabase } from '~/lib/supabase';
@@ -143,6 +144,40 @@ function InvitesCard({ user, invites }: { user: string; invites: UserInviteInfo 
   );
 }
 
+function codeText(code: UserInviteCode): string {
+  if (!code.code || !code.invited_at) return t('users.inviteCode.code.none');
+  return t(`users.inviteCode.code.${code.code}`, {
+    when: when(code.invited_at),
+    until: code.expires_at ? shortDay(code.expires_at) : '',
+  });
+}
+
+// Their invite code (INV-09): for an account waiting to get in, such as one that signed up in the app without a
+// code and never joined the waitlist, whether it was emailed a code and a button to email one (0190).
+function InviteCodeCard({ user, code }: { user: string; code: UserInviteCode }) {
+  return (
+    <Card title={t('users.inviteCode.title')}>
+      {code.waiting ? (
+        <p style={{ margin: 0, color: colors.muted, fontSize: 13 }}>{t('users.inviteCode.waiting')}</p>
+      ) : null}
+      <dl style={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: '6px 12px', margin: 0, fontSize: 13 }}>
+        <dt style={{ color: colors.muted }}>{t('users.inviteCode.state')}</dt>
+        <dd style={{ margin: 0 }}>{codeText(code)}</dd>
+        {code.code ? (
+          <>
+            <dt style={{ color: colors.muted }}>{t('users.inviteCode.source')}</dt>
+            <dd style={{ margin: 0 }}>
+              {t(code.waitlist ? 'users.inviteCode.fromWaitlist' : 'users.inviteCode.fromPage')}
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      {code.waiting && !code.has_email ? <Empty>{t('users.inviteCode.noEmail')}</Empty> : null}
+      {code.can_send ? <SendUserCodeForm user={user} again={code.code === 'expired'} /> : null}
+    </Card>
+  );
+}
+
 // Their invite tree (console only, rules 9 and 10): everyone above them up to whoever started the chain and
 // everyone they brought in, `depth` levels down, as a graph to pan, zoom and click through (0145).
 function TreeCard({ tree, username, depth }: { tree: InviteTree; username: string; depth: number }) {
@@ -249,11 +284,12 @@ export default async function User({
   if (!id) notFound();
   const depth = treeDepth((await searchParams).depth);
   const client = await supabase();
-  const [user, moments, usage, invites, tree] = await Promise.all([
+  const [user, moments, usage, invites, inviteCode, tree] = await Promise.all([
     loadUser(client, id),
     loadUserMoments(client, id),
     loadUserStats(client, id),
     loadUserInvites(client, id),
+    loadUserInviteCode(client, id),
     loadInviteTree(client, id, depth),
   ]);
   if (!user) notFound();
@@ -540,6 +576,9 @@ export default async function User({
             ) : null}
             {suspension?.kind === 'child_safety' ? <Empty>{t('users.suspension.childSafetyHint')}</Empty> : null}
           </Card>
+          {inviteCode && (inviteCode.waiting || inviteCode.code) ? (
+            <InviteCodeCard user={profile.id} code={inviteCode} />
+          ) : null}
           {invites ? <InvitesCard user={profile.id} invites={invites} /> : null}
         </div>
       </div>

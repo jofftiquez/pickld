@@ -205,6 +205,55 @@ test(
   },
 );
 
+// Someone who signed up in the app without a code and never joined the waitlist (0190): their user page offers to
+// email them a code through the same function. The account is made here and deleted afterwards.
+async function directSignUp(t) {
+  const email = `direct@wld-${tag}.pickld.test`;
+  const user = must(await admin.auth.admin.createUser({ email, email_confirm: true })).user;
+  t.after(() => admin.auth.admin.deleteUser(user.id));
+  must(
+    await admin.from('profiles').insert({
+      id: user.id,
+      username: `wld_${tag}`,
+      display_name: 'Direct Sign Up',
+      birthday: '1995-05-05',
+      home_tz: 'Asia/Manila',
+    }),
+  );
+  must(await admin.from('profiles').update({ status: 'waiting' }).eq('id', user.id));
+  return user;
+}
+
+test('a direct sign-up’s user page offers an invite code, and a moderator who isn’t a founder can’t send', async (t) => {
+  const user = await directSignUp(t);
+  await page.goto(`${base}/users/${user.id}`);
+  const card = page.getByRole('region', { name: 'Invite code' });
+  await card.getByText('Not sent', { exact: true }).waitFor();
+  await card.getByRole('button', { name: 'Email an invite code' }).click();
+  await card.getByRole('alert').getByText('Only founders can send codes.').waitFor();
+  const rows = must(await admin.from('user_invite_codes').select('invite_code').eq('user_id', user.id));
+  assert.equal(rows.length, 0, 'nothing was released');
+});
+
+test(
+  'a founder’s send from a user page reaches the waitlist function',
+  { skip: resendKey && 'a Resend key is set' },
+  async (t) => {
+    const user = await directSignUp(t);
+    await moderator(FOUNDER_EMAIL, 'founder_e2e_waitlist', true);
+    const founder = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    t.after(() => founder.context().close());
+    await signInWithCode(founder, { base, admin, email: FOUNDER_EMAIL });
+    await founder.goto(`${base}/users/${user.id}`);
+    const card = founder.getByRole('region', { name: 'Invite code' });
+    await card.getByRole('button', { name: 'Email an invite code' }).click();
+    // Past the founder check and the input check, the function stops at the missing email service.
+    await card.getByRole('alert').getByText("Email isn't set up yet. See the waitlist codes runbook.").waitFor();
+    const rows = must(await admin.from('user_invite_codes').select('invite_code').eq('user_id', user.id));
+    assert.equal(rows.length, 0, 'no code was given out');
+  },
+);
+
 test('search finds emails by part of the address and filters by state', async () => {
   await page.goto(`${base}/waitlist`);
   await page.getByRole('searchbox', { name: 'Search emails' }).fill(domain.toUpperCase());

@@ -2176,6 +2176,47 @@ export type Database = {
           },
         ];
       };
+      user_invite_codes: {
+        Row: {
+          invite_code: string;
+          invited_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          invite_code: string;
+          invited_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          invite_code?: string;
+          invited_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_invite_codes_invite_code_fkey';
+            columns: ['invite_code'];
+            isOneToOne: true;
+            referencedRelation: 'invite_codes';
+            referencedColumns: ['code'];
+          },
+          {
+            foreignKeyName: 'user_invite_codes_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_invite_codes_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       user_pack_prefs: {
         Row: {
           hidden: boolean;
@@ -2958,6 +2999,7 @@ export type Database = {
       mod_studio_valid_part: { Args: { p: string; p_max: number }; Returns: boolean };
       mod_suspend: { Args: { p_note: string; p_user: string }; Returns: Json };
       mod_user: { Args: { p_user: string }; Returns: Json };
+      mod_user_invite_code: { Args: { p_user: string }; Returns: Json };
       mod_user_invites: { Args: { p_user: string }; Returns: Json };
       mod_user_moments: {
         Args: { p_limit?: number; p_user: string };
@@ -3425,6 +3467,16 @@ export type Database = {
         }[];
       };
       untag_moment: { Args: { p_moment: string; p_tagged: string }; Returns: undefined };
+      user_invite_mark_sent: { Args: { p_user: string }; Returns: number };
+      user_invite_release: {
+        Args: { p_user: string };
+        Returns: {
+          code: string;
+          email: string;
+          expires_at: string;
+        }[];
+      };
+      user_invite_waitlist_email: { Args: { p_user: string }; Returns: string };
       username_available: { Args: { candidate: string }; Returns: string };
       waiting_position: { Args: Record<PropertyKey, never>; Returns: number };
       waitlist_join:
