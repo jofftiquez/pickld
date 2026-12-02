@@ -7,10 +7,8 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { BaseButton } from '@/components/BaseButton';
-import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
-import { ListRow } from '@/components/ListRow';
 import { RoundIconButton } from '@/components/RoundIconButton';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -27,11 +25,15 @@ import { colors, radius, sizes, slots, space } from '@/theme/tokens';
 import { FollowButton } from './FollowButton';
 import { compactCount, followAction, isOwnProfile, profileMomentDays, profileMoments } from './profileModel';
 import { ProfileGridTile } from './ProfileGridTile';
+import { ProfileMenuSheet } from './ProfileMenuSheet';
+import { ProfilePhotoViewer } from './ProfilePhotoViewer';
+import { TogetherGrid } from './TogetherGrid';
 import type { FollowList } from './useFollowList';
 import type { ProfilePage } from './useProfile';
+import type { TogetherMoment } from './useTogetherPage';
 import { photoSource } from '@/lib/image/photoCache';
 
-export type ProfileTab = 'jars' | 'moments';
+export type ProfileTab = 'jars' | 'moments' | 'together';
 
 export type ProfileViewProps = {
   /** A first-time guide tip (FR-ONB-10), under the Read button. */
@@ -46,13 +48,13 @@ export type ProfileViewProps = {
   onOpenMoment: (momentId: string, jarId: string) => void;
   /** My profile only: opens Edit profile. */
   onEditProfile?: () => void;
-  /** Your own profile only: the gear opening Settings (design: Profile). */
+  /** Your own profile only: Settings, in the menu behind the top-right button. */
   onSettings?: () => void;
-  /** Your own profile only: the Stickers row opening the Stickers page (D-61). */
+  /** Your own profile only: Stickers, in that menu (D-61). */
   onOpenStickers?: () => void;
-  /** Your own profile only: the Invite friends row opening the Invite page (INV-07). */
+  /** Your own profile only: Invite friends, in that menu (INV-07). */
   onOpenInvite?: () => void;
-  /** Codes left to give, shown on the Invite friends row. */
+  /** Codes left to give, shown on the menu's Invite friends row. */
   invitesLeft?: number;
   /** Your own profile only: Add a moment on an empty grid opens the camera (D-87). */
   onAddMoment?: () => void;
@@ -70,8 +72,9 @@ export type ProfileViewProps = {
   followBusy?: boolean;
   /** Opens Readers & authors on that list. */
   onOpenList?: (list: FollowList) => void;
-  /** Opens the Together page (0177): on your own profile always, on others' when they show any to you. */
-  onOpenTogether?: () => void;
+  /** The Together tab's moments (0177), undefined while loading. The tab shows on your own profile always, on
+   * others' when they show any to you. */
+  together?: { moments: TogetherMoment[] | undefined; failed: boolean; onRetry: () => void };
   onShare: () => void;
   /** More options on someone else's profile: Report (M3-21). */
   onMore?: () => void;
@@ -112,8 +115,10 @@ function dayHeaderLabel(localDate: string, today: string, locale: string, t: TFu
 
 /**
  * My profile and Other profile (Profile, ProfileOther; FR-SOC-08): cover, avatar, name and @username with
- * "Reads you" beside the readers / authors / jars counts (D-142), bio, and a Jars / Moments switch over a
- * 3-column grid. The Moments tab groups its tiles under a header per day (D-146).
+ * "Reads you" beside the readers / authors / jars counts (D-142), bio, and a Jars / Moments / Together switch over a
+ * 3-column grid. The Moments tab groups its tiles under a header per day (D-146). As on Instagram, nothing else sits
+ * between the bio and the grid: Invite friends, Stickers and Settings are in the top-right menu, Together is a tab,
+ * and the profile photo opens large when tapped.
  */
 export function ProfileView({
   data,
@@ -135,7 +140,7 @@ export function ProfileView({
   muteBusy = false,
   followBusy = false,
   onOpenList,
-  onOpenTogether,
+  together,
   onShare,
   onMore,
   onRetry,
@@ -148,6 +153,8 @@ export function ProfileView({
   const large = useLargeText();
   // Null until the viewer picks one: the Jars tab, or Moments when they have moments but no jar to show yet.
   const [chosenTab, setTab] = useState<ProfileTab | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [nowToday] = useState(() => localDateIn(new Date(), phoneTimeZone()));
   const today = todayProp ?? nowToday;
 
@@ -200,27 +207,19 @@ export function ProfileView({
     { key: 'jars', n: profile.jar_count },
   ] as const;
   const allMoments = data.moments ?? profileMoments(jars);
-  const tab = chosenTab ?? (jars.length === 0 && allMoments.length > 0 ? 'moments' : 'jars');
+  const showTogether = together !== undefined && (isOwner || (data.togetherCount ?? 0) > 0);
+  const chosen = chosenTab === 'together' && !showTogether ? null : chosenTab;
+  const tab = chosen ?? (jars.length === 0 && allMoments.length > 0 ? 'moments' : 'jars');
   const moments = tab === 'moments' ? allMoments : [];
   const momentDays = profileMomentDays(moments);
-  const empty = tab === 'jars' ? jars.length === 0 : moments.length === 0;
+  const empty = tab === 'jars' ? jars.length === 0 : tab === 'moments' && moments.length === 0;
+  const avatarUri = data.images?.avatar;
+  const hasMenu = isOwner && (onSettings || onOpenStickers || onOpenInvite);
   // A Private account the viewer doesn't read yet shows its header only (0176).
   const locked = !isOwner && profile.is_private && !relationship.reading;
   // The pill opens a menu when there is more than one thing to set: Close friends needs them to read you,
   // and Reading can be stopped. Be a reader (and Requested, to someone who doesn't read you) acts at once.
   const relationshipMenu = onOpenRelationship !== undefined && (relationship.reading || relationship.readsYou);
-  const togetherCount = data.togetherCount ?? 0;
-  const togetherRow = (divider: boolean) =>
-    onOpenTogether ? (
-      <ListRow
-        label={t('profile.together')}
-        value={togetherCount > 0 ? togetherCount.toLocaleString(locale) : undefined}
-        accessibilityHint={t('profile.togetherHint')}
-        onPress={onOpenTogether}
-        divider={divider}
-        testID="profile-together"
-      />
-    ) : null;
 
   return (
     <View style={styles.screen} testID="profile-screen">
@@ -238,14 +237,19 @@ export function ProfileView({
         </View>
         <View style={styles.body}>
           <View style={[styles.avatarRow, large && styles.avatarRowLarge]}>
-            <Avatar
-              name={profile.display_name}
-              uri={data.images?.avatar}
-              size="xl"
-              ring
-              decorative
-              testID="profile-avatar"
-            />
+            {avatarUri ? (
+              // Tap to see the photo large (Joff, as on Instagram); without a photo there is nothing to enlarge.
+              <Pressable
+                accessibilityRole="imagebutton"
+                accessibilityLabel={t('profile.photoOpen')}
+                onPress={() => setPhotoOpen(true)}
+                testID="profile-avatar-open"
+              >
+                <Avatar name={profile.display_name} uri={avatarUri} size="xl" ring decorative testID="profile-avatar" />
+              </Pressable>
+            ) : (
+              <Avatar name={profile.display_name} size="xl" ring decorative testID="profile-avatar" />
+            )}
             <View style={[styles.actions, large && styles.actionsLarge]} testID="profile-actions">
               {isOwner && onEditProfile ? (
                 // BaseButton (also under FollowButton) pins itself to the top (`alignSelf: flex-start`)
@@ -396,42 +400,29 @@ export function ProfileView({
               {profile.bio.trim()}
             </Text>
           ) : null}
-          {isOwner && (onOpenStickers || onOpenInvite || onOpenTogether) ? (
-            <Card style={styles.rowCard}>
-              {togetherRow(onOpenInvite !== undefined || onOpenStickers !== undefined)}
-              {onOpenInvite ? (
-                <ListRow
-                  label={t('invite.rowTitle')}
-                  value={invitesLeft === undefined ? undefined : t('invite.rowLeft', { count: invitesLeft })}
-                  onPress={onOpenInvite}
-                  divider={onOpenStickers !== undefined}
-                  testID="profile-invite"
-                />
-              ) : null}
-              {onOpenStickers ? (
-                <ListRow
-                  label={t('profile.stickers')}
-                  accessibilityHint={t('profile.stickersHint')}
-                  onPress={onOpenStickers}
-                  divider={false}
-                  testID="profile-stickers"
-                />
-              ) : null}
-            </Card>
-          ) : !isOwner && togetherCount > 0 && onOpenTogether ? (
-            <Card style={styles.rowCard}>{togetherRow(false)}</Card>
-          ) : null}
           <SegmentedControl
             segments={[
               { key: 'jars', label: t('profile.tabJars') },
               { key: 'moments', label: t('profile.tabMoments') },
+              ...(showTogether ? [{ key: 'together' as const, label: t('profile.tabTogether') }] : []),
             ]}
             selected={tab}
             onSelect={setTab}
             accessibilityLabel={t('profile.sections')}
             testID="profile-tabs"
           />
-          {empty ? (
+          {tab === 'together' && together ? (
+            <TogetherGrid
+              name={profile.display_name}
+              isOwner={isOwner}
+              moments={together.moments}
+              failed={together.failed}
+              onRetry={together.onRetry}
+              onOpenMoment={onOpenMoment}
+              tileWidth={tileWidth}
+              formatTileDate={(localDate) => formatTileDate(localDate, locale)}
+            />
+          ) : empty ? (
             <EmptyState
               illustration={tab === 'jars' ? 'jar' : 'photo'}
               title={
@@ -522,16 +513,37 @@ export function ProfileView({
       </ScrollView>
       <View style={[styles.topBar, { top: insets.top + space.xl }]} pointerEvents="box-none">
         {backButton}
-        {isOwner && onSettings ? (
+        {hasMenu ? (
+          // Invite friends, Stickers and Settings sit behind one button, as on Instagram, so the grid starts higher.
           <RoundIconButton
-            icon="settings"
+            icon="menu"
             variant="glass"
-            accessibilityLabel={t('settings.open')}
-            onPress={onSettings}
-            testID="profile-settings"
+            accessibilityLabel={t('profile.menu')}
+            accessibilityHint={t('profile.menuHint')}
+            onPress={() => setMenuOpen(true)}
+            testID="profile-menu"
           />
         ) : null}
       </View>
+      {hasMenu ? (
+        <ProfileMenuSheet
+          visible={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          onOpenInvite={onOpenInvite}
+          invitesLeft={invitesLeft}
+          onOpenStickers={onOpenStickers}
+          onOpenSettings={onSettings}
+        />
+      ) : null}
+      {avatarUri ? (
+        <ProfilePhotoViewer
+          visible={photoOpen}
+          uri={avatarUri}
+          name={profile.display_name}
+          insets={insets}
+          onClose={() => setPhotoOpen(false)}
+        />
+      ) : null}
     </View>
   );
 }
@@ -599,7 +611,6 @@ const styles = StyleSheet.create({
   // Wraps at large text, so "Jars" moves to a second line instead of running off the right edge.
   counts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm },
   count: { minHeight: sizes.minTap, justifyContent: 'center' },
-  rowCard: { paddingVertical: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
   days: { gap: space.lg },
   day: { gap: space.sm },

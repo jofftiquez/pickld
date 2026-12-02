@@ -39,6 +39,9 @@ export type TextFieldProps = {
   trailing?: ReactNode;
   /** The input, to focus it later (the editor's New text). */
   inputRef?: Ref<ComponentRef<typeof TextInput>>;
+  onSelectionChange?: TextInputProps['onSelectionChange'];
+  /** The text drawn with its own styles (the caption's green @names); `value` still counts its characters. */
+  styledText?: ReactNode;
 };
 
 /** Labelled text input from EditProfile, with an optional character counter. */
@@ -64,6 +67,8 @@ export function TextField({
   testID,
   trailing,
   inputRef,
+  onSelectionChange,
+  styledText,
 }: TextFieldProps) {
   const { t } = useTranslation();
   const count = value.length;
@@ -80,8 +85,9 @@ export function TextField({
           ref={inputRef}
           accessibilityLabel={label}
           accessibilityHint={accessibilityHint}
-          value={value}
+          value={styledText === undefined ? value : undefined}
           onChangeText={onChangeText}
+          onSelectionChange={onSelectionChange}
           onEndEditing={onEndEditing}
           onFocus={onFocus}
           maxLength={maxLength}
@@ -105,7 +111,9 @@ export function TextField({
             multiline ? styles.multiline : styles.single,
             inside ? styles.withTrailing : null,
           ]}
-        />
+        >
+          {styledText}
+        </TextInput>
         {inside ? <View style={styles.trailing}>{trailing}</View> : null}
       </View>
       {trailing && large ? <View style={styles.trailingBelow}>{trailing}</View> : null}

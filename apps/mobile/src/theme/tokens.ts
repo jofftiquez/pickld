@@ -24,6 +24,7 @@ export const colors = {
   dangerTint: '#fdeceb',
   likeText: '#a01d14',
   scrim: 'rgba(10,12,8,0.55)',
+  photoViewer: 'rgba(10,12,8,0.92)', // behind a profile photo tapped open; onDarkMuted text is AA on it
   glass: 'rgba(10,12,8,0.45)', // controls over photos (with blur)
   tabBarGlass: 'rgba(255,255,255,0.86)', // the tab bar's milky blur fill
   glassStrong: 'rgba(10,12,8,0.6)', // darkens the Blurred photo share background under white words (D-90)
@@ -214,6 +215,8 @@ export const radius = {
   banner: 16, // offline banner on Today (UploadStates)
   zoneBanner: 18, // Time zone banner on Today (TimeZone)
   guideTip: 16, // first-time guide tip card (FR-ONB-10)
+  mentionList: 16, // the @ list over the caption field (0191)
+  tagCard: 18, // Arvin tagged you card on a moment (0191)
   zoneIcon: 13, // icon well on that banner
   notifyIcon: 13, // icon wells on Notifications (the reminder card, Full jar rows)
   reminderCard: 22, // pinned reminder card on Notifications
@@ -485,6 +488,7 @@ export const sizes = {
   profileCover: 120, // cover band at the top of a profile (Profile, ProfileOther); lowered from 150 (D-142)
   profileAvatarOverlap: 44, // how far the profile avatar rises into the cover
   profileButton: 40, // Edit profile pill beside the avatar (Profile)
+  profilePhotoZoom: 320, // the profile photo, tapped open over the dimmed profile; never wider than the screen
   profileTileFade: 50, // bottom fade under a profile grid tile's date and count
   editCover: 120, // cover preview on Edit profile (EditProfile)
   editAvatarOverlap: 36, // how far its avatar rises into the cover

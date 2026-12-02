@@ -29,10 +29,10 @@ appId: com.teamops.apps.Pickld
     id: jar-tile-ootd
 - extendedWaitUntil:
     visible:
-      id: moment-sheet
+      id: viewer
     timeout: 20000
 - assertVisible:
-    id: moment-position
+    id: viewer-thumb-current
     text: Moment 4 of 8.*
 - waitForAnimationToEnd:
     timeout: 5000
@@ -42,9 +42,9 @@ appId: com.teamops.apps.Pickld
     start: 85%, 30%
     end: 10%, 30%
 - assertVisible:
-    id: moment-position
+    id: viewer-thumb-current
     text: Moment 5 of 8.*
 - tapOn:
-    id: moment-close
+    id: viewer-back
 - assertVisible:
     id: jar-header

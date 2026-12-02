@@ -3,7 +3,7 @@ import { Stack, type Href } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 // After the testing library, which brings gesture-handler's jest mocks and its own Reanimated mock.
 import './mockReanimated';
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { Skia, type SkData } from '@shopify/react-native-skia';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -31,6 +31,19 @@ import { withoutIcons } from '@/components/__tests__/testUtils';
 // with the store's save semantics (the store's own test runs them on real SQLite).
 
 // The phone's key-value store (first-time guide tips read it on these screens).
+/** The words the caption field shows. It draws them as styled children (green @names, 0191), not a value prop. */
+function captionShown(): string {
+  const words = (node: ReactNode): string =>
+    typeof node === 'string' || typeof node === 'number'
+      ? String(node)
+      : Array.isArray(node)
+        ? node.map(words).join('')
+        : isValidElement<{ children?: ReactNode }>(node)
+          ? words(node.props.children)
+          : '';
+  return words(screen.getByLabelText('Caption').props.children as ReactNode);
+}
+
 jest.mock('expo-sqlite/kv-store', () => {
   const disk = new Map<string, string>();
   return {
@@ -417,7 +430,7 @@ describe('Editor', () => {
     await openEditor('/edit/7');
     await screen.findByTestId('editor-screen');
     await goToDetails();
-    expect(screen.getByLabelText('Caption').props.value).toBe('finish later');
+    expect(captionShown()).toBe('finish later');
     expect(saveButton().props.accessibilityLabel).toBe('Add to #afternoon');
     await fireEvent.press(saveButton());
     await act(async () => {});
@@ -621,7 +634,7 @@ describe('Caption, visibility, Undo and save (M2-12)', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     await goToDetails();
     const field = screen.getByLabelText('Caption');
-    expect(field.props.value).toBe('');
+    expect(captionShown()).toBe('');
     expect(field.props.maxLength).toBe(150);
     // The slot's own question gives the empty caption something to answer.
     expect(field.props.placeholder).toBe('How’s your afternoon going?');
@@ -731,7 +744,7 @@ describe('Caption, visibility, Undo and save (M2-12)', () => {
     expect(screen).toHavePathname('/edit/7');
     expect(screen.getByText('Couldn’t save your changes. Try again.')).toBeTruthy();
     expect(captureError).toHaveBeenCalledWith(expect.any(Error), { area: 'edit' });
-    expect(screen.getByLabelText('Caption').props.value).toBe('keep me');
+    expect(captionShown()).toBe('keep me');
     expect(saveButton().props.accessibilityState).toMatchObject({ disabled: false });
 
     await fireEvent.press(saveButton());
@@ -754,7 +767,7 @@ describe('Caption, visibility, Undo and save (M2-12)', () => {
     expect(filterButton('Merienda').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     await goToDetails();
-    expect(screen.getByLabelText('Caption').props.value).toBe('Sinigang at the office pantry');
+    expect(captionShown()).toBe('Sinigang at the office pantry');
     expect(selectedVisibility()).toEqual(['Only me']);
     expect(saveButton().props.accessibilityLabel).toBe('Done');
   });
@@ -774,7 +787,7 @@ describe('Caption, visibility, Undo and save (M2-12)', () => {
     await screen.findByTestId('editor-screen');
     expect(matrixIn('editor-photo')).toEqual(filterMatrices.dusk);
     await goToDetails();
-    expect(screen.getByLabelText('Caption').props.value).toBe('evening walk');
+    expect(captionShown()).toBe('evening walk');
     expect(selectedVisibility()).toEqual(['Only me']);
     expect(saveButton().props.accessibilityLabel).toBe('Done');
     // Editing it again is not another added moment.
@@ -999,7 +1012,7 @@ describe('An uploaded moment, from Moment options (M2-23)', () => {
     expect(screen.queryByTestId('editor-screen')).toBeNull();
     expect(screen.getByTestId('editor-back')).toBeTruthy();
     const caption = screen.getByLabelText('Caption');
-    expect(caption.props.value).toBe('fresh from the server');
+    expect(captionShown()).toBe('fresh from the server');
     expect(caption.props.autoFocus).toBe(true);
     expect(matrixIn('editor-preview')).toEqual(filterMatrices.mono);
     expect(within(screen.getByTestId('editor-preview')).getByTestId('skia-image').props.accessibilityHint).toBe(
@@ -1144,7 +1157,7 @@ describe('Two steps: photo, then details (D-103)', () => {
 
     await fireEvent.press(filterButton('Luma'));
     await goToDetails();
-    expect(screen.getByLabelText('Caption').props.value).toBe('rainy commute');
+    expect(captionShown()).toBe('rainy commute');
     expect(selectedVisibility()).toEqual(['Only me']);
     expect(matrixIn('editor-preview')).toEqual(filterMatrices.luma);
 
@@ -1168,7 +1181,7 @@ describe('Two steps: photo, then details (D-103)', () => {
     expect(screen.getByTestId('editor-screen')).toBeTruthy();
     expect(screen.queryByTestId('editor-details')).toBeNull();
     await goToDetails();
-    expect(screen.getByLabelText('Caption').props.value).toBe('rainy commute');
+    expect(captionShown()).toBe('rainy commute');
     expect(saveEdits).not.toHaveBeenCalled();
   });
 
@@ -1178,7 +1191,7 @@ describe('Two steps: photo, then details (D-103)', () => {
     await screen.findByTestId('editor-details');
     expect(screen.queryByTestId('editor-screen')).toBeNull();
     expect(screen.getByLabelText('Caption').props.autoFocus).toBe(true);
-    expect(screen.getByLabelText('Caption').props.value).toBe('merienda time');
+    expect(captionShown()).toBe('merienda time');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByTestId('editor-screen')).toBeTruthy();

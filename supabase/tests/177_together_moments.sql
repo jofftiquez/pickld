@@ -1,5 +1,6 @@
--- 0177: Together moments. Only the person tagged right now asks, only the author answers; a request is seen
--- by the two only. An approved one shows on the tagged person's Together page to: the tagged person, the author,
+-- 0177: Together moments. Only the person tagged right now adds one, and since 0191 that is enough: the author
+-- agreed by tagging them, so they aren't asked or told, and an old waiting request turns approved when the tagged
+-- person adds it again. A request is seen by the two only. An approved one shows on the tagged person's Together page to: the tagged person, the author,
 -- a reader of both; not to a reader of the author only (tagged person on Readers), a reader of the tagged person
 -- who can't see the moment, an outsider, someone the author blocked, someone blocked with the tagged person, or
 -- anon. Everyone settings on both sides let an outsider see it, unless the tagged person is Private (0176). It leaves when the mention goes, the tag is
@@ -7,7 +8,7 @@
 -- moment drops off until it's live again. Never joins a jar.
 begin;
 \ir _helpers.psql
-select plan(55);
+select plan(54);
 
 select tests.world();
 select tests.create_user('tagee');   -- mutual reader of owner: the tagged person
@@ -49,8 +50,6 @@ create function pg_temp.approve(p_key text) returns void language plpgsql as $$
 begin
   perform tests.act_as('tagee');
   perform public.request_together(pg_temp.m(p_key));
-  perform tests.act_as('owner');
-  perform public.answer_together(pg_temp.m(p_key), tests.id('tagee'), true);
   perform tests.reset_role();
 end $$;
 
@@ -60,39 +59,25 @@ select ok(not has_table_privilege('authenticated', 'public.together_moments', 'i
 select ok(not has_table_privilege('authenticated', 'public.together_moments', 'update'), 'nobody updates directly');
 select ok(not has_function_privilege('anon', 'public.together_page(uuid, int)', 'execute'), 'anon cannot read a Together page');
 
--- ---------------------------------------------------------------- asking
+-- ---------------------------------------------------------------- adding (0191: the tagged person's yes is enough)
 select pg_temp.tagged_moment('m', 'morning');
 select tests.act_as('reader');
 select throws_ok($$ select public.request_together(pg_temp.m('m')) $$, '42501', 'not tagged on that moment',
-                 'someone not tagged can''t ask');
+                 'someone not tagged can''t add it');
 select tests.act_as('tagee');
-select is(public.request_together(pg_temp.m('m')), 'requested', 'the tagged person asks');
-select is(public.request_together(pg_temp.m('m')), 'requested', 'asking again changes nothing');
+select is(public.request_together(pg_temp.m('m')), 'approved', 'the tagged person adds it: no second yes from the author');
+select is(public.request_together(pg_temp.m('m')), 'approved', 'adding again changes nothing');
 select tests.reset_role();
-select is(pg_temp.notes('owner', 'together_request'), 1, 'the author is told once');
+select is(pg_temp.status('m'), 'approved', 'it is approved at once');
+select is(pg_temp.notes('owner', 'together_request'), 0, 'the author isn''t asked');
+select is(pg_temp.notes('owner', 'together_added'), 0, 'or told');
+select is(pg_temp.notes('tagee', 'together_added'), 0, 'and the tagged person, who did it, isn''t told either');
 
-select tests.act_as('tagee');
-select is((select count(*)::int from public.together_moments), 1, 'the tagged person sees their request');
+-- ---------------------------------------------------------------- nothing left for the author to answer
 select tests.act_as('owner');
-select is((select status from public.together_moments where moment_id = pg_temp.m('m')), 'requested',
-          'the author sees the request');
-select tests.act_as('both');
-select is((select count(*)::int from public.together_moments), 0, 'nobody else sees a request');
-select is(pg_temp.page(), 0, 'a request isn''t on the Together page');
-
--- ---------------------------------------------------------------- answering
-select tests.act_as('tagee');
-select public.answer_together(pg_temp.m('m'), tests.id('tagee'), true);
-select tests.act_as('reader');
-select public.answer_together(pg_temp.m('m'), tests.id('tagee'), true);
+select public.answer_together(pg_temp.m('m'), tests.id('tagee'), false);
 select tests.reset_role();
-select is(pg_temp.status('m'), 'requested', 'only the author can answer');
-select tests.act_as('owner');
-select public.answer_together(pg_temp.m('m'), tests.id('tagee'), true);
-select tests.reset_role();
-select is(pg_temp.status('m'), 'approved', 'the author approves');
-select is(pg_temp.notes('owner', 'together_request'), 0, 'the answered request leaves the author''s notifications');
-select is(pg_temp.notes('tagee', 'together_added'), 1, 'the tagged person is told it was added');
+select is(pg_temp.status('m'), 'approved', 'answer_together can''t turn an added moment into a decline');
 
 -- ---------------------------------------------------------------- who sees it on the Together page
 select tests.act_as('tagee');
@@ -149,7 +134,6 @@ select is(pg_temp.page(), 0, 'hidden: off the page, even for the tagged person')
 select tests.act_as('owner');
 select is(pg_temp.page(), 0, 'and for the author');
 select tests.reset_role();
-select is(pg_temp.notes('tagee', 'together_added'), 0, 'and its notice goes');
 update public.moments set hidden_at = null where id = pg_temp.m('m');
 select tests.act_as('both');
 select is(pg_temp.page(), 1, 'live again: back on the page');
@@ -180,7 +164,8 @@ update public.moments set visibility = 'only_me' where id = pg_temp.m('c');
 select is(pg_temp.status('c'), 'none', 'Only me: it leaves');
 update public.moments set visibility = 'readers' where id = pg_temp.m('c');
 select tests.act_as('tagee');
-select is(public.request_together(pg_temp.m('c')), 'requested', 'shared again: it doesn''t come back by itself, it is asked again');
+select is(pg_temp.status('c'), 'none', 'shared again: it doesn''t come back by itself');
+select is(public.request_together(pg_temp.m('c')), 'approved', 'the tagged person adds it again');
 select tests.reset_role();
 
 -- Removed by moderation.
@@ -202,7 +187,7 @@ select tests.act_as('owner');
 select public.remove_together(pg_temp.m('f'), tests.id('tagee'));
 select tests.act_as('tagee');
 select is(public.request_together(pg_temp.m('f')), 'declined', 'the author took it back: asking again stays declined');
-select is(pg_temp.page(), 1, 'only m is on the page now');
+select is(pg_temp.page(), 2, 'f is off the page; m and c are on it');
 select tests.reset_role();
 
 -- The tagged person takes it off and may ask again.
@@ -212,23 +197,26 @@ select tests.act_as('tagee');
 select public.remove_together(pg_temp.m('g'), tests.id('tagee'));
 select tests.reset_role();
 select is(pg_temp.status('g'), 'none', 'the tagged person takes it off');
-select is(pg_temp.notes('tagee', 'together_added') + pg_temp.notes('owner', 'together_request'), 1,
-          'its notices go (only m''s added notice is left)');
 select tests.act_as('tagee');
-select is(public.request_together(pg_temp.m('g')), 'requested', 'and can ask again');
+select is(public.request_together(pg_temp.m('g')), 'approved', 'and can add it again');
 select tests.reset_role();
 
--- Declined.
+-- A request made before 0191 (the author never answered): adding it again approves it, and the author's
+-- request notification goes.
 select pg_temp.tagged_moment('h', 'morning', 'jar2');
-select tests.act_as('tagee');
-select public.request_together(pg_temp.m('h'));
-select tests.act_as('owner');
-select public.answer_together(pg_temp.m('h'), tests.id('tagee'), false);
+insert into public.together_moments (moment_id, user_id, author_id) values (pg_temp.m('h'), tests.id('tagee'), tests.id('owner'));
+select public.notify(tests.id('owner'), 'together_request', tests.id('tagee'), pg_temp.m('jar2'), pg_temp.m('h'));
+select is(pg_temp.status('h'), 'requested', 'control: an old request is waiting');
+select is(pg_temp.notes('owner', 'together_request'), 1, 'control: with the author''s request notification');
+select tests.act_as('both');
+select is((select count(*)::int from public.together_moments where moment_id = pg_temp.m('h')), 0,
+          'nobody else sees a request');
 select tests.reset_role();
-select is(pg_temp.status('h'), 'declined', 'the author declines');
-select is((select count(*)::int from public.notifications where moment_id = pg_temp.m('h')
-           and type in ('together_request', 'together_added')), 0,
-          'nobody is told about a decline, and the request goes');
+select tests.act_as('tagee');
+select is(public.request_together(pg_temp.m('h')), 'approved', 'adding it again approves the old request');
+select tests.reset_role();
+select is(pg_temp.status('h'), 'approved', 'it is on the Together page');
+select is(pg_temp.notes('owner', 'together_request'), 0, 'and the author''s request notification goes');
 
 -- Not shared: can't ask.
 insert into t values ('p', tests.make_moment((select id from t where k = 'jar2'), 'afternoon', 'checking'));

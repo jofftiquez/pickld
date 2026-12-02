@@ -28,10 +28,12 @@ env:
     id: jar-tile-evening
 - extendedWaitUntil:
     visible:
-      id: preview-edit
+      id: 'moments-more-.*'
     timeout: 20000
 - tapOn:
-    id: preview-edit
+    id: 'moments-more-.*'
+- tapOn:
+    id: moment-options-edit
 - extendedWaitUntil:
     visible:
       id: editor-screen
@@ -55,10 +57,10 @@ env:
     id: editor-save
 - extendedWaitUntil:
     visible:
-      id: moment-preview
+      id: viewer
     timeout: 20000
 - tapOn:
-    id: preview-close
+    id: viewer-back
 
 # ---------------------------------------------------------------- Aya hears it
 - runFlow:

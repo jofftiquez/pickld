@@ -29,32 +29,32 @@ appId: com.teamops.apps.Pickld
     id: jar-tile-ootd
 - extendedWaitUntil:
     visible:
-      id: moment-likes
+      id: 'moments-like-.*'
     timeout: 20000
 - assertVisible:
     id: like-heart
 # The count as the button reads it ("3 likes"), kept to compare after each tap.
 - copyTextFrom:
-    id: moment-likes
+    id: 'moments-like-.*'
 - evalScript: ${output.before = parseInt(maestro.copiedText, 10)}
 - tapOn:
-    id: moment-likes
+    id: 'moments-like-.*'
 - extendedWaitUntil:
     visible:
       id: like-heart-pop
     timeout: 10000
 - copyTextFrom:
-    id: moment-likes
+    id: 'moments-like-.*'
 - assertTrue: ${parseInt(maestro.copiedText, 10) === output.before + 1}
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: MomentLiked-ios
 - tapOn:
-    id: moment-likes
+    id: 'moments-like-.*'
 - extendedWaitUntil:
     visible:
       id: like-heart
     timeout: 10000
 - copyTextFrom:
-    id: moment-likes
+    id: 'moments-like-.*'
 - assertTrue: ${parseInt(maestro.copiedText, 10) === output.before}

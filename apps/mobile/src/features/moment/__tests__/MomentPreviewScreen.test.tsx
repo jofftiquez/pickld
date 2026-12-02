@@ -7,19 +7,18 @@ import type { ServerMoment } from '@/features/jar/todayGrid';
 import type { TodayJar } from '@/features/jar/useToday';
 
 import MomentPreviewScreen from '../../../../app/moment/preview';
-import type { MomentPreviewViewProps } from '../MomentPreviewView';
+import type { MomentViewerProps } from '../MomentViewer';
 
 // The preview route's data choice: Today's open jar by default, a past day's jar with `&date=` (the day page,
 // D-55). The view, the model and Moment options have their own tests; here they are stubs.
-const mockView: { props: MomentPreviewViewProps | null } = { props: null };
-jest.mock('../MomentPreviewView', () => ({
-  MomentPreviewView: (props: MomentPreviewViewProps) => {
+const mockView: { props: MomentViewerProps | null } = { props: null };
+jest.mock('../MomentViewer', () => ({
+  MomentViewer: (props: MomentViewerProps) => {
     mockView.props = props;
     return null;
   },
 }));
 jest.mock('../MomentOptions', () => ({ MomentOptions: () => null }));
-jest.mock('@/components/Dialog', () => ({ Dialog: () => null }));
 jest.mock('@/lib/monitoring', () => ({ captureError: jest.fn() }));
 jest.mock('@/lib/supabase', () => ({ getSupabase: () => ({}) }));
 const mockJarPage: { data: JarPageData | undefined; refresh: jest.Mock } = { data: undefined, refresh: jest.fn() };
@@ -87,7 +86,7 @@ async function renderScreen() {
     </QueryClientProvider>,
   );
   const props = mockView.props;
-  if (!props) throw new Error('MomentPreviewView was not rendered');
+  if (!props) throw new Error('MomentViewer was not rendered');
   return props;
 }
 
@@ -109,8 +108,8 @@ describe('/moment/preview', () => {
     const props = await renderScreen();
     expect(mockDayJar).toHaveBeenCalledWith(null);
     expect(props.items?.map((item) => item.key)).toEqual(['m-today']);
-    expect(props.tz).toBe('Asia/Manila');
-    props.onClose();
+    expect(props.items?.[0]?.moment.jar_tz).toBe('Asia/Manila');
+    props.onBack();
     expect(mockRouter.replace).toHaveBeenCalledWith('/today');
   });
 
@@ -119,10 +118,9 @@ describe('/moment/preview', () => {
     const props = await renderScreen();
     expect(mockDayJar).toHaveBeenCalledWith('2026-11-08');
     expect(props.items?.map((item) => item.key)).toEqual(['m-past-1', 'm-past-2']);
-    expect(props.items?.[1]?.target).toEqual({ kind: 'server', momentId: 'm-past-2', jarId: 'jar-8' });
-    expect(props.startSlot).toBe('evening');
-    expect(props.tz).toBe('Asia/Tokyo');
-    props.onClose();
+    expect(props.items?.[1]?.moment).toMatchObject({ moment_id: 'm-past-2', jar_id: 'jar-8', jar_tz: 'Asia/Tokyo' });
+    expect(props.startKey).toBe('m-past-2');
+    props.onBack();
     expect(mockRouter.replace).toHaveBeenCalledWith('/day/2026-11-08');
   });
 
@@ -140,7 +138,7 @@ describe('/moment/preview', () => {
     const props = await renderScreen();
     expect(mockDayJar).toHaveBeenCalledWith('2026-11-10');
     expect(props.items?.map((item) => item.key)).toEqual(['m-past-1', 'm-past-2']);
-    expect(props.startSlot).toBe('evening');
+    expect(props.startKey).toBe('m-past-2');
   });
 
   it('re-reads a jar page that lacks a moment posted since, so the photo isn’t its stretched thumbnail', async () => {
@@ -176,13 +174,13 @@ describe('/moment/preview', () => {
     // Read before m-today was posted: m-today shows its thumbnail, so the page is read again, once.
     mockJarPage.data = pageWith([]);
     const before = await renderScreen();
-    expect(before.items?.[0]?.uri).toBeNull();
+    expect(before.items?.[0]?.moment.fullUrl).toBeNull();
     expect(mockJarPage.refresh).toHaveBeenCalledTimes(1);
     // Read with it: its full photo shows and nothing is read again.
     mockJarPage.refresh.mockClear();
     mockJarPage.data = pageWith(['m-today']);
     const after = await renderScreen();
-    expect(after.items?.[0]?.uri).toBe('https://x/full-m-today');
+    expect(after.items?.[0]?.moment.fullUrl).toBe('https://x/full-m-today');
     expect(mockJarPage.refresh).not.toHaveBeenCalled();
   });
 });

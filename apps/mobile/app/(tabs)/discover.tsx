@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DiscoverView } from '@/features/explore/DiscoverView';
+import { useMomentTags } from '@/features/moment/momentTags';
 import { searchTerm } from '@/features/explore/explore';
 import { useDiscoverJars, useDiscoverMoments, type DiscoverTab } from '@/features/explore/useDiscover';
 import { useExplore, useExploreReading, usePeopleSearch } from '@/features/explore/useExplore';
@@ -34,6 +35,8 @@ export default function DiscoverScreen() {
   const moments = useDiscoverMoments(true);
   const jars = useDiscoverJars(seenJars || tab === 'jars');
   const list = tab === 'moments' ? moments : jars;
+  // Tagged @names link in captions (0191); only captions with an @ can hold one.
+  const tags = useMomentTags((moments.moments ?? []).filter((m) => m.caption?.includes('@')).map((m) => m.moment_id));
   const shown = tab === 'moments' ? moments.moments : jars.jars;
   const avatars = useAvatarUrls(
     tab === 'moments'
@@ -80,6 +83,7 @@ export default function DiscoverScreen() {
         isFetchingNextPage={list.isFetchingNextPage}
         viewerId={viewerId}
         avatars={avatars}
+        tags={tags.data}
         now={now}
         onRefresh={() => {
           setPulling(true);
@@ -97,9 +101,7 @@ export default function DiscoverScreen() {
         onOpenProfile={(username) => router.push({ pathname: '/u/[username]', params: { username } })}
         onSetReading={(person, next) => reading.setReading(person.id, next)}
         onReadAuthor={(authorId) => reading.setReading(authorId, true)}
-        onOpenMoment={(m) =>
-          router.push({ pathname: '/comments/[jarId]', params: { jarId: m.jar_id, momentId: m.moment_id } })
-        }
+        onOpenMoment={(m) => router.push({ pathname: '/moment/[id]', params: { id: m.moment_id, jar: m.jar_id } })}
         onToggleLike={moments.toggleLike}
         onOpenJar={(id) => router.push({ pathname: '/jar/[id]', params: { id } })}
         guideTip={

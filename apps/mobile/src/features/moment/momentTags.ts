@@ -88,16 +88,3 @@ export function captionParts(caption: string, tags: readonly MomentTag[]): Capti
   if (at < caption.length) parts.push({ kind: 'text', text: caption.slice(at) });
   return parts;
 }
-
-/** The @word being typed at the end of `text`, without its @; null when the end isn't an @mention. */
-export function typingMention(text: string): string | null {
-  const m = /(?:^|[^A-Za-z0-9._@])@([A-Za-z0-9._]{0,20})$/.exec(text);
-  return m ? (m[1] ?? '') : null;
-}
-
-/** `text` with the @word being typed at its end replaced by `@username `. */
-export function completeMention(text: string, username: string): string {
-  const partial = typingMention(text);
-  if (partial === null) return text;
-  return `${text.slice(0, text.length - partial.length - 1)}@${username} `;
-}

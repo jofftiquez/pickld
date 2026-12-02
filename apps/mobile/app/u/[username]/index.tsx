@@ -14,6 +14,7 @@ import { useFollow } from '@/features/profile/useFollow';
 import { useMute } from '@/features/profile/useMute';
 import { RelationshipSheet } from '@/features/profile/RelationshipSheet';
 import { useProfile } from '@/features/profile/useProfile';
+import { useTogetherPage } from '@/features/profile/useTogetherPage';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { useBlockFlow } from '@/features/safety/useBlockFlow';
 import { useCloseFriendIds, useSetCloseFriend } from '@/features/settings/closeFriends';
@@ -30,6 +31,7 @@ export default function ProfileScreen() {
   const { data, failed, refresh } = useProfile(username);
   const follow = useFollow(data?.viewerId ?? null);
   const mute = useMute(data?.viewerId ?? null);
+  const together = useTogetherPage(data?.profile.id ?? null);
   const { invites } = useInvites();
   const [reporting, setReporting] = useState(false);
   const [relationshipOpen, setRelationshipOpen] = useState(false);
@@ -90,9 +92,7 @@ export default function ProfileScreen() {
             router.push({ pathname: '/u/[username]/readers', params: { username: data.profile.username, list } });
           }
         }}
-        onOpenTogether={() => {
-          if (data) router.push({ pathname: '/u/[username]/together', params: { username: data.profile.username } });
-        }}
+        together={{ moments: together.data, failed: together.failed, onRetry: () => void together.refresh() }}
         onShare={() => {
           if (data) {
             void Share.share({

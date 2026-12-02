@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
@@ -22,8 +23,10 @@ import { SecondaryButton } from '@/components/SecondaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { FeedJarCard } from '@/features/feed/FeedJarCard';
 import type { FeedJar } from '@/features/feed/feedModel';
+import type { MomentTag } from '@/features/moment/momentTags';
 import { MomentFeedCard } from '@/features/moments/MomentFeedCard';
 import { cardPhotoUrl, type FeedMoment } from '@/features/moments/momentsModel';
+import { PhotoZoomContext, usePhotoZoomHost } from '@/features/moments/PhotoZoom';
 import { FollowButton } from '@/features/profile/FollowButton';
 import type { AvatarUrls } from '@/lib/avatars';
 import { usePhotoPrefetch } from '@/lib/image/usePhotoPrefetch';
@@ -63,6 +66,8 @@ export type DiscoverViewProps = {
   viewerId: string | null;
   /** Signed avatars by author id; initials for anyone missing. */
   avatars?: AvatarUrls;
+  /** Tags the viewer may see, by moment id (0172): tagged @names in captions open profiles (0191). */
+  tags?: Record<string, MomentTag[]>;
   now: Date;
   onRefresh: () => void;
   onEndReached: () => void;
@@ -135,6 +140,7 @@ export function DiscoverView({
   isFetchingNextPage,
   viewerId,
   avatars = {},
+  tags,
   now,
   onRefresh,
   onEndReached,
@@ -154,7 +160,9 @@ export function DiscoverView({
   // Discover is a tab (D-130): the list clears the tab bar like Today, Moments and Jars.
   const tabBarClearance = useTabBarClearance();
   // The moment card sits inside the screen padding and its own padding; the photo fills the rest.
-  const photoWidth = Math.max(0, width - 2 * space.xl - 2 * space.md);
+  // Posts as on the Moments timeline: the photo a hair inside the screen edges, pinched to zoom above the list.
+  const photoWidth = Math.max(0, width - 2 * space.sm);
+  const zoom = usePhotoZoomHost();
   const showingSearch = searching || results !== undefined || searchFailed;
   const items: Item[] = showingSearch
     ? []
@@ -260,101 +268,113 @@ export function DiscoverView({
   );
 
   return (
-    <View style={styles.screen}>
-      <FlatList
-        style={styles.screen}
-        ref={listRef}
-        onScroll={onScroll}
-        scrollEventThrottle={scrollEventThrottle}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top, paddingBottom: bottomPadding }}
-        data={items}
-        onViewableItemsChanged={onViewableItemsChanged}
-        keyExtractor={itemKey}
-        renderItem={({ item }) => (
-          <View style={styles.cardWrap}>
-            {item.kind === 'heading' ? (
-              <View style={styles.sectionHead} testID={`discover-${item.section}`}>
-                <Text accessibilityRole="header" style={[textStyle('sectionTitle'), styles.sectionTitle]}>
-                  {t(`explore.${item.section}`)}
+    // The posts' tap, double tap and pinch need a gesture root; the app has none above its screens.
+    <GestureHandlerRootView style={styles.screen}>
+      <PhotoZoomContext.Provider value={zoom.api}>
+        <FlatList
+          style={styles.screen}
+          scrollEnabled={!zoom.zooming}
+          ref={listRef}
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingTop: insets.top, paddingBottom: bottomPadding }}
+          data={items}
+          onViewableItemsChanged={onViewableItemsChanged}
+          keyExtractor={itemKey}
+          renderItem={({ item }) => (
+            // A moment is a full-width post; headings and jar cards keep the side margins.
+            <View style={item.kind === 'moment' ? null : styles.cardWrap}>
+              {item.kind === 'heading' ? (
+                <View style={styles.sectionHead} testID={`discover-${item.section}`}>
+                  <Text accessibilityRole="header" style={[textStyle('sectionTitle'), styles.sectionTitle]}>
+                    {t(`explore.${item.section}`)}
+                  </Text>
+                  <Text style={[textStyle('bodySmall'), styles.muted]}>{t(`explore.${item.section}Body`)}</Text>
+                </View>
+              ) : null}
+              {item.kind !== 'heading' && (item.kind === 'moment' ? item.moment : item.jar).via_username ? (
+                <Text
+                  style={[textStyle('bodySmall', '600'), styles.readBy, item.kind === 'moment' && styles.readByPost]}
+                  testID="discover-read-by"
+                >
+                  {t('explore.readBy', { username: (item.kind === 'moment' ? item.moment : item.jar).via_username })}
                 </Text>
-                <Text style={[textStyle('bodySmall'), styles.muted]}>{t(`explore.${item.section}Body`)}</Text>
-              </View>
-            ) : null}
-            {item.kind !== 'heading' && (item.kind === 'moment' ? item.moment : item.jar).via_username ? (
-              <Text style={[textStyle('bodySmall', '600'), styles.readBy]} testID="discover-read-by">
-                {t('explore.readBy', { username: (item.kind === 'moment' ? item.moment : item.jar).via_username })}
-              </Text>
-            ) : null}
-            {item.kind === 'heading' ? null : item.kind === 'moment' ? (
-              <MomentFeedCard
-                moment={item.moment}
-                photoWidth={photoWidth}
-                viewerId={viewerId}
-                avatarUrl={avatars[item.moment.author_id] ?? null}
-                onOpenJar={() => onOpenJar(item.moment.jar_id)}
-                onToggleLike={() => onToggleLike(item.moment)}
-                onOpenComments={() => onOpenMoment(item.moment)}
-                onRead={() => onReadAuthor(item.moment.author_id)}
-                readDisabled={busy}
-              />
-            ) : (
-              <FeedJarCard
-                jar={item.jar}
-                now={now}
-                avatarUrl={avatars[item.jar.author_id] ?? null}
-                onPress={() => onOpenJar(item.jar.jar_id)}
-                onRead={() => onReadAuthor(item.jar.author_id)}
-                readDisabled={busy}
-              />
-            )}
-          </View>
-        )}
-        ItemSeparatorComponent={Separator}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          showingSearch ? undefined : listLoading ? (
-            <ActivityIndicator
-              color={colors.muted}
-              style={styles.loading}
-              accessibilityLabel={t('explore.listLoading')}
-              testID="discover-loading"
-            />
-          ) : listFailed ? (
-            <View style={styles.message}>
-              <Text style={[textStyle('body'), styles.center]}>{t('explore.listFailed')}</Text>
-              <SecondaryButton label={t('explore.retry')} onPress={onRetryList} testID="discover-retry" />
+              ) : null}
+              {item.kind === 'heading' ? null : item.kind === 'moment' ? (
+                <MomentFeedCard
+                  moment={item.moment}
+                  photoWidth={photoWidth}
+                  viewerId={viewerId}
+                  avatarUrl={avatars[item.moment.author_id] ?? null}
+                  onOpenJar={() => onOpenJar(item.moment.jar_id)}
+                  onToggleLike={() => onToggleLike(item.moment)}
+                  onOpenComments={() => onOpenMoment(item.moment)}
+                  onOpenProfile={() => onOpenProfile(item.moment.author_username)}
+                  tags={tags?.[item.moment.moment_id]}
+                  onOpenTag={onOpenProfile}
+                  onRead={() => onReadAuthor(item.moment.author_id)}
+                  readDisabled={busy}
+                />
+              ) : (
+                <FeedJarCard
+                  jar={item.jar}
+                  now={now}
+                  avatarUrl={avatars[item.jar.author_id] ?? null}
+                  onPress={() => onOpenJar(item.jar.jar_id)}
+                  onRead={() => onReadAuthor(item.jar.author_id)}
+                  readDisabled={busy}
+                />
+              )}
             </View>
-          ) : (
-            <EmptyState
-              illustration="compass"
-              title={t('explore.emptyTitle')}
-              body={t('explore.emptyBody')}
-              refreshable
-              testID="discover-empty"
+          )}
+          ItemSeparatorComponent={Separator}
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            showingSearch ? undefined : listLoading ? (
+              <ActivityIndicator
+                color={colors.muted}
+                style={styles.loading}
+                accessibilityLabel={t('explore.listLoading')}
+                testID="discover-loading"
+              />
+            ) : listFailed ? (
+              <View style={styles.message}>
+                <Text style={[textStyle('body'), styles.center]}>{t('explore.listFailed')}</Text>
+                <SecondaryButton label={t('explore.retry')} onPress={onRetryList} testID="discover-retry" />
+              </View>
+            ) : (
+              <EmptyState
+                illustration="compass"
+                title={t('explore.emptyTitle')}
+                body={t('explore.emptyBody')}
+                refreshable
+                testID="discover-empty"
+              />
+            )
+          }
+          ListFooterComponent={
+            isFetchingNextPage ? <ActivityIndicator color={colors.muted} style={styles.loading} /> : undefined
+          }
+          onEndReached={onEndReached}
+          onEndReachedThreshold={0.6}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.muted}
+              progressViewOffset={insets.top}
             />
-          )
-        }
-        ListFooterComponent={
-          isFetchingNextPage ? <ActivityIndicator color={colors.muted} style={styles.loading} /> : undefined
-        }
-        onEndReached={onEndReached}
-        onEndReachedThreshold={0.6}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.muted}
-            progressViewOffset={insets.top}
-          />
-        }
-        // Cards hold full-width photos; a small window keeps scrolling smooth (NFR-PERF-02).
-        initialNumToRender={3}
-        windowSize={5}
-        testID="explore"
-      />
-      {showBackToTop ? <BackToTopButton onPress={backToTop} bottom={bottomPadding} /> : null}
-    </View>
+          }
+          // Cards hold full-width photos; a small window keeps scrolling smooth (NFR-PERF-02).
+          initialNumToRender={3}
+          windowSize={5}
+          testID="explore"
+        />
+        {showBackToTop ? <BackToTopButton onPress={backToTop} bottom={bottomPadding} /> : null}
+        {zoom.layer}
+      </PhotoZoomContext.Provider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -513,6 +533,7 @@ const styles = StyleSheet.create({
   cardButton: { alignItems: 'center' },
   tabs: { paddingHorizontal: space.xl, marginTop: space.xl, marginBottom: space.md },
   cardWrap: { paddingHorizontal: space.xl },
+  readByPost: { paddingHorizontal: space.md },
   guideTip: { paddingHorizontal: space.xl, marginBottom: space.md },
   sectionHead: { gap: space.xs, paddingTop: space.sm },
   sectionTitle: { color: colors.ink },

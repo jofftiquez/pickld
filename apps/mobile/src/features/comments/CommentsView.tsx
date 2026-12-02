@@ -10,7 +10,6 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -23,10 +22,6 @@ import { Dialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
 import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
-import type { Edits } from '@/features/edit/edits';
-import type { StampMoment } from '@/features/edit/stickers/stamps';
-import { describedLabel } from '@/features/moment/momentRender';
-import { MomentView } from '@/features/moment/MomentView';
 import type { AvatarUrls } from '@/lib/avatars';
 import { hitSlopFor } from '@/lib/hitSlop';
 import { textStyle } from '@/theme/text';
@@ -35,30 +30,11 @@ import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
 import { CommentItem } from './CommentItem';
 import { COMMENT_MAX, COUNTER_FROM, sendable, type ThreadComment, type ThreadEntry } from './commentsModel';
 
-/** The moment a moment thread is about (0068; D-51), drawn whole above its comments (D-84). */
-export type CommentsMoment = {
-  /** The full photo (or the thumbnail if that's all that was signed); null shows the placeholder. */
-  uri: string | null;
-  /** Parsed with `parseEdits`, as on Moment detail. */
-  edits: Edits;
-  /** What its auto stamps show; null shows their art. */
-  stamp: StampMoment | null;
-  /** "#morning" */
-  slot: string;
-  /** The moment's owner. */
-  authorName: string;
-  /** Their signed avatar; initials without it. */
-  authorAvatarUrl?: string | null;
-  caption: string | null;
-};
-
 export type CommentsViewProps = {
   /** "Dale’s Sunday" (the jar thread) or "Dale’s #morning" (a moment thread); null while it loads. */
   jarTitle: string | null;
   /** The thread's visible comment count, for the header. */
   count: number | null;
-  /** A moment thread's moment; absent for the jar thread. */
-  moment?: CommentsMoment | null;
   /** Undefined while loading. */
   thread: ThreadEntry[] | undefined;
   /** Loading failed and nothing is cached. */
@@ -82,17 +58,18 @@ export type CommentsViewProps = {
   onDelete: (commentId: string) => void;
   /** Reports someone else's comment (M3-21). */
   onReport?: (comment: ThreadComment) => void;
+  /** A commenter's profile, from their avatar or name, or an @name in a comment. */
+  onOpenProfile?: (username: string) => void;
 };
 
 /**
- * One thread (Comments; FR-SOC-06): a jar's own, or one moment's (D-51), which opens with the whole moment
- * at 3:4 inside the screen's side margins with rounded corners (D-95), drawn by Moment detail's `MomentView`,
- * then its author and caption, scrolling away with the comments (D-84). Comments with one level of replies and the input bar pinned above the keyboard.
+ * One thread (Comments; FR-SOC-06): a jar's own, or one moment's (D-51), opened as a sheet over the moment it is
+ * about, so the moment isn't drawn again. Comments with one level of replies, every name a link to its profile, and
+ * the input bar pinned above the keyboard.
  */
 export function CommentsView({
   jarTitle,
   count,
-  moment,
   thread,
   failed,
   unavailable,
@@ -108,14 +85,12 @@ export function CommentsView({
   onSend,
   onDelete,
   onReport,
+  onOpenProfile,
 }: CommentsViewProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState('');
   const [replyTo, setReplyTo] = useState<ThreadComment | null>(null);
   const [deleting, setDeleting] = useState<ThreadComment | null>(null);
-  const { width } = useWindowDimensions();
-  // Inside the side margins the text and comments use; MomentView scales the 3:4 photo to this width (D-95).
-  const photoWidth = Math.max(0, width - 2 * space.xl);
   const reduceMotion = useReducedMotion();
   const list = useRef<ScrollViewInstance>(null);
   const focused = useRef(false);
@@ -139,6 +114,7 @@ export function CommentsView({
       onReply={c.canReply ? () => setReplyTo(c) : undefined}
       onDelete={c.canDelete ? () => setDeleting(c) : undefined}
       onReport={c.canReport && onReport && !c.pending ? () => onReport(c) : undefined}
+      onOpenProfile={onOpenProfile}
     />
   );
 
@@ -179,68 +155,7 @@ export function CommentsView({
         }
       />
 
-      {moment && !unavailable ? (
-        // A moment thread: the moment is the top of the list and scrolls away with the comments. While
-        // the composer is focused the list keeps its end in view, so the keyboard (which shrinks the list)
-        // and a new comment never hide the newest comments under the tall header.
-        <ScrollView
-          ref={list}
-          contentContainerStyle={styles.momentList}
-          keyboardShouldPersistTaps="handled"
-          onLayout={keepEnd}
-          onContentSizeChange={keepEnd}
-          testID="comments-list"
-        >
-          <View testID="comments-moment">
-            <View
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={describedLabel(t('moment.photo', { slot: moment.slot }), moment.edits, t)}
-              style={styles.momentPhoto}
-              testID="comments-moment-photo"
-            >
-              <MomentView
-                uri={moment.uri}
-                edits={moment.edits}
-                width={photoWidth}
-                stamp={moment.stamp}
-                accessible={false}
-                testID="comments-moment-view"
-              />
-            </View>
-            <View style={styles.momentText}>
-              <View style={styles.momentAuthor}>
-                <Avatar name={moment.authorName} uri={moment.authorAvatarUrl ?? null} size="sm" decorative />
-                <Text style={[textStyle('bodySmall', '700'), styles.authorName]} testID="comments-moment-author">
-                  {moment.authorName}
-                </Text>
-                <View style={styles.slotChip}>
-                  <Text style={[textStyle('bodySmall', '700'), { color: colors.brandText }]}>{moment.slot}</Text>
-                </View>
-              </View>
-              {moment.caption ? (
-                <Text style={[textStyle('momentCaption'), styles.caption]} testID="comments-moment-caption">
-                  {moment.caption}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-          <View style={styles.momentComments}>
-            {failed ? (
-              <View style={styles.inlineMessage}>
-                <Text style={[textStyle('body'), styles.center, { color: colors.muted }]}>{t('comments.failed')}</Text>
-                <SecondaryButton label={t('jarPage.retry')} onPress={onRetry} testID="comments-retry" />
-              </View>
-            ) : thread === undefined ? (
-              <View style={styles.inlineMessage}>
-                <ActivityIndicator color={colors.muted} accessibilityLabel={t('comments.loading')} />
-              </View>
-            ) : (
-              threadBody(thread)
-            )}
-          </View>
-        </ScrollView>
-      ) : unavailable ? (
+      {unavailable ? (
         <View style={styles.message}>
           <Text style={[textStyle('body'), styles.center, { color: colors.muted }]} testID="comments-unavailable">
             {t('jarPage.unavailableTitle')}
@@ -256,7 +171,16 @@ export function CommentsView({
           <ActivityIndicator color={colors.muted} accessibilityLabel={t('comments.loading')} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        // While the composer is focused the list keeps its end in view, so the keyboard (which shrinks the list)
+        // and a new comment never hide the newest comments.
+        <ScrollView
+          ref={list}
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+          onLayout={keepEnd}
+          onContentSizeChange={keepEnd}
+          testID="comments-list"
+        >
           {threadBody(thread)}
         </ScrollView>
       )}
@@ -350,21 +274,6 @@ export function CommentsView({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  // A moment thread's list: the moment, its text and the comments share the side margins (D-95).
-  momentList: { paddingBottom: space.lg },
-  momentPhoto: { marginHorizontal: space.xl, borderRadius: radius.tile, overflow: 'hidden' },
-  momentText: { paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.md, gap: space.sm + 2 },
-  momentAuthor: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
-  authorName: { color: colors.ink, flexShrink: 1 },
-  slotChip: {
-    borderRadius: radius.pill,
-    paddingVertical: space.xs + 1,
-    paddingHorizontal: space.md,
-    backgroundColor: colors.brandTint,
-  },
-  caption: { color: colors.ink },
-  momentComments: { paddingHorizontal: space.xl },
-  inlineMessage: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
   message: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingHorizontal: space.xxl },
   center: { textAlign: 'center' },
   list: { paddingHorizontal: space.xl, paddingBottom: space.lg },

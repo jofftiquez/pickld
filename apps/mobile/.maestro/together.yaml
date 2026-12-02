@@ -1,6 +1,6 @@
 # FR-CAP-08 (0177): Together moments. Aya is tagged in Dale's #whereami from yesterday (seed jar ...102,
-# Readers). She asks to add it to her Together page; Dale is told and approves it from Moment detail. Then who sees
-# it on Aya's Together page: Aya (tagged), Mika (reads both Dale and Aya) yes; Jun (reads Dale only) no.
+# Readers). She adds it to her Together page from the moment viewer, which is enough (0191); Dale sees who added it.
+# Then who sees it on Aya's Together page: Aya (tagged), Mika (reads both Dale and Aya) yes; Jun (reads Dale only) no.
 # Needs the seed data plus, on local Supabase only:
 #   insert into follows (reader_id, author_id) select m.id, a.id from profiles m, profiles a
 #     where m.username = 'mika' and a.username = 'aya' on conflict do nothing;
@@ -13,7 +13,7 @@ appId: com.teamops.apps.Pickld
 env:
   JAR: b0000000-0000-4000-8000-000000000102
 ---
-# ---------------------------------------------------------------- Aya asks
+# ---------------------------------------------------------------- Aya adds it to her profile
 - runFlow:
     file: sign-in-email.yaml
     env:
@@ -26,81 +26,51 @@ env:
       - tapOn: Open
 - scrollUntilVisible:
     element:
-      id: moment-together-add
+      id: moment-tag-add
     direction: DOWN
     timeout: 30000
+- takeScreenshot: Together-tagged-ios
 - tapOn:
-    id: moment-together-add
+    id: moment-tag-add
 - extendedWaitUntil:
     visible:
-      id: moment-together-asked
+      id: moment-tag-added
     timeout: 15000
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: Together-asked-ios
-# Nothing on her Together page until Dale says yes.
-- openLink: pickld://u/aya/together
+- takeScreenshot: Together-added-ios
+# Adding is enough (0191): it is on her Together page straight away.
+- openLink: pickld://u/aya
 - runFlow:
     when:
       visible: Open
     commands:
       - tapOn: Open
-- extendedWaitUntil:
-    visible:
-      id: together-empty
-    timeout: 20000
-
-# ---------------------------------------------------------------- Dale approves
-- runFlow:
-    file: sign-in-email.yaml
-    env:
-      EMAIL: dale@pickld.test
-- tapOn:
-    id: today-notifications
-- extendedWaitUntil:
-    visible: '.*Aya Tanaka.*wants to add your moment to their Together page.*'
-    timeout: 30000
-- takeScreenshot: Together-request-notification-ios
-- openLink: pickld://moment/${MOMENT}?jar=${JAR}
-- runFlow:
-    when:
-      visible: Open
-    commands:
-      - tapOn: Open
-- scrollUntilVisible:
-    element:
-      id: moment-together-approve-aya
-    direction: DOWN
-    timeout: 30000
-- takeScreenshot: Together-author-request-ios
-- tapOn:
-    id: moment-together-approve-aya
-- extendedWaitUntil:
-    visible: '.*On @aya.s Together page.*'
-    timeout: 15000
-- takeScreenshot: Together-approved-ios
-
-# ---------------------------------------------------------------- Aya: told, and on her page
-- runFlow:
-    file: sign-in-email.yaml
-    env:
-      EMAIL: aya@pickld.test
-- tapOn:
-    id: today-notifications
-- extendedWaitUntil:
-    visible: '.*Dale Santos.*said yes.*'
-    timeout: 30000
-- openLink: pickld://u/aya/together
-- runFlow:
-    when:
-      visible: Open
-    commands:
-      - tapOn: Open
+- tapOn: Together
 - extendedWaitUntil:
     visible:
       id: together-moment-${MOMENT}
     timeout: 20000
 - takeScreenshot: Together-page-aya-ios
+
+# ---------------------------------------------------------------- Dale sees who added it; nothing to approve
+- runFlow:
+    file: sign-in-email.yaml
+    env:
+      EMAIL: dale@pickld.test
+- openLink: pickld://moment/${MOMENT}?jar=${JAR}
+- runFlow:
+    when:
+      visible: Open
+    commands:
+      - tapOn: Open
+- scrollUntilVisible:
+    element:
+      id: moment-together-aya
+    direction: DOWN
+    timeout: 30000
+- assertVisible: '.*On @aya.s profile.*'
+- takeScreenshot: Together-author-ios
 
 # ---------------------------------------------------------------- Mika reads both: sees it
 - runFlow:
@@ -113,13 +83,7 @@ env:
       visible: Open
     commands:
       - tapOn: Open
-- scrollUntilVisible:
-    element:
-      id: profile-together
-    direction: DOWN
-    timeout: 30000
-- tapOn:
-    id: profile-together
+- tapOn: Together
 - extendedWaitUntil:
     visible:
       id: together-moment-${MOMENT}
@@ -131,7 +95,7 @@ env:
     file: sign-in-email.yaml
     env:
       EMAIL: jun@pickld.test
-- openLink: pickld://u/aya/together
+- openLink: pickld://u/aya
 - runFlow:
     when:
       visible: Open
@@ -139,12 +103,10 @@ env:
       - tapOn: Open
 - extendedWaitUntil:
     visible:
-      id: together-screen
+      id: profile-tabs
     timeout: 20000
-- extendedWaitUntil:
-    notVisible:
-      id: together-loading
-    timeout: 20000
+# Nothing on Aya's Together page is shown to Jun, so her profile has no Together tab for him.
+- assertNotVisible: Together
 - assertNotVisible:
     id: together-moment-${MOMENT}
 - takeScreenshot: Together-page-jun-ios

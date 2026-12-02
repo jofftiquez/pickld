@@ -144,6 +144,7 @@ export type NotificationTarget =
   | { pathname: '/jar/[id]'; params: { id: string } }
   | { pathname: '/moment/[id]'; params: { id: string } }
   | { pathname: '/moment/[id]'; params: { id: string; jar: string } }
+  | { pathname: '/moment/[id]'; params: { id: string; jar: string; comments: '1' } }
   | { pathname: '/comments/[jarId]'; params: { jarId: string; momentId?: string } }
   | { pathname: '/(tabs)/today' };
 
@@ -160,10 +161,10 @@ export function targetOf(entry: NotificationEntry): NotificationTarget | null {
     }
     case 'comment':
     case 'reply':
-      // A comment or reply in a moment's own thread opens that thread (0068, D-51).
+      // A comment or reply in a moment's own thread opens the moment viewer with that thread over it (0068, D-51).
       if (!entry.jarId) return null;
       return entry.momentId
-        ? { pathname: '/comments/[jarId]', params: { jarId: entry.jarId, momentId: entry.momentId } }
+        ? { pathname: '/moment/[id]', params: { id: entry.momentId, jar: entry.jarId, comments: '1' } }
         : { pathname: '/comments/[jarId]', params: { jarId: entry.jarId } };
     case 'like':
     case 'removed':

@@ -1,3 +1,5 @@
+import 'react-native-gesture-handler/jestSetup';
+
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { FeedJar } from '@/features/feed/feedModel';
@@ -163,12 +165,14 @@ describe('DiscoverView', () => {
     expect(h.onSetReading).toHaveBeenCalledWith(expect.objectContaining({ id: 'jun' }), true);
   });
 
-  it('lists moments under the Moments | Jars switch; a card opens its thread, Be a reader (not Go to jar) reads its author', async () => {
+  it('lists moments under the Moments | Jars switch; a post opens the moment, its name the profile, Be a reader (not Go to jar) reads its author', async () => {
     const h = await renderDiscover();
     expect(screen.getByRole('tab', { name: 'Moments', selected: true })).toBeTruthy();
     expect(screen.getByTestId('moments-card-m1')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('moments-open-m1'));
+    await fireEvent.press(screen.getByTestId('moments-comments-m1'));
     expect(h.onOpenMoment).toHaveBeenCalledWith(MOMENT);
+    await fireEvent.press(screen.getByTestId('moments-open-m1'));
+    expect(h.onOpenProfile).toHaveBeenCalledWith('rio');
     // Be a reader takes Go to jar's place in the card's header (design: Explore).
     expect(screen.queryByTestId('moments-jar-m1')).toBeNull();
     await fireEvent.press(screen.getByTestId('moments-read-m1'));

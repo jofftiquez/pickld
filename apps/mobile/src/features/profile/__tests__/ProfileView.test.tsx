@@ -8,6 +8,16 @@ import { ProfileView, type ProfileViewProps } from '../ProfileView';
 import { sizes } from '@/theme/tokens';
 import { withoutIcons } from '@/components/__tests__/testUtils';
 
+// The menu's sheet stays closed in these tests; the real one needs native Reanimated.
+jest.mock('@gorhom/bottom-sheet', () => ({
+  ...jest.requireActual('@gorhom/bottom-sheet/mock'),
+  __esModule: true,
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
 const insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 function moment(over: Partial<ProfileMoment> & Pick<ProfileMoment, 'id' | 'jar_id' | 'slot'>): ProfileMoment {
@@ -200,13 +210,54 @@ describe('ProfileView', () => {
     expect(screen.queryByTestId('profile-close-friend')).toBeNull();
   });
 
-  it('has a Stickers row on your own profile only (D-61)', async () => {
-    const onOpenStickers = jest.fn();
-    await renderView({ data: page('mika-id', false), onOpenStickers });
-    await fireEvent.press(screen.getByRole('button', { name: 'Stickers' }));
-    expect(onOpenStickers).toHaveBeenCalledTimes(1);
-    await renderView({ data: page('dale-id', false), onOpenStickers });
+  it('keeps Invite friends, Stickers and Settings behind the menu button on your own profile only', async () => {
+    const menu = { onOpenStickers: jest.fn(), onOpenInvite: jest.fn(), onSettings: jest.fn(), invitesLeft: 3 };
+    await renderView({ data: page('mika-id', false), ...menu });
+    // Nothing sits between the bio and the tabs any more, so the grid starts higher.
     expect(screen.queryByRole('button', { name: 'Stickers' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Invite friends/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeTruthy();
+    await renderView({ data: page('dale-id', false), ...menu });
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+  });
+
+  it('shows a Together tab on your own profile always, on others only when they share some (0177)', async () => {
+    const tagged = {
+      moment_id: 't1',
+      jar_id: 'jar-dale',
+      author_id: 'dale-id',
+      author_username: 'dale',
+      author_name: 'Dale Santos',
+      slot: 'whereami' as const,
+      local_date: '2026-11-07',
+      tz: 'Asia/Manila',
+      captured_at: null,
+      added_at: '2026-11-07T01:00:00Z',
+      edits: {},
+      thumbUrl: null,
+    };
+    const together = { moments: [tagged], failed: false, onRetry: jest.fn() };
+    const { onOpenMoment } = await renderView({ data: page('mika-id', false), together });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Together' }));
+    await fireEvent.press(screen.getByTestId('together-moment-t1'));
+    expect(onOpenMoment).toHaveBeenCalledWith('t1', 'jar-dale');
+    await renderView({ data: page('dale-id', false), together });
+    expect(screen.queryByRole('tab', { name: 'Together' })).toBeNull();
+    await renderView({ data: { ...page('dale-id', false), togetherCount: 1 }, together });
+    expect(screen.getByRole('tab', { name: 'Together' })).toBeTruthy();
+  });
+
+  it('opens the profile photo large when tapped, and only when there is one', async () => {
+    await renderView({ data: page('dale-id', false) });
+    expect(screen.queryByRole('imagebutton', { name: 'View profile photo' })).toBeNull();
+    await renderView({
+      data: { ...page('dale-id', false), images: { avatar: 'https://example.test/a.jpg', cover: null } },
+    });
+    expect(screen.queryByTestId('profile-photo-viewer')).toBeNull();
+    await fireEvent.press(screen.getByRole('imagebutton', { name: 'View profile photo' }));
+    expect(screen.getByRole('image', { name: 'Mika Reyes’s profile photo' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close photo' }));
+    expect(screen.queryByTestId('profile-photo-viewer')).toBeNull();
   });
 
   it('has no follow button on your own profile', async () => {

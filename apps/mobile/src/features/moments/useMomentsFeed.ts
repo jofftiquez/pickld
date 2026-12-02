@@ -54,7 +54,7 @@ async function photoUrls(momentIds: string[]): Promise<Map<string, PhotoUrls>> {
 }
 
 /** Each moment's two newest comments, oldest first; a failure leaves the cards without them. */
-async function commentPreviews(momentIds: string[]): Promise<Map<string, CommentPreview[]>> {
+export async function commentPreviews(momentIds: string[]): Promise<Map<string, CommentPreview[]>> {
   const byMoment = new Map<string, CommentPreview[]>();
   if (momentIds.length === 0) return byMoment;
   const { data, error } = await getSupabase().rpc('moment_comment_previews', { moment_ids: momentIds });

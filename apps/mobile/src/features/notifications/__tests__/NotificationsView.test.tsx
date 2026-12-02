@@ -37,6 +37,7 @@ async function setup(over: Partial<NotificationsViewProps> = {}, data: Partial<N
       thumbs: {},
       jarMoment: {},
       reading: [],
+      tagAnswers: {},
       ...data,
     },
     reminderSlot: 'afternoon',
@@ -78,6 +79,24 @@ describe('NotificationsView', () => {
     expect(screen.getByText('Be a reader')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('notification-follow'));
     expect(props.onFollow).toHaveBeenCalledWith(expect.objectContaining({ type: 'invite_joined' }));
+  });
+
+  it('answers a tag from its row, and says once it is on the profile (0191)', async () => {
+    const tag = row({ id: '7', type: 'tag', actor: aya, jar_id: 'j1', moment_id: 'm1' });
+    const onTagAnswer = jest.fn();
+    await setup({ onTagAnswer }, { rows: [tag] });
+    await fireEvent.press(screen.getByLabelText('Add Aya’s moment to your profile'));
+    expect(onTagAnswer).toHaveBeenLastCalledWith(expect.objectContaining({ momentId: 'm1' }), true);
+    await fireEvent.press(screen.getByLabelText('Remove your tag from Aya’s moment'));
+    expect(onTagAnswer).toHaveBeenLastCalledWith(expect.objectContaining({ momentId: 'm1' }), false);
+
+    await setup({ onTagAnswer }, { rows: [tag], tagAnswers: { m1: 'approved' } });
+    expect(screen.getByTestId('notification-tag-added')).toHaveTextContent(/On your profile/, withoutIcons);
+    expect(screen.queryByTestId('notification-tag-add')).toBeNull();
+    // The author took it back: nothing left to answer.
+    await setup({ onTagAnswer }, { rows: [tag], tagAnswers: { m1: 'declined' } });
+    expect(screen.queryByTestId('notification-tag-add')).toBeNull();
+    expect(screen.queryByTestId('notification-tag-added')).toBeNull();
   });
 
   it('pins the reminder card only while the slot is empty, and Capture opens that slot', async () => {

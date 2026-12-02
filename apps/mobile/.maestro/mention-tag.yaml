@@ -103,7 +103,7 @@ env:
     timeout: 30000
 - extendedWaitUntil:
     visible:
-      id: preview-tag-aya
+      id: moment-tag-aya
     timeout: 15000
 - waitForAnimationToEnd:
     timeout: 3000
