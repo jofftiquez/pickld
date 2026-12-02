@@ -250,6 +250,109 @@ export type Database = {
           },
         ];
       };
+      broadcast_recipients: {
+        Row: {
+          broadcast_id: string;
+          done_at: string | null;
+          id: number;
+          result: string | null;
+          user_id: string | null;
+          waitlist_email: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          broadcast_id: string;
+          done_at?: string | null;
+          id?: never;
+          result?: string | null;
+          user_id?: string | null;
+          waitlist_email?: string | null;
+        };
+        Update: {
+          broadcast_id?: string;
+          done_at?: string | null;
+          id?: never;
+          result?: string | null;
+          user_id?: string | null;
+          waitlist_email?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'broadcast_recipients_broadcast_id_fkey';
+            columns: ['broadcast_id'];
+            isOneToOne: false;
+            referencedRelation: 'broadcasts';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'broadcast_recipients_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'broadcast_recipients_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'broadcast_recipients_waitlist_email_fkey';
+            columns: ['waitlist_email'];
+            isOneToOne: false;
+            referencedRelation: 'waitlist';
+            referencedColumns: ['email'];
+          },
+        ];
+      };
+      broadcasts: {
+        Row: {
+          audience: string;
+          body: string;
+          channel: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          subject: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          audience: string;
+          body: string;
+          channel: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          subject: string;
+        };
+        Update: {
+          audience?: string;
+          body?: string;
+          channel?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          subject?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'broadcasts_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'broadcasts_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       close_friends: {
         Row: {
           created_at: string;
@@ -2372,6 +2475,31 @@ export type Database = {
           username: string;
         }[];
       };
+      broadcast_create: {
+        Args: { p_audience: string; p_body: string; p_channel: string; p_subject: string };
+        Returns: Json;
+      };
+      broadcast_email_mark: { Args: { p_emails: string[]; p_id: string }; Returns: number };
+      broadcast_email_take: {
+        Args: { p_id: string; p_limit?: number };
+        Returns: {
+          audience: string;
+          body: string;
+          email: string;
+          subject: string;
+        }[];
+      };
+      broadcast_push_retry: { Args: { p_broadcasts: string[]; p_users: string[] }; Returns: undefined };
+      broadcast_push_take: {
+        Args: { p_limit?: number };
+        Returns: {
+          body: string;
+          broadcast_id: string;
+          title: string;
+          tokens: string[];
+          user_id: string;
+        }[];
+      };
       can_appeal: { Args: { item: string; uid?: string }; Returns: boolean };
       can_see_tag: {
         Args: {
@@ -2710,6 +2838,22 @@ export type Database = {
         }[];
       };
       mod_analytics_stickers: { Args: { p_days?: number }; Returns: Json };
+      mod_broadcast_audiences: { Args: Record<PropertyKey, never>; Returns: Json };
+      mod_broadcasts: {
+        Args: { p_limit?: number };
+        Returns: {
+          audience: string;
+          author: string;
+          channel: string;
+          created_at: string;
+          id: string;
+          sent: number;
+          skipped: number;
+          subject: string;
+          total: number;
+          waiting: number;
+        }[];
+      };
       mod_day_start: { Args: Record<PropertyKey, never>; Returns: string };
       mod_decide: { Args: { p_action: string; p_guideline?: string; p_item: string; p_note?: string }; Returns: Json };
       mod_invite_code_create: { Args: { p_ends_at?: string; p_note: string; p_uses: number }; Returns: Json };

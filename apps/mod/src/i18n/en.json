@@ -33,6 +33,7 @@
     "signOut": "Sign out",
     "count": "{{count}} open",
     "waitlist": "Waitlist",
+    "broadcast": "Broadcast",
     "analytics": "Analytics",
     "analyticsCharts": "Charts",
     "analyticsAudience": "Audience",
@@ -197,7 +198,8 @@
       "invite_unfreeze": "Let invites work again",
       "invite_code_create": "Made an invite code",
       "invite_code_off": "Switched an invite code off",
-      "invite_code_on": "Switched an invite code on"
+      "invite_code_on": "Switched an invite code on",
+      "broadcast_create": "Sent a broadcast"
     },
     "guideline": "Guideline: {{guideline}}",
     "note": "Note: {{note}}",
@@ -224,7 +226,9 @@
     "pack": "Pack {{pack}}",
     "sticker": "sticker {{sticker}}",
     "published_one": "{{count}} sticker",
-    "published_other": "{{count}} stickers"
+    "published_other": "{{count}} stickers",
+    "broadcast": "{{what}}, {{count}} people",
+    "broadcastSubject": "“{{subject}}”"
   },
   "help": {
     "title": "Help",
@@ -654,6 +658,106 @@
         "unknown": "Something went wrong. Try again."
       }
     }
+  },
+  "broadcast": {
+    "title": "Broadcast",
+    "subtitle": "Email or push everyone at once. Founders only; every send is in the audit log.",
+    "audience": "Send to",
+    "counter": "{{used}} of {{max}} characters",
+    "preview": "Preview",
+    "sending": "Sending…",
+    "test": "Send a test to me",
+    "audiences": {
+      "email": {
+        "members": "Members ({{count}})",
+        "waitlist": "Waitlist, not members yet ({{count}})",
+        "me": "Just me (test)"
+      },
+      "push": {
+        "members": "Members with notifications on ({{count}})",
+        "me": "Just me (test)"
+      }
+    },
+    "push": {
+      "title": "Push notification",
+      "body": "For notices people need, such as “update the app”, not promotions. It goes out within a minute, but waits until each person’s quiet hours end, skips anyone on Take a break and is dropped after a day. A test to yourself goes at once. Tapping it opens the app.",
+      "subject": "Title",
+      "subjectPlaceholder": "Update Pickld",
+      "message": "Message",
+      "bodyPlaceholder": "A new version is in the App Store and Google Play. Update to keep your jars in sync.",
+      "confirm": "Push this to {{count}} people",
+      "button_one": "Push to {{count}} person",
+      "button_other": "Push to {{count}} people",
+      "note": "Founders only.",
+      "now": "now",
+      "icon": "P"
+    },
+    "email": {
+      "title": "Email",
+      "body": "Sent from hello@mail.pickld.me through Resend, the same account as sign-in codes. On Resend’s free plan everything shares 100 emails a day: a big send stops at the limit and you can continue it the next day (after 08:00 Manila time) from the list below. Our privacy policy promises no marketing email without asking, so send members account and app news only; the waitlist joined to hear about Pickld’s launch.",
+      "subject": "Subject",
+      "message": "Message",
+      "subjectPlaceholder": "Pickld 1.2 is here",
+      "bodyPlaceholder": "Write plain text. A blank line starts a new paragraph.",
+      "confirm": "Email this to {{count}} people",
+      "button_one": "Email {{count}} person",
+      "button_other": "Email {{count}} people",
+      "note": "Founders only.",
+      "footer": {
+        "members": "You’re getting this because you have a Pickld account. Reply if you’d rather not hear from us.",
+        "waitlist": "You’re getting this because you joined the waitlist at pickld.me. Reply if you’d rather not hear from us.",
+        "me": "This is a test you sent yourself from the Pickld console. Reply if you’d rather not hear from us."
+      }
+    },
+    "results": {
+      "queued_one": "Queued for {{count}} person. It goes out within a minute, after their quiet hours.",
+      "queued_other": "Queued for {{count}} people. It goes out within a minute, after each person’s quiet hours.",
+      "sent_one": "Sent {{count}} email.",
+      "sent_other": "Sent {{count}} emails.",
+      "left_one": "{{count}} still to go: continue from the list below.",
+      "left_other": "{{count}} still to go: continue from the list below.",
+      "send_failed_one": "Sent {{count}}, then the email service stopped (often the daily limit). Continue later from the list below.",
+      "send_failed_other": "Sent {{count}}, then the email service stopped (often the daily limit). Continue later from the list below.",
+      "not_founder": "Only founders can send broadcasts.",
+      "no_profile": "Your account has no Pickld profile yet. Sign up in the app with this email, then send again.",
+      "email_not_configured": "Email isn’t set up yet. See the waitlist codes runbook.",
+      "invalid_input": "Pick who it goes to, fill in both fields and tick the box.",
+      "unknown": "That didn’t work. Try again.",
+      "queuedTest": "Queued. It reaches your phones within a minute."
+    },
+    "list": {
+      "title": "Sent",
+      "empty": "Nothing sent yet.",
+      "columns": {
+        "subject": "Subject or title",
+        "channel": "Sent as",
+        "progress": "Progress",
+        "when": "When"
+      },
+      "channel": {
+        "email": "Email to {{audience}}",
+        "push": "Push to {{audience}}"
+      },
+      "audience": {
+        "members": "members",
+        "waitlist": "waitlist",
+        "me": "me"
+      },
+      "sent": "{{sent}} of {{total}} sent",
+      "waiting": {
+        "email_one": "{{count}} still to go",
+        "email_other": "{{count}} still to go",
+        "push_one": "{{count}} waiting to go out",
+        "push_other": "{{count}} waiting to go out"
+      },
+      "skipped_one": "{{count}} skipped",
+      "skipped_other": "{{count}} skipped",
+      "by": "{{when}} · {{who}}",
+      "continue": "Continue",
+      "continueLabel_one": "Continue: email the {{count}} person still to go",
+      "continueLabel_other": "Continue: email the {{count}} people still to go"
+    },
+    "brand": "Pickld"
   },
   "analytics": {
     "title": "Analytics",

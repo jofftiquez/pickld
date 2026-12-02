@@ -3,7 +3,7 @@
 // pgTAP 021; this file covers batching, copy, the secret, Expo answers, retries and receipts.
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 import { expoClient, EXPO_RECEIPTS_URL, EXPO_SEND_URL, handleSendPush, type PushStore } from '../send-push/handler.ts';
-import { composePushes, type DueNotification, likers } from '../send-push/messages.ts';
+import { composePushes, type DueBroadcast, type DueNotification, likers } from '../send-push/messages.ts';
 
 const SECRET = 'push-cron-secret-at-least-32-characters!!';
 
@@ -21,11 +21,20 @@ function row(over: Partial<DueNotification> & Pick<DueNotification, 'id' | 'type
   };
 }
 
-function fakeStore(rows: DueNotification[], tickets: { ticketId: string; token: string }[] = []) {
-  const log = { retried: [] as string[], saved: [] as { ticketId: string; token: string }[], settled: [] as string[], dead: [] as string[] };
+function fakeStore(
+  rows: DueNotification[],
+  tickets: { ticketId: string; token: string }[] = [],
+  broadcasts: DueBroadcast[] = [],
+) {
+  const log = {
+    retriedBroadcasts: [] as { broadcastId: string; userId: string }[],
+    retried: [] as string[],
+    saved: [] as { ticketId: string; token: string }[], settled: [] as string[], dead: [] as string[] };
   const store: PushStore = {
     take: () => Promise.resolve(rows),
     retry: (ids) => (log.retried.push(...ids), Promise.resolve()),
+    takeBroadcasts: () => Promise.resolve(broadcasts),
+    retryBroadcasts: (r) => (log.retriedBroadcasts.push(...r), Promise.resolve()),
     saveTickets: (r) => (log.saved.push(...r), Promise.resolve()),
     dueTickets: () => Promise.resolve(tickets),
     settleReceipts: (ids, dead) => (log.settled.push(...ids), log.dead.push(...dead), Promise.resolve()),
@@ -177,7 +186,7 @@ Deno.test('sends one message per device and saves the tickets', async () => {
   const expo = fakeExpo();
   const res = await call(store, expo);
   const json = await res.json();
-  assertEquals(json.data, { claimed: 2, pushes: 1, messages: 2, failed: 0, receipts: 0, deadTokens: 0 });
+  assertEquals(json.data, { claimed: 2, pushes: 1, broadcasts: 0, messages: 2, failed: 0, receipts: 0, deadTokens: 0 });
   assertEquals(expo.sent.flat().map((m) => m.to), ['ExponentPushToken[a]', 'ExponentPushToken[b]']);
   assertEquals(expo.sent[0]?.[0]?.data, { type: 'like', notificationIds: ['l1', 'l2'], jarId: 'jar-sun' });
   assertEquals(log.saved.map((s) => s.token), ['ExponentPushToken[a]', 'ExponentPushToken[b]']);
@@ -194,6 +203,37 @@ Deno.test('a chunk Expo cannot take goes back for the next run; other chunks sti
   assertEquals(expo.sent[0]?.length, 50);
   assertEquals(log.retried.length, 100, 'the first chunk of 100 is retried');
   assertEquals(json.data.failed, 100);
+});
+
+Deno.test('broadcasts go after social pushes, one message per device; a chunk Expo cannot take goes back', async () => {
+  const people = Array.from({ length: 99 }, (_, i) =>
+    row({ id: `r${i}`, type: 'new_reader', user_id: `u${i}`, tokens: [`ExponentPushToken[u${i}]`] })
+  );
+  const update = (user: string, tokens: string[]): DueBroadcast => ({
+    broadcast_id: 'b1',
+    user_id: user,
+    title: 'Update Pickld',
+    body: 'A new version is in the store.',
+    tokens,
+  });
+  const { store, log } = fakeStore(people, [], [
+    update('ana', ['ExponentPushToken[ana]']),
+    update('ben', ['ExponentPushToken[ben-1]', 'ExponentPushToken[ben-2]']),
+  ]);
+  // The first chunk is 99 social pushes and Ana; it fails. Ben's two phones are the second chunk and go.
+  const expo = fakeExpo({ failSends: 1 });
+  const json = await (await call(store, expo)).json();
+  assertEquals(expo.sent.flat().map((m) => m.to), ['ExponentPushToken[ben-1]', 'ExponentPushToken[ben-2]']);
+  assertEquals(expo.sent[0]?.[0] as unknown, {
+    to: 'ExponentPushToken[ben-1]',
+    title: 'Update Pickld',
+    body: 'A new version is in the store.',
+    sound: 'default',
+    data: { type: 'broadcast', notificationIds: [], broadcastId: 'b1' },
+  });
+  assertEquals(log.retried.length, 99);
+  assertEquals(log.retriedBroadcasts, [{ broadcastId: 'b1', userId: 'ana' }]);
+  assertEquals([json.data.broadcasts, json.data.messages, json.data.failed], [2, 102, 100]);
 });
 
 Deno.test('dead tokens from tickets and from receipts are deleted; unready receipts wait', async () => {

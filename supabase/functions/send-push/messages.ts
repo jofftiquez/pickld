@@ -20,7 +20,14 @@ export interface PushMessage {
   title: string;
   body: string;
   sound: 'default';
-  data: { type: string; notificationIds: string[]; jarId?: string; momentId?: string; commentId?: string };
+  data: {
+    type: string;
+    notificationIds: string[];
+    jarId?: string;
+    momentId?: string;
+    commentId?: string;
+    broadcastId?: string;
+  };
 }
 
 /** A push before it is copied to each of the person's devices. */
@@ -156,6 +163,34 @@ export function toMessages(pushes: Push[]): { message: PushMessage; push: Push }
     push.tokens.map((to) => ({
       push,
       message: { to, title: push.title, body: push.body, sound: 'default' as const, data: push.data },
+    }))
+  );
+}
+
+/** A broadcast push due now (broadcast_push_take, 0189): the founder's title and text, to one person. */
+export interface DueBroadcast {
+  broadcast_id: string;
+  user_id: string;
+  title: string;
+  body: string;
+  tokens: string[];
+}
+
+/**
+ * One Expo message per device. The type isn't one the app knows, so tapping it opens the app where it is (pushTarget
+ * in the app returns null), on builds already in people's hands too.
+ */
+export function broadcastMessages(rows: DueBroadcast[]): { message: PushMessage; broadcast: { broadcastId: string; userId: string } }[] {
+  return rows.flatMap((r) =>
+    r.tokens.map((to) => ({
+      broadcast: { broadcastId: r.broadcast_id, userId: r.user_id },
+      message: {
+        to,
+        title: r.title,
+        body: r.body,
+        sound: 'default' as const,
+        data: { type: 'broadcast', notificationIds: [], broadcastId: r.broadcast_id },
+      },
     }))
   );
 }

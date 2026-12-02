@@ -45,6 +45,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
     { href: '/invite-network', label: t('nav.inviteNetwork'), icon: 'network' },
     { href: '/stickers', label: t('nav.stickers'), icon: 'stickers' },
     { href: '/waitlist', label: t('nav.waitlist'), icon: 'waitlist' },
+    { href: '/broadcast', label: t('nav.broadcast'), icon: 'broadcast' },
     {
       href: '/analytics',
       label: t('nav.analytics'),
