@@ -2427,6 +2427,7 @@ export type Database = {
       };
       caption_mentioned: { Args: { p_caption: string }; Returns: string[] };
       check_iana_zone: { Args: { p_tz: string }; Returns: undefined };
+      claim_free_pack: { Args: { p_pack: string }; Returns: boolean };
       close_friend_of: { Args: { p_friend: string; p_owner: string }; Returns: boolean };
       contact_hashes_pending: {
         Args: { p_limit?: number };
