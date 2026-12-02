@@ -7,16 +7,26 @@
 //      back with push_retry() for the next run;
 //   4. receipts for tickets older than 15 minutes are read and tokens Expo calls DeviceNotRegistered are
 //      deleted (push_receipts_settle).
+// Broadcast pushes from the console (0189) ride along after them: broadcast_push_take() applies the same quiet
+// hours, Take a break and one-day rules, and a broadcast Expo couldn't take goes back with broadcast_push_retry().
 //
 // POST {}  (x-push-secret: …)
-//   → { data: { claimed, pushes, messages, failed, receipts, deadTokens } }
+//   → { data: { claimed, pushes, broadcasts, messages, failed, receipts, deadTokens } }
 //   → { error: { code, message } }   401 wrong secret
 import { type SupabaseClient } from '../_shared/deps.ts';
 import { fail, ok } from '../_shared/http.ts';
-import { composePushes, type DueNotification, type PushMessage, toMessages } from './messages.ts';
+import {
+  broadcastMessages,
+  composePushes,
+  type DueBroadcast,
+  type DueNotification,
+  type PushMessage,
+  toMessages,
+} from './messages.ts';
 
 export const PUSH_SETTLE_SECONDS = 60;
 export const EXPO_CHUNK = 100;
+export const BROADCAST_LIMIT = 500;
 export const EXPO_SEND_URL = 'https://exp.host/--/api/v2/push/send';
 export const EXPO_RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts';
 
@@ -27,6 +37,8 @@ export type ExpoReceipt = { status: 'ok' } | { status: 'error'; message?: string
 export interface PushStore {
   take(settleSeconds: number): Promise<DueNotification[]>;
   retry(ids: string[]): Promise<void>;
+  takeBroadcasts(limit: number): Promise<DueBroadcast[]>;
+  retryBroadcasts(rows: { broadcastId: string; userId: string }[]): Promise<void>;
   saveTickets(rows: { ticketId: string; token: string }[]): Promise<void>;
   dueTickets(): Promise<{ ticketId: string; token: string }[]>;
   settleReceipts(ticketIds: string[], deadTokens: string[]): Promise<void>;
@@ -68,10 +80,16 @@ export async function handleSendPush(req: Request, deps: SendPushDeps): Promise<
   const store = deps.store();
   const expo = deps.expo();
 
-  // 1–3: send what is due.
+  // 1–3: send what is due, then broadcasts.
   const rows = await store.take(PUSH_SETTLE_SECONDS);
-  const sendable = toMessages(composePushes(rows));
+  const pushes = toMessages(composePushes(rows));
+  const broadcasts = await store.takeBroadcasts(BROADCAST_LIMIT);
+  const sendable: { message: PushMessage; notificationIds: string[]; broadcast?: { broadcastId: string; userId: string } }[] = [
+    ...pushes.map((p) => ({ message: p.message, notificationIds: p.push.data.notificationIds })),
+    ...broadcastMessages(broadcasts).map((b) => ({ ...b, notificationIds: [] })),
+  ];
   const failedIds = new Set<string>();
+  const failedBroadcasts = new Map<string, { broadcastId: string; userId: string }>();
   const tickets: { ticketId: string; token: string }[] = [];
   const deadTokens = new Set<string>();
   for (const chunk of chunks(sendable, EXPO_CHUNK)) {
@@ -79,7 +97,10 @@ export async function handleSendPush(req: Request, deps: SendPushDeps): Promise<
     try {
       answer = await expo.send(chunk.map((c) => c.message));
     } catch {
-      for (const c of chunk) for (const id of c.push.data.notificationIds) failedIds.add(id);
+      for (const c of chunk) {
+        for (const id of c.notificationIds) failedIds.add(id);
+        if (c.broadcast) failedBroadcasts.set(`${c.broadcast.broadcastId}:${c.broadcast.userId}`, c.broadcast);
+      }
       continue;
     }
     answer.forEach((ticket, i) => {
@@ -91,6 +112,7 @@ export async function handleSendPush(req: Request, deps: SendPushDeps): Promise<
   }
   if (tickets.length > 0) await store.saveTickets(tickets);
   if (failedIds.size > 0) await store.retry([...failedIds]);
+  if (failedBroadcasts.size > 0) await store.retryBroadcasts([...failedBroadcasts.values()]);
 
   // 4: receipts from earlier runs.
   const due = await store.dueTickets();
@@ -115,9 +137,10 @@ export async function handleSendPush(req: Request, deps: SendPushDeps): Promise<
 
   return ok({
     claimed: rows.length,
-    pushes: new Set(sendable.map((s) => s.push)).size,
+    pushes: new Set(pushes.map((s) => s.push)).size,
+    broadcasts: broadcasts.length,
     messages: sendable.length,
-    failed: failedIds.size,
+    failed: failedIds.size + failedBroadcasts.size,
     receipts: receiptsRead,
     deadTokens: deadTokens.size,
   });
@@ -134,6 +157,18 @@ export function serviceStore(db: SupabaseClient): PushStore {
     async retry(ids) {
       const { error } = await db.rpc('push_retry', { p_ids: ids });
       if (error) throw new Error(`push_retry: ${error.message}`);
+    },
+    async takeBroadcasts(limit) {
+      const { data, error } = await db.rpc('broadcast_push_take', { p_limit: limit });
+      if (error) throw new Error(`broadcast_push_take: ${error.message}`);
+      return (data ?? []) as DueBroadcast[];
+    },
+    async retryBroadcasts(rows) {
+      const { error } = await db.rpc('broadcast_push_retry', {
+        p_broadcasts: rows.map((r) => r.broadcastId),
+        p_users: rows.map((r) => r.userId),
+      });
+      if (error) throw new Error(`broadcast_push_retry: ${error.message}`);
     },
     async saveTickets(rows) {
       const { error } = await db.rpc('push_tickets_save', {

@@ -68,7 +68,14 @@ export function details(e: Pick<AuditEntry, 'data' | 'action'>): string {
   if (reason === 'suspended_invitees') parts.push(t('audit.suspendedInvitees'));
   if (typeof e.data.until === 'string') parts.push(t('audit.until', { date: when(e.data.until) }));
   if (typeof strikes === 'number') parts.push(t('audit.strikes', { count: strikes }));
-  if (typeof count === 'number') {
+  if (e.action === 'broadcast_create' && typeof count === 'number') {
+    const { channel, audience, subject } = e.data;
+    const what = t(`broadcast.list.channel.${String(channel)}`, {
+      audience: t(`broadcast.list.audience.${String(audience)}`),
+    });
+    parts.push(t('audit.broadcast', { what, count }));
+    if (typeof subject === 'string') parts.push(t('audit.broadcastSubject', { subject }));
+  } else if (typeof count === 'number') {
     parts.push(t(e.action === 'studio_pack_publish' ? 'audit.published' : 'audit.exported', { count }));
   }
   if (e.action === 'waitlist_remove' && typeof e.data.source === 'string') {
