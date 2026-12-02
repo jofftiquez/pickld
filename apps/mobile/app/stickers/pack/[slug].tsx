@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PackPreviewView } from '@/features/stickers/PackPreviewView';
 import { buildPacks } from '@/features/stickers/shop';
-import { useBuyPack } from '@/features/stickers/usePackPreview';
+import { useBuyPack, useClaimPack } from '@/features/stickers/usePackPreview';
 import { usePackThumbs } from '@/features/stickers/usePackThumbs';
 import { usePrices, useShopRows } from '@/features/stickers/useShop';
 import { WEB_BASE_URL } from '@/lib/links';
@@ -19,11 +19,14 @@ export default function PackPreviewScreen() {
   const { t } = useTranslation();
   const rows = useShopRows();
   const buy = useBuyPack();
+  const claim = useClaimPack();
   const thumbs = usePackThumbs();
   const pack = useMemo(
     () =>
       rows.data
-        ? (buildPacks(rows.data.packs, rows.data.stickers, new Date()).find((p) => p.slug === slug) ?? null)
+        ? (buildPacks(rows.data.packs, rows.data.stickers, new Date(), rows.data.packsFree).find(
+            (p) => p.slug === slug,
+          ) ?? null)
         : undefined,
     [rows.data, slug],
   );
@@ -33,8 +36,8 @@ export default function PackPreviewScreen() {
       pack={pack}
       failed={rows.isError}
       price={pack?.productId ? prices.get(pack.productId) : undefined}
-      buying={buy.isPending}
-      buyFailed={buy.isError}
+      buying={buy.isPending || claim.isPending}
+      buyFailed={buy.isError || claim.isError}
       thumbs={pack ? thumbs.thumbs?.get(pack.id) : undefined}
       onThumb={() => {
         if (pack) thumbs.toggle(pack.id);
@@ -43,7 +46,8 @@ export default function PackPreviewScreen() {
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/today'))}
       onRetry={() => void rows.refetch()}
       onBuy={() => {
-        if (pack?.productId) buy.mutate(pack.productId);
+        if (pack?.free) claim.mutate(pack.id);
+        else if (pack?.productId) buy.mutate(pack.productId);
       }}
       // Back to the Stickers page's Shop tab when it's below in the stack, otherwise the shop replaces this page.
       onOpenShop={() => router.dismissTo({ pathname: '/stickers', params: { tab: 'shop' } })}

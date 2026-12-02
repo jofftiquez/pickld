@@ -161,6 +161,13 @@ function pairs<T>(items: readonly T[]): T[][] {
   return rows;
 }
 
+/** What a pack costs, spoken: its price, or while it's free (0187) \"free for now, usually <price>\". */
+function useCostLabel() {
+  const { t } = useTranslation();
+  return (pack: ShopPack, price: string | undefined): string | undefined =>
+    pack.free ? (price ? t('stickerShop.freeUsually', { price }) : t('stickerShop.freeSpoken')) : price;
+}
+
 function SeasonalBanner({
   pack,
   price,
@@ -181,12 +188,13 @@ function SeasonalBanner({
           new Date(Date.parse(pack.availableTo) - 1),
         );
   const blurb = pack.description?.split('. ')[0]?.replace(/\.$/, '') ?? null;
+  const cost = useCostLabel()(pack, price);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
-        price
-          ? t('stickerShop.packLabel', { name: pack.name, count: pack.stickerCount, price })
+        cost
+          ? t('stickerShop.packLabel', { name: pack.name, count: pack.stickerCount, price: cost })
           : t('stickerShop.packName', { name: pack.name, count: pack.stickerCount })
       }
       accessibilityHint={t('stickerShop.openHint')}
@@ -209,8 +217,21 @@ function SeasonalBanner({
       </View>
       {/* Over the text, as designed: the blurb runs under the stickers. */}
       <PackArt samples={pack.stickers} layouts={BANNER_LAYOUTS} />
-      {price ? (
-        <View style={styles.bannerPrice}>
+      {pack.free ? (
+        <View style={styles.bannerCost}>
+          <View style={styles.bannerPrice}>
+            <Text style={[textStyle('label', '800'), { color: stickerShop.seasonal }]}>
+              {t('stickerShop.freeForNow')}
+            </Text>
+          </View>
+          {price ? (
+            <Text style={[textStyle('label', '700'), styles.bannerWas]} testID="sticker-shop-was">
+              {price}
+            </Text>
+          ) : null}
+        </View>
+      ) : price ? (
+        <View style={[styles.bannerCost, styles.bannerPrice]}>
           <Text style={[textStyle('label', '800'), { color: stickerShop.seasonal }]}>{price}</Text>
         </View>
       ) : null}
@@ -234,7 +255,8 @@ function PackCard({
 }) {
   const { t } = useTranslation();
   const earned = pack.owned && pack.tier === 'earned';
-  const status = pack.owned ? (earned ? t('stickerShop.earned') : t('stickerShop.owned')) : price;
+  const cost = useCostLabel()(pack, price);
+  const status = pack.owned ? (earned ? t('stickerShop.earned') : t('stickerShop.owned')) : cost;
   const label = status
     ? t('stickerShop.packLabel', { name: pack.name, count: pack.stickerCount, price: status })
     : t('stickerShop.packName', { name: pack.name, count: pack.stickerCount });
@@ -290,12 +312,25 @@ function PackCard({
               <Text style={[textStyle('label', '700'), { color: colors.brandText }]}>{t('stickerShop.owned')}</Text>
             </View>
           )
-        ) : price ? (
+        ) : price && !pack.free ? (
           <View style={styles.price}>
             <Text style={[textStyle('label', '800'), { color: colors.surface }]}>{price}</Text>
           </View>
         ) : null}
       </View>
+      {/* Its own line: beside the name it would squeeze a narrow card's name onto two lines. */}
+      {pack.free && !pack.owned ? (
+        <View style={styles.free}>
+          <View style={styles.price}>
+            <Text style={[textStyle('label', '800'), { color: colors.surface }]}>{t('stickerShop.freeForNow')}</Text>
+          </View>
+          {price ? (
+            <Text style={[textStyle('label', '600'), styles.was]} testID={`sticker-shop-was-${pack.slug}`}>
+              {price}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -326,10 +361,9 @@ const styles = StyleSheet.create({
   eyebrow: { color: stickerShop.seasonalEyebrow, letterSpacing: 0.88, textTransform: 'uppercase' },
   bannerTitle: { color: colors.surface },
   bannerBlurb: { color: stickerShop.seasonalText },
+  bannerCost: { position: 'absolute', left: 18, bottom: 16, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  bannerWas: { color: stickerShop.seasonalText, textDecorationLine: 'line-through' },
   bannerPrice: {
-    position: 'absolute',
-    left: 18,
-    bottom: 16,
     backgroundColor: colors.surface,
     borderRadius: radius.pill,
     paddingHorizontal: 10,
@@ -350,6 +384,8 @@ const styles = StyleSheet.create({
   cardName: { flex: 1 },
   cardMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm },
   cardThumbs: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  free: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  was: { color: colors.muted, textDecorationLine: 'line-through' },
   price: { backgroundColor: colors.brand, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   owned: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   earned: { backgroundColor: colors.brandTint, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },

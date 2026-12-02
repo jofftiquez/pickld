@@ -1,4 +1,5 @@
-// Actions for Pack preview (M6-03; FR-STK-07): buying a pack. Its cover shows the pack's own stickers, not a
+// Actions for Pack preview (M6-03; FR-STK-07): buying a pack, or claiming it for free while the shop gives packs
+// away (claim_free_pack, 0187). Its cover shows the pack's own stickers, not a
 // photo (D-81). A purchase goes through the store, then fn:store-sync reads the verified receipt back from
 // RevenueCat and writes owned_packs (D-40); the shop and the Stickers tool refetch so the pack unlocks.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +41,28 @@ export function useBuyPack() {
     onSuccess: async (outcome) => {
       if (outcome !== 'bought' || !userId) return;
       showToast('packAdded');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: shopQueryKey(userId) }),
+        queryClient.invalidateQueries({ queryKey: stickerCatalogQueryKey(userId) }),
+      ]);
+    },
+  });
+}
+
+/** Claims a paid pack for free while the shop gives packs away (claim_free_pack, 0187). */
+export function useClaimPack() {
+  const userId = useAuthStore((s) => s.session?.user.id ?? null);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (packId: string): Promise<void> => {
+      const { data, error } = await getSupabase().rpc('claim_free_pack', { p_pack: packId });
+      if (error) throw error;
+      // false: the giveaway just ended or the pack left the shop; the refetch below shows its price again.
+      if (data !== true) throw new Error('claim_free_pack: not claimable');
+    },
+    onSuccess: () => showToast('packAdded'),
+    onSettled: async () => {
+      if (!userId) return;
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: shopQueryKey(userId) }),
         queryClient.invalidateQueries({ queryKey: stickerCatalogQueryKey(userId) }),

@@ -17,7 +17,7 @@
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 
--- Paid packs are locked to their buyers in every test; 185_packs_free.sql turns the free period on (0185).
+-- Paid packs are locked to their buyers in every test; 187_claim_free_packs.sql turns the giveaway on (0185, 0187).
 update public.app_settings set packs_free = false;
 
 create schema if not exists tests;

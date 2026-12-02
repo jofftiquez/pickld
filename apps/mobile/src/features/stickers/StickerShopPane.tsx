@@ -19,7 +19,9 @@ export function StickerShopPane({ insets, onOpenPack }: StickerShopPaneProps) {
   const [query, setQuery] = useState('');
   const shop = useMemo(
     () =>
-      rows.data ? buildShop(rows.data.packs, rows.data.stickers, rows.data.answers, new Date(), query) : undefined,
+      rows.data
+        ? buildShop(rows.data.packs, rows.data.stickers, rows.data.answers, new Date(), query, rows.data.packsFree)
+        : undefined,
     [rows.data, query],
   );
   // Prices for every pack on sale, whatever the search shows, so typing doesn't refetch them.

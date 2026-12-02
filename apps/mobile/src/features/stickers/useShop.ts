@@ -1,5 +1,6 @@
 // Data for the Sticker shop and Pack preview: every pack with its sale window and the server's usable flag,
-// every sticker, and the user's onboarding answers (owner-only RLS), plus the store's prices.
+// every sticker, the user's onboarding answers (owner-only RLS) and whether the shop gives paid packs away right
+// now (packs_free(), 0187), plus the store's prices.
 import { useQuery } from '@tanstack/react-query';
 
 import { rememberStickerArt } from '@/features/edit/stickers/remoteStickerArt';
@@ -7,13 +8,13 @@ import { useAuthStore } from '@/lib/authStore';
 import { getStore, type StoreProduct } from '@/lib/store/store';
 import { getSupabase } from '@/lib/supabase';
 
-export type ShopRows = { packs: unknown[]; stickers: unknown[]; answers: unknown };
+export type ShopRows = { packs: unknown[]; stickers: unknown[]; answers: unknown; packsFree: boolean };
 
 export const shopQueryKey = (userId: string) => ['stickerShop', userId] as const;
 
 async function fetchShopRows(userId: string): Promise<ShopRows> {
   const supabase = getSupabase();
-  const [packs, stickers, answers] = await Promise.all([
+  const [packs, stickers, answers, packsFree] = await Promise.all([
     supabase
       .from('sticker_packs')
       .select('id, slug, name, tier, description, store_product_id, available_from, available_to, sort, pack_usable'),
@@ -29,11 +30,18 @@ async function fetchShopRows(userId: string): Promise<ShopRows> {
       .select('day_type, whoamiwith, mebusywith, ootd')
       .eq('user_id', userId)
       .maybeSingle(),
+    supabase.rpc('packs_free'),
   ]);
   if (packs.error) throw new Error(packs.error.message);
   if (stickers.error) throw new Error(stickers.error.message);
   rememberStickerArt(stickers.data);
-  return { packs: packs.data, stickers: stickers.data, answers: answers.error ? null : answers.data };
+  return {
+    packs: packs.data,
+    stickers: stickers.data,
+    answers: answers.error ? null : answers.data,
+    // Without an answer the shop sells as usual.
+    packsFree: packsFree.data === true,
+  };
 }
 
 export function useShopRows() {
