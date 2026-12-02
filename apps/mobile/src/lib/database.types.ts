@@ -2918,6 +2918,17 @@ export type Database = {
         Returns: string;
       };
       moderation_lift_suspensions: { Args: Record<PropertyKey, never>; Returns: number };
+      moment_comment_previews: {
+        Args: { moment_ids: string[] };
+        Returns: {
+          author_display_name: string;
+          author_username: string;
+          body: string;
+          comment_id: string;
+          created_at: string;
+          moment_id: string;
+        }[];
+      };
       moment_default_visibility: {
         Args: Record<PropertyKey, never>;
         Returns: Database['public']['Enums']['jar_visibility'];

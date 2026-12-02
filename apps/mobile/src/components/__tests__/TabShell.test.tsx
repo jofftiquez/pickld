@@ -20,13 +20,9 @@ import MyDaysScreen from '../../../app/my-days';
 // under test here.
 // Moment options' bottom sheet needs the full Reanimated and gesture-handler mocks; it has its own tests.
 jest.mock('@/features/moment/MomentOptions', () => ({ MomentOptions: () => null }));
-// The day swipe's gesture detector looks for these two in the router harness's Reanimated mock.
-jest.mock('react-native-reanimated/mock', () => ({
-  __esModule: true,
-  default: { createAnimatedComponent: <T,>(component: T) => component },
-  isSharedValue: () => false,
-  useReducedMotion: () => false,
-}));
+// The router harness swaps Reanimated for its own mock: use the app's stand-in there too (the day swipe's gesture
+// detector and the Moments toolbar's scroll handler need it).
+jest.mock('react-native-reanimated/mock', () => jest.requireActual('@/features/edit/__tests__/reanimatedStandIn'));
 jest.mock('@/features/onboarding/FirstMomentTip', () => ({ FirstMomentTip: () => null }));
 jest.mock('@/features/publish/JarVisibilitySheet', () => ({ JarVisibilitySheet: () => null }));
 jest.mock('@/features/days/MonthPickerSheet', () => ({ MonthPickerSheet: () => null }));

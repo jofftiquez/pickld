@@ -31,13 +31,18 @@ export function useBackToTop<T>(onBackToTop: (mode: BackToTopMode) => void) {
   const offset = useRef(0);
   const [visible, setVisible] = useState(false);
 
-  const onScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      offset.current = e.nativeEvent.contentOffset.y;
-      const show = offset.current > SHOW_AFTER_SCREENS * height;
+  // For a list whose scroll events run on the UI thread (Moments' collapsing toolbar): it passes the offset.
+  const onScrollY = useCallback(
+    (y: number) => {
+      offset.current = y;
+      const show = y > SHOW_AFTER_SCREENS * height;
       setVisible((was) => (was === show ? was : show));
     },
     [height],
+  );
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => onScrollY(e.nativeEvent.contentOffset.y),
+    [onScrollY],
   );
 
   const backToTop = () => {
@@ -48,5 +53,5 @@ export function useBackToTop<T>(onBackToTop: (mode: BackToTopMode) => void) {
     onBackToTop(mode);
   };
 
-  return { listRef, onScroll, scrollEventThrottle: 100, showBackToTop: visible, backToTop };
+  return { listRef, onScroll, onScrollY, scrollEventThrottle: 100, showBackToTop: visible, backToTop };
 }

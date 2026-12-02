@@ -77,6 +77,7 @@ export default function MomentsScreen() {
         onOpenComments={(m) =>
           router.push({ pathname: '/comments/[jarId]', params: { jarId: m.jar_id, momentId: m.moment_id } })
         }
+        onOpenProfile={(m) => router.push({ pathname: '/u/[username]', params: { username: m.author_username } })}
         onFindPeople={() => router.navigate('/discover')}
         onInvite={() => router.push('/invite')}
         caughtUpBefore={caughtUpBefore}

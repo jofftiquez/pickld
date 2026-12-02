@@ -214,7 +214,11 @@
     "openHint": "Opens the moment’s comments",
     "goToJar": "Go to jar",
     "goToJarLabel": "Go to {{name}}’s jar",
-    "list": "Moments from people you read and you"
+    "list": "Moments from people you read and you",
+    "openProfileHint": "Opens their profile",
+    "viewAllComments_one": "View {{count}} comment",
+    "viewAllComments_other": "View all {{count}} comments",
+    "commentPreview": "{{name}}: {{body}}"
   },
   "scrubber": {
     "label": "Jump to a date",

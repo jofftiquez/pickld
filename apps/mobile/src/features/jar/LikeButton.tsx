@@ -9,7 +9,7 @@ import { tapHaptic } from '@/lib/haptics';
 import { hitSlopFor } from '@/lib/hitSlop';
 import { usePop } from '@/lib/usePop';
 import { textStyle } from '@/theme/text';
-import { colors, radius, space } from '@/theme/tokens';
+import { colors, radius, sizes, space } from '@/theme/tokens';
 
 export type LikeButtonProps = {
   count: number;
@@ -19,6 +19,8 @@ export type LikeButtonProps = {
   onPress: () => void;
   /** Hide like counts (calm controls): the heart without the number. */
   hideCount?: boolean;
+  /** No pill: a larger heart and its count on the page, as in the Moments timeline's action row. */
+  plain?: boolean;
   testID?: string;
 };
 
@@ -27,7 +29,15 @@ const HEART_POP_FROM = 0.6;
 
 /** The like count pill on the Jar page, Moment detail, the Moments timeline (Story, Moment; FR-SOC-05) and Pack
  * preview (FR-STK-07): a green heart, filled once liked, which pops in with a light haptic (D-58). */
-export function LikeButton({ count, liked, height, onPress, hideCount = false, testID }: LikeButtonProps) {
+export function LikeButton({
+  count,
+  liked,
+  height,
+  onPress,
+  hideCount = false,
+  plain = false,
+  testID,
+}: LikeButtonProps) {
   const { t } = useTranslation();
   const [pressed, setPressed] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -45,11 +55,11 @@ export function LikeButton({ count, liked, height, onPress, hideCount = false, t
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
       hitSlop={hitSlopFor(undefined, height)}
-      style={[styles.pill, { height }, pressed ? { opacity: PRESSED_OPACITY } : null]}
+      style={[plain ? styles.plain : styles.pill, { height }, pressed ? { opacity: PRESSED_OPACITY } : null]}
       testID={testID}
     >
       <Animated.View style={heart} testID={liked ? `like-heart-${reduceMotion ? 'fade' : 'pop'}` : 'like-heart'}>
-        <Icon name="heart" color="brandText" size={16} filled={liked} />
+        <Icon name="heart" color="brandText" size={plain ? 24 : 16} filled={liked} />
       </Animated.View>
       {hideCount ? null : <Text style={[textStyle('bodyMedium', '700'), { color: colors.brandText }]}>{count}</Text>}
     </Pressable>
@@ -64,5 +74,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md + 2,
     borderRadius: radius.pill,
     backgroundColor: colors.brandTint,
+  },
+  plain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs + 2,
+    minWidth: sizes.minTap,
+    paddingHorizontal: space.sm,
   },
 });
