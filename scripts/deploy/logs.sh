@@ -4,8 +4,8 @@
 # status. Changes nothing. The repo and its Actions logs are public, so only counts come from the database, and
 # email addresses and codes (invite and sign-in) are redacted from Resend's list.
 #   scripts/deploy/logs.sh production 24 [username]
-# With a username, it also runs the Comments screen's reads as that user (comments-check.sql) and prints counts
-# or the errors they hit. The photo checks section (fn:moderate) prints its secrets by name, moment and
+# With a username, it also runs the Comments screen's reads (comments-check.sql) and Discover's and the Other
+# profile's reads (people-check.sql) as that user and prints counts or the errors they hit. The photo checks section (fn:moderate) prints its secrets by name, moment and
 # moderation counts (also for the username), the function's response statuses and redacted errors, and one free
 # OpenAI moderation call with a synthetic image.
 # shellcheck source=scripts/deploy/lib.sh
@@ -65,6 +65,19 @@ if [[ -n "$username" ]]; then
   probe author GET "profiles?select=username,display_name,lid_color,avatar_path,public_member_number&id=eq.$(id me)"
   probe reactions GET "reactions?select=target,target_id&user_id=eq.$(id me)&limit=1"
   probe moment_jar POST "rpc/moment_jar" "{\"p_jar\":\"$(id thread_jar)\"}"
+
+  echo "== $env: Discover and Other profile reads as @$username (counts or errors; authors numbered, not named)"
+  people="$(run_sql "$(sed "s/__USERNAME__/$username/" "$ROOT/scripts/deploy/people-check.sql")" | jq -c '.[0].check')"
+  jq -c 'del(._ids)' <<<"$people" | redact
+  a1="$(jq -r '._ids.author_1 // empty' <<<"$people")"
+  if [[ -n "$a1" ]]; then
+    echo "== $env: the Other profile's REST requests for author_1 (status, error or row count and value types)"
+    probe profile GET "profiles?select=id,username,display_name,bio,lid_color,reader_count,author_count,jar_count,is_private,public_member_number&id=eq.$a1"
+    probe profile_jars GET "jars?select=id,user_id,local_date,tz,moment_count,visible_count,like_count,comment_count,resolved_cover_id&user_id=eq.$a1&moment_count=gt.0&order=local_date.desc&limit=30"
+    probe follow_requests GET "follow_requests?select=author_id&author_id=eq.$a1&limit=1"
+    probe needs_reader_approval POST "rpc/needs_reader_approval" "{\"p_id\":\"$a1\"}"
+    probe together GET "together_moments?select=moment_id&user_id=eq.$a1&status=eq.approved&limit=1"
+  fi
 fi
 
 echo "== $env: photo checks (fn:moderate)"

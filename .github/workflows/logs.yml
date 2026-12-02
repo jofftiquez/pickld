@@ -15,7 +15,7 @@ on:
         type: string
         default: '24'
       username:
-        description: Optional. Runs the Comments screen's reads as this user
+        description: Optional. Runs the Comments, Discover and profile reads as this user
         type: string
         default: ''
 
