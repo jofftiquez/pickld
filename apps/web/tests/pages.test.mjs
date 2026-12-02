@@ -653,6 +653,9 @@ test('the home page shows the pitch, the eight moments and loaded screenshots wi
   assert.equal(await badges.count(), 2);
   assert.equal(await badges.first().getAttribute('href'), 'https://apps.apple.com/app/id690953885'); // read at build time
   assert.equal(await page.locator('meta[name="apple-itunes-app"]').getAttribute('content'), 'app-id=690953885');
+  // Android is only promised, never linked.
+  assert.equal(await page.locator('.mk-soon').first().innerText(), 'Android · coming soon');
+  assert.equal(await page.locator('a .mk-soon, a.mk-soon').count(), 0);
   assert.ok(await noSideScroll(page));
   await page.close();
 });

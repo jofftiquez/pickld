@@ -48,6 +48,9 @@ export const css = `
 .mk-store{margin-top:26px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .mk-store a{display:block;border-radius:${radius.thumbLg}px}
 .mk-store img{width:auto;height:48px}
+.mk-store-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.mk-soon{display:inline-flex;align-items:center;height:48px;padding:0 14px;border:1px dashed ${colors.border};border-radius:${radius.pill}px;color:${colors.muted};font-size:13px;font-weight:800}
+.mk-dark .mk-soon{border-color:${colors.inkSoft};color:${colors.onDarkMuted}}
 .mk .mk-store-note{font-size:15px;font-weight:700}
 .mk-dark .mk-store-note{color:${colors.onDarkMuted}}
 .mk-form{margin-top:26px;max-width:460px}
@@ -199,6 +202,7 @@ export const css = `
   .mk-final{padding:56px;align-items:center;text-align:center}
   .mk-final .mk-form{margin-left:auto;margin-right:auto;width:100%}
   .mk-final .mk-store{align-items:center}
+  .mk-final .mk-store-row{justify-content:center}
   .mk-float-a{left:calc(50% - 215px)}
   .mk-float-b{right:calc(50% - 215px)}
   .mk-olivia{grid-template-columns:repeat(4,minmax(0,1fr))}
