@@ -66,17 +66,20 @@ export type Database = {
         Row: {
           id: boolean;
           invite_period_ends_at: string | null;
+          packs_free: boolean;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           id?: boolean;
           invite_period_ends_at?: string | null;
+          packs_free?: boolean;
           updated_at?: string;
         };
         Update: {
           id?: boolean;
           invite_period_ends_at?: string | null;
+          packs_free?: boolean;
           updated_at?: string;
         };
         Relationships: [];
@@ -3099,6 +3102,7 @@ export type Database = {
         };
         Returns: boolean;
       };
+      packs_free: { Args: Record<PropertyKey, never>; Returns: boolean };
       public_jar: { Args: { p_id: string }; Returns: Json };
       public_profile: { Args: { p_username: string }; Returns: Json };
       public_sticker_catalog: {
