@@ -29,6 +29,7 @@ import { colors, sizes, space } from '@/theme/tokens';
 
 import { MomentFeedCard } from './MomentFeedCard';
 import { cardPhotoUrl, type FeedMoment } from './momentsModel';
+import { PhotoZoomContext, usePhotoZoomHost } from './PhotoZoom';
 
 export type MomentsFeedViewProps = {
   /** A first-time guide tip (FR-ONB-10), under the screen title. */
@@ -124,6 +125,8 @@ export function MomentsFeedView({
   const barSlide = useBarSlide(barHeight - insets.top, reduceMotion, onListScroll);
   // Until the toolbar is measured, its usual height: one 44 pt row and its bottom padding.
   const barTop = barHeight || insets.top + sizes.minTap + space.sm + 2;
+  // Pinch to zoom a photo (Joff): the zoomed copy is drawn above the whole screen and the list holds still.
+  const zoom = usePhotoZoomHost();
   // Both stable: FlatList refuses a new onViewableItemsChanged after mount.
   const { onViewable } = topRow;
   const onViewableItemsChanged: typeof prefetch = useCallback(
@@ -149,101 +152,105 @@ export function MomentsFeedView({
   return (
     // The photos' tap and double tap need a gesture root; the app has none above its screens.
     <GestureHandlerRootView style={styles.screen}>
-      <Animated.FlatList
-        style={styles.screen}
-        ref={listRef}
-        onScroll={barSlide.onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ paddingTop: barTop, paddingBottom: bottomPadding }}
-        data={moments ?? []}
-        keyExtractor={(m) => m.moment_id}
-        extraData={caughtUpBefore}
-        renderItem={({ item }) => (
-          <View>
-            {item.moment_id === caughtUpBefore ? (
-              <View style={styles.cardWrap}>
-                <CaughtUpLine timeline="moments" />
-              </View>
-            ) : null}
-            <MomentFeedCard
-              layout="post"
-              moment={item}
-              photoWidth={photoWidth}
-              viewerId={viewerId}
-              avatarUrl={avatars[item.author_id] ?? null}
-              onOpenJar={() => onOpenJar(item)}
-              onToggleLike={() => onToggleLike(item)}
-              onOpenComments={() => onOpenComments(item)}
-              onOpenProfile={() => onOpenProfile(item)}
-            />
-          </View>
-        )}
-        ItemSeparatorComponent={Separator}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          readsNobody && !isLoading ? (
-            <View style={styles.cardWrap}>
-              <FeedEmpty onFindPeople={onFindPeople} onInvite={onInvite} timeline="moments" refreshable />
+      <PhotoZoomContext.Provider value={zoom.api}>
+        <Animated.FlatList
+          scrollEnabled={!zoom.zooming}
+          style={styles.screen}
+          ref={listRef}
+          onScroll={barSlide.onScroll}
+          scrollEventThrottle={16}
+          contentContainerStyle={{ paddingTop: barTop, paddingBottom: bottomPadding }}
+          data={moments ?? []}
+          keyExtractor={(m) => m.moment_id}
+          extraData={caughtUpBefore}
+          renderItem={({ item }) => (
+            <View>
+              {item.moment_id === caughtUpBefore ? (
+                <View style={styles.cardWrap}>
+                  <CaughtUpLine timeline="moments" />
+                </View>
+              ) : null}
+              <MomentFeedCard
+                layout="post"
+                moment={item}
+                photoWidth={photoWidth}
+                viewerId={viewerId}
+                avatarUrl={avatars[item.author_id] ?? null}
+                onOpenJar={() => onOpenJar(item)}
+                onToggleLike={() => onToggleLike(item)}
+                onOpenComments={() => onOpenComments(item)}
+                onOpenProfile={() => onOpenProfile(item)}
+              />
             </View>
-          ) : isLoading ? (
-            <ActivityIndicator color={colors.muted} style={styles.loading} testID="moments-loading" />
-          ) : authors !== undefined ? (
-            // Reading people who haven't added anything yet (D-87).
-            <EmptyState
-              illustration="moments"
-              title={t('moments.quietTitle')}
-              body={t('moments.quietBody')}
-              action={{ label: t('feed.findMore'), onPress: onFindPeople, testID: 'moments-find-more' }}
-              refreshable
-              testID="moments-empty"
+          )}
+          ItemSeparatorComponent={Separator}
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            readsNobody && !isLoading ? (
+              <View style={styles.cardWrap}>
+                <FeedEmpty onFindPeople={onFindPeople} onInvite={onInvite} timeline="moments" refreshable />
+              </View>
+            ) : isLoading ? (
+              <ActivityIndicator color={colors.muted} style={styles.loading} testID="moments-loading" />
+            ) : authors !== undefined ? (
+              // Reading people who haven't added anything yet (D-87).
+              <EmptyState
+                illustration="moments"
+                title={t('moments.quietTitle')}
+                body={t('moments.quietBody')}
+                action={{ label: t('feed.findMore'), onPress: onFindPeople, testID: 'moments-find-more' }}
+                refreshable
+                testID="moments-empty"
+              />
+            ) : undefined
+          }
+          ListFooterComponent={
+            isFetchingNextPage ? <ActivityIndicator color={colors.muted} style={styles.loading} /> : undefined
+          }
+          onEndReached={onEndReached}
+          onEndReachedThreshold={0.6}
+          onStartReached={onStartReached}
+          onStartReachedThreshold={0.6}
+          // Rows loaded above a jumped-to day keep that day where it is on screen. Index 0 is the list header, which
+          // stays at the top, so the first row (1) is the one held in place. Clipped subviews leave the native view
+          // tree that holding relies on, so a jumped-to list keeps them.
+          maintainVisibleContentPosition={anchored ? { minIndexForVisible: 1 } : undefined}
+          onViewableItemsChanged={onViewableItemsChanged}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.muted}
+              progressViewOffset={barTop}
             />
-          ) : undefined
-        }
-        ListFooterComponent={
-          isFetchingNextPage ? <ActivityIndicator color={colors.muted} style={styles.loading} /> : undefined
-        }
-        onEndReached={onEndReached}
-        onEndReachedThreshold={0.6}
-        onStartReached={onStartReached}
-        onStartReachedThreshold={0.6}
-        // Rows loaded above a jumped-to day keep that day where it is on screen. Index 0 is the list header, which
-        // stays at the top, so the first row (1) is the one held in place. Clipped subviews leave the native view
-        // tree that holding relies on, so a jumped-to list keeps them.
-        maintainVisibleContentPosition={anchored ? { minIndexForVisible: 1 } : undefined}
-        onViewableItemsChanged={onViewableItemsChanged}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.muted}
-            progressViewOffset={barTop}
-          />
-        }
-        // Each card holds a full-width photo; a small window keeps scrolling smooth (NFR-PERF-02).
-        initialNumToRender={3}
-        windowSize={5}
-        removeClippedSubviews={!anchored}
-        accessibilityLabel={t('moments.list')}
-        testID="moments-list"
-      />
-      <Animated.View style={[styles.bar, barSlide.style]} onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
-        <ScreenToolbar topInset={insets.top} title={t('moments.title')} testID="moments-toolbar" />
-      </Animated.View>
-      {/* The status bar keeps a white strip while the toolbar hides under it. */}
-      <View style={[styles.statusStrip, { height: insets.top }]} pointerEvents="none" />
-      {showBackToTop ? <BackToTopButton onPress={backToTop} bottom={bottomPadding} /> : null}
-      {scrubber ? (
-        <FeedScrubber
-          days={scrubber.days}
-          currentDay={topRow.day ?? scrubber.anchorDay}
-          visible={rail.visible}
-          top={barTop + space.md}
-          bottom={bottomPadding}
-          onDragChange={rail.onDragChange}
-          onJump={scrubber.onJump}
-          testID="moments-scrubber"
+          }
+          // Each card holds a full-width photo; a small window keeps scrolling smooth (NFR-PERF-02).
+          initialNumToRender={3}
+          windowSize={5}
+          removeClippedSubviews={!anchored}
+          accessibilityLabel={t('moments.list')}
+          testID="moments-list"
         />
-      ) : null}
+        <Animated.View style={[styles.bar, barSlide.style]} onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
+          <ScreenToolbar topInset={insets.top} title={t('moments.title')} testID="moments-toolbar" />
+        </Animated.View>
+        {/* The status bar keeps a white strip while the toolbar hides under it. */}
+        <View style={[styles.statusStrip, { height: insets.top }]} pointerEvents="none" />
+        {showBackToTop ? <BackToTopButton onPress={backToTop} bottom={bottomPadding} /> : null}
+        {scrubber ? (
+          <FeedScrubber
+            days={scrubber.days}
+            currentDay={topRow.day ?? scrubber.anchorDay}
+            visible={rail.visible}
+            top={barTop + space.md}
+            bottom={bottomPadding}
+            onDragChange={rail.onDragChange}
+            onJump={scrubber.onJump}
+            testID="moments-scrubber"
+          />
+        ) : null}
+        {zoom.layer}
+      </PhotoZoomContext.Provider>
     </GestureHandlerRootView>
   );
 }

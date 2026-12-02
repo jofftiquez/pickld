@@ -1,6 +1,7 @@
 import 'react-native-gesture-handler/jestSetup';
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import type { FeedAuthor } from '@/features/feed/feedModel';
@@ -154,6 +155,29 @@ describe('MomentsFeedView', () => {
     await tap('moments-photo-m1-double-tap');
     expect(h.onToggleLike).toHaveBeenCalledTimes(1);
     expect(screen.getAllByTestId('moments-like-burst', { includeHiddenElements: true })).toHaveLength(2);
+    expect(h.onOpenComments).not.toHaveBeenCalled();
+  });
+
+  it('a pinch zooms the photo: the list holds still and the photo hides under its copy until the fingers lift', async () => {
+    // With Reduce Motion the photo is back in place the moment the fingers lift, with no animation to wait for.
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const h = await setup();
+    const list = () => screen.getByTestId('moments-list');
+    const photo = () => screen.getByTestId('moments-photo-m1', { includeHiddenElements: true });
+    expect(list()).toHaveProp('scrollEnabled', true);
+    const pinch = createGestureController('moments-photo-m1-pinch');
+    await act(() => {
+      pinch.begin({ scale: 1, focalX: 100, focalY: 120 });
+      pinch.activate({ scale: 1, focalX: 100, focalY: 120 });
+      pinch.update({ scale: 2, focalX: 110, focalY: 130 });
+    });
+    expect(list()).toHaveProp('scrollEnabled', false);
+    expect(photo()).toHaveStyle({ opacity: 0 });
+    await act(() => pinch.end({ scale: 2, focalX: 110, focalY: 130 }));
+    expect(list()).toHaveProp('scrollEnabled', true);
+    expect(photo()).not.toHaveStyle({ opacity: 0 });
+    // Zooming neither likes nor opens the thread.
+    expect(h.onToggleLike).not.toHaveBeenCalled();
     expect(h.onOpenComments).not.toHaveBeenCalled();
   });
 

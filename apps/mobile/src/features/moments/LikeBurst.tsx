@@ -19,12 +19,14 @@ export type LikeBurstProps = {
   play: number;
 };
 
-// The big heart grows in with a small turn, beats twice like a heart (lub-dub), then fades where it is (D-58, D-77;
-// Joff: green, make it beat, no bounce and no float at the end).
+// The big green heart grows in, beats twice gently like a heart (lub-dub), then fades where it is (D-58, D-77;
+// Joff: plain green, a beat, little bounce, no float at the end).
 const GROW_MS = 220;
 // The beat starts once it has grown in: a big thump, a smaller one, then rest.
 const BEAT_AFTER_MS = 260;
-const BEAT = { big: 0.32, small: 0.2, up: 100, down: 150 } as const;
+const BEAT = { big: 0.14, small: 0.07, up: 100, down: 150 } as const;
+// It grows in from this share of its size.
+const GROW_FROM = 0.6;
 // The heart fades once the beats are done.
 const HOLD_MS = BEAT_AFTER_MS + 2 * (BEAT.up + BEAT.down) + 60;
 // Three small hearts fly out from behind it: angle (degrees, 0 is up) and distance in points.
@@ -67,12 +69,12 @@ export function LikeBurst({ play }: LikeBurstProps) {
     spark.value = withDelay(80, withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) }));
   }, [play, reduceMotion, pop, beat, fade, spark]);
 
-  // pop: 0 → 1 grows in and turns upright; beat adds the two thumps on top.
+  // pop: 0 → 1 grows in; beat adds the two thumps on top.
   const heart = useAnimatedStyle(() => {
     if (reduceMotion) return { opacity: fade.value };
     return {
       opacity: fade.value,
-      transform: [{ scale: 0.2 + 0.8 * pop.value + beat.value }, { rotate: `${-14 * (1 - pop.value)}deg` }],
+      transform: [{ scale: GROW_FROM + (1 - GROW_FROM) * pop.value + beat.value }],
     };
   });
 
@@ -86,11 +88,7 @@ export function LikeBurst({ play }: LikeBurstProps) {
     >
       {reduceMotion ? null : SPARKS.map((s) => <Spark key={s.angle} progress={spark} {...s} />)}
       <Animated.View style={[styles.heart, heart]} testID="moments-like-burst">
-        {/* A white rim around the green heart, like a sticker's, so it reads on any photo. */}
-        <Icon name="heart" color="surface" size={96} filled />
-        <View style={styles.fill}>
-          <Icon name="heart" color="brand" size={96} filled />
-        </View>
+        <Icon name="heart" color="brand" size={96} filled />
       </Animated.View>
     </View>
   );
@@ -128,6 +126,5 @@ function Spark({
 const styles = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   heart: { position: 'absolute', ...shadow.floating },
-  fill: { ...StyleSheet.absoluteFill, transform: [{ scale: 0.82 }] },
   spark: { position: 'absolute' },
 });

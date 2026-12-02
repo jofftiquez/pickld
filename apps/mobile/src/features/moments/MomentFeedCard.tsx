@@ -1,7 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { GestureDetector, useExclusiveGestures, useTapGesture } from 'react-native-gesture-handler';
+import {
+  GestureDetector,
+  useExclusiveGestures,
+  usePinchGesture,
+  useSimultaneousGestures,
+  useTapGesture,
+} from 'react-native-gesture-handler';
 
 import { Avatar } from '@/components/Avatar';
 import { PRESSED_OPACITY } from '@/components/BaseButton';
@@ -21,6 +27,7 @@ import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
 
 import { LikeBurst } from './LikeBurst';
 import { cardPhotoUrl, type FeedMoment } from './momentsModel';
+import { PhotoZoomContext } from './PhotoZoom';
 
 export type MomentFeedCardProps = {
   moment: FeedMoment;
@@ -265,8 +272,8 @@ export function MomentFeedCard({
 
 /**
  * The timeline's photo: a tap opens the thread, a double tap likes the moment (never taking a like back) and pops a
- * heart each time (Joff). Hidden from screen readers: the header reads the moment, and the like and comment buttons
- * act on it.
+ * heart each time, and a pinch zooms it above the feed until the fingers lift (Joff). Hidden from screen readers: the
+ * header reads the moment, and the like and comment buttons act on it.
  */
 function TappablePhoto({
   liked,
@@ -295,9 +302,28 @@ function TappablePhoto({
   });
   const tap = useTapGesture({ runOnJS: true, testID: `${testID}-tap`, onActivate: onOpen });
   const taps = useExclusiveGestures(doubleTap, tap);
+  // While zoomed, the copy above the feed stands in for the photo, so the photo itself is hidden.
+  const zoom = useContext(PhotoZoomContext);
+  const photoRef = useRef<ComponentRef<typeof View>>(null);
+  const [zoomed, setZoomed] = useState(false);
+  const pinch = usePinchGesture({
+    runOnJS: true,
+    enabled: zoom !== null,
+    testID: `${testID}-pinch`,
+    onActivate: (e) => {
+      setZoomed(true);
+      zoom?.begin(children, photoRef, e.focalX, e.focalY, () => setZoomed(false));
+    },
+    onUpdate: (e) => zoom?.move(e.scale, e.focalX, e.focalY),
+    onDeactivate: () => zoom?.end(),
+  });
+  const gestures = useSimultaneousGestures(pinch, taps);
   return (
-    <GestureDetector gesture={taps}>
+    <GestureDetector gesture={gestures}>
       <View
+        ref={photoRef}
+        style={zoomed ? styles.hidden : null}
+        collapsable={false}
         accessible={false}
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
@@ -347,6 +373,7 @@ const styles = StyleSheet.create({
   postHeader: { paddingLeft: space.md, paddingRight: space.sm, paddingTop: space.sm, paddingBottom: space.sm },
   postActions: { gap: 0, paddingHorizontal: space.xs, marginTop: space.xs },
   postCaption: { paddingHorizontal: space.md - space.xs, paddingBottom: space.xs },
+  hidden: { opacity: 0 },
   previews: { paddingHorizontal: space.md, gap: 2, paddingBottom: space.xs },
   badge: { position: 'absolute', top: space.sm, right: space.sm },
   caption: { color: colors.ink, paddingHorizontal: space.xs },
