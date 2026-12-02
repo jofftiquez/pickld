@@ -26,11 +26,12 @@ export type ScreenToolbarProps = {
 };
 
 // The title shrinks from sectionTitle's 20 pt to 15 pt to stay on one line (Joff: long names stay readable).
-const TITLE_MIN_SCALE = 15 / 20;
+export const TITLE_MIN_SCALE = 15 / 20;
 
 /**
  * The toolbar on every screen with a title header except Today and a past day (Joff): a white bar pinned under
  * the status bar, with Back, the title and the actions on one row, then the subtitle and smaller actions on the next.
+ * A past day's `DayHeader` uses the same title row on its own paper, without the bar.
  */
 export function ScreenToolbar({
   topInset,
