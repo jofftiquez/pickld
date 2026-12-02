@@ -713,8 +713,6 @@
     }
   },
   "together": {
-    "title": "Together",
-    "back": "Back",
     "introMine": "Moments people tagged you in, added with their OK. They stay in the author’s jar.",
     "introOther": "Moments people tagged {{name}} in, added with their OK. They stay in the author’s jar.",
     "emptyTitle": "Nothing together yet",
@@ -1238,6 +1236,7 @@
     "sections": "Profile sections",
     "tabJars": "Jars",
     "tabMoments": "Moments",
+    "tabTogether": "Together",
     "jarCount": "{{count}}/{{max}}",
     "jarTile": "{{date}}, {{count}} of {{max}} moments",
     "momentTile": "{{slot}}, {{date}}",
@@ -1259,8 +1258,12 @@
     "retry": "Try again",
     "openMine": "Opens your profile",
     "openListHint": "Opens the list",
-    "together": "Together",
-    "togetherHint": "Opens moments shown together with people who tagged them"
+    "menu": "Menu",
+    "menuHint": "Opens Invite friends, Stickers and Settings",
+    "photoOpen": "View profile photo",
+    "photoA11y": "{{name}}’s profile photo",
+    "photoClose": "Close photo",
+    "photoHint": "Pinch to zoom. Tap or swipe down to close."
   },
   "emptyState": {
     "pullToRefresh": "Pull down to refresh"
