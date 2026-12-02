@@ -27,16 +27,12 @@ export type JarCardProps = {
   published?: { visibility: Visibility; likeCount: number; time: string } | null;
   /** The Published chip and the card's words: open the jar's visibility menu (FR-PUB-03). */
   onOpenVisibility?: () => void;
-  /** A past day's jar on the day page (D-55): "in this jar" instead of "in today’s jar". */
-  pastDay?: boolean;
-  /** The day page, once that day's jar is published (D-153): View jar opens its Jar page. */
-  onViewJar?: () => void;
   /** Just published (D-58): the jar's lid closes. */
   closeLid?: boolean;
 };
 
-/** The dark card above the grid: the jar filled to today's count, readers and Publish (Main, EmptyToday,
- * TodayPublished). */
+/** The dark card above Today's grid: the jar filled to today's count, readers and Publish (Main, EmptyToday,
+ * TodayPublished). A past day has the slim PastDayJarCard instead. */
 export function JarCard({
   count,
   readerCount,
@@ -45,8 +41,6 @@ export function JarCard({
   onPublish,
   published = null,
   onOpenVisibility,
-  pastDay = false,
-  onViewJar,
   closeLid = false,
 }: JarCardProps) {
   const { t } = useTranslation();
@@ -57,8 +51,8 @@ export function JarCard({
     : published
       ? t(`today.shared.${published.visibility}`)
       : readerCount === null
-        ? t(pastDay ? 'day.inJar' : 'today.inTodaysJar')
-        : t(pastDay ? 'day.inJarReaders' : 'today.inTodaysJarReaders', { count: readerCount });
+        ? t('today.inTodaysJar')
+        : t('today.inTodaysJarReaders', { count: readerCount });
   // Published: likes and the time go on their own line under who sees it, in the text column, instead of
   // a third line under the jar that said who sees it again. Two pieces, so at large sizes the time wraps
   // whole under the likes.
@@ -97,24 +91,12 @@ export function JarCard({
   ) : (
     <PillButton
       label={t('today.publish')}
-      accessibilityHint={
-        onPublish ? t(pastDay ? 'day.publishHint' : 'today.publishHint') : t('today.publishDisabledHint')
-      }
+      accessibilityHint={onPublish ? t('today.publishHint') : t('today.publishDisabledHint')}
       onPress={() => onPublish?.()}
       disabled={onPublish === null}
       testID="today-publish"
     />
   );
-  const viewJar = onViewJar ? (
-    <PillButton
-      variant="onDark"
-      label={t('day.viewJar')}
-      accessibilityLabel={t('day.viewJar')}
-      accessibilityHint={t('day.viewJarHint')}
-      onPress={onViewJar}
-      testID="view-jar"
-    />
-  ) : null;
   const below = large && pill ? pill : null;
   return (
     <View style={styles.card} testID={firstDay ? 'jar-card-first-day' : 'jar-card'}>
@@ -145,12 +127,7 @@ export function JarCard({
         )}
         {large ? null : pill}
       </View>
-      {below || viewJar ? (
-        <View style={styles.pillsBelow}>
-          {below}
-          {viewJar}
-        </View>
-      ) : null}
+      {below ? <View style={styles.pillsBelow}>{below}</View> : null}
     </View>
   );
 }

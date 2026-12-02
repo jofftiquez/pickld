@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,13 +20,10 @@ import { useFillPops } from '@/features/jar/useFillPops';
 import { retryUpload } from '@/features/jar/retryUpload';
 import { buildTodayGrid, offlineBannerCount } from '@/features/jar/todayGrid';
 import { phoneTimeZone, todayQueryKeys, useToday } from '@/features/jar/useToday';
-import { JarVisibilitySheet } from '@/features/publish/JarVisibilitySheet';
 import { usePublishCelebration } from '@/features/publish/publishCelebration';
-import { PublishError, publishJar, type Visibility } from '@/features/publish/publishJar';
 import { useIsOffline } from '@/lib/connectivity';
 import { addDays } from '@/lib/jars';
 import { captureError } from '@/lib/monitoring';
-import { getSupabase } from '@/lib/supabase';
 import type { Slot } from '@/theme/tokens';
 
 // /day/YYYY-MM-DD: the day page (D-55; FR-DAY-02, FR-JAR-06). Tapping a past date in My days (or Go to a
@@ -36,10 +33,10 @@ import type { Slot } from '@/theme/tokens';
 // without access, Apple's picker), and the photo goes into that day's jar for the tapped slot, through Crop
 // when it isn't 3:4, then the editor, which comes back here. The server marks it "Added later" (rule 6) and
 // refuses a slot taken meanwhile (a conflict, never an overwrite). A filled tile opens the moment preview for
-// that day; Publish reviews that day's jar, and a published one has View jar. Only past days have a page:
-// today (or a future or malformed date) goes to the Today tab. Dev-only `?devPhoto=` picks a bundled photo
-// instead of the gallery, as on the camera, so Maestro can fill a day. A past day looks like one (D-156): warm
-// paper, and a "Past day" tag by the date, so it is never mistaken for Today.
+// that day; Publish reviews that day's jar, and a published one's slim jar card opens its Jar page. Only past
+// days have a page: today (or a future or malformed date) goes to the Today tab. Dev-only `?devPhoto=` picks a
+// bundled photo instead of the gallery, as on the camera, so Maestro can fill a day. A past day looks like one
+// (D-156): warm paper, and a "Past day" tag by the date, so it is never mistaken for Today.
 export default function DayScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -69,18 +66,6 @@ export default function DayScreen() {
       void queryClient.invalidateQueries({ queryKey: ['month', userId] });
     }, [queryClient, userId]),
   );
-
-  // A published day's visibility menu, as on Today (FR-PUB-03).
-  const [visibilityOpen, setVisibilityOpen] = useState(false);
-  const changeVisibility = useMutation({
-    networkMode: 'always',
-    mutationFn: (input: { jarId: string; visibility: Visibility }) =>
-      publishJar(getSupabase(), input.jarId, input.visibility),
-    onSuccess: () => {
-      if (userId !== null) void queryClient.invalidateQueries({ queryKey: ['day', userId] });
-      setVisibilityOpen(false);
-    },
-  });
 
   const jar = day?.jar ?? null;
   const saveLine = useSaveJarLine(userId);
@@ -165,14 +150,10 @@ export default function DayScreen() {
         // D-55: an unpublished past jar can be published from here; a day without a jar has nothing to publish.
         onPublish={jar && !jar.publishedAt ? () => router.push({ pathname: '/publish', params: { date } }) : null}
         published={published}
-        onOpenVisibility={() => {
-          changeVisibility.reset();
-          setVisibilityOpen(true);
-        }}
         day={{
           date,
           onBack: () => (router.canGoBack() ? router.back() : router.replace('/my-days')),
-          // D-153: in place of the removed My days card's link.
+          // D-153: in place of the removed My days card's link; the whole slim jar card opens it (Joff).
           onViewJar:
             published && jar ? () => router.push({ pathname: '/jar/[id]', params: { id: jar.id } }) : undefined,
         }}
@@ -195,24 +176,6 @@ export default function DayScreen() {
           onStep: (to) => (to === 'today' ? router.dismissTo('/today') : router.setParams({ date: to })),
         }}
       />
-      {published && jar ? (
-        <JarVisibilitySheet
-          visible={visibilityOpen}
-          visibility={changeVisibility.isPending ? changeVisibility.variables.visibility : published.visibility}
-          readerCount={me?.readerCount ?? null}
-          busy={changeVisibility.isPending}
-          error={
-            changeVisibility.error
-              ? changeVisibility.error instanceof PublishError
-                ? changeVisibility.error.reason
-                : 'failed'
-              : null
-          }
-          onChange={(visibility) => changeVisibility.mutate({ jarId: jar.id, visibility })}
-          onClose={() => setVisibilityOpen(false)}
-          pastDay
-        />
-      ) : null}
       {gallery.modal}
     </>
   );

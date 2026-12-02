@@ -58,7 +58,7 @@ appId: com.teamops.apps.Pickld
     timeout: 3000
 - takeScreenshot: DayLinePastDay-ios
 - tapOn:
-    id: view-jar
+    id: jar-card
 - extendedWaitUntil:
     visible:
       id: jar-line

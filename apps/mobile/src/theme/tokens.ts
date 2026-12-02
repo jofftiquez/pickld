@@ -389,6 +389,7 @@ export const sizes = {
   pillPaddingY: 3, // time pill, Now chip and badges over photos
   retryPill: 26, // Retry pill on a failed tile (hitSlop brings it to 44)
   jarCardGraphic: 52,
+  pastDayJar: 28, // the small jar on a past day's slim jar card
   headerTop: 26, // space above the screen title block (Main)
   todayMetaGap: 10, // Today: the date and greeting line to the title row
   dayCell: 54, // My jars calendar cell height (Calendar); grows with large text
