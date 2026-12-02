@@ -118,6 +118,7 @@
     },
     "store": {
       "badge": "Download on the App Store",
+      "android": "Android · coming soon",
       "note": "Download and sign up now. You’ll need an invite code to get in for now."
     },
     "form": {
