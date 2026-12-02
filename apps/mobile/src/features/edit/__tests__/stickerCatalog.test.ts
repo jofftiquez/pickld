@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 import { overlaySchema } from '../edits';
@@ -14,7 +14,7 @@ const labels = (stickers: { label: string }[]) => stickers.map((s) => s.label);
 const allStickers = (catalog: StickerCatalog) => catalog.packs.flatMap((p) => p.stickers);
 
 describe('bundled art', () => {
-  it('has a PNG for every sticker 0012, 0029, 0032, 0060, 0065, 0135, 0154, 0155 and 0156+ seed, 0168, 0170 badges, and nothing else', () => {
+  it('has a PNG for every sticker 0012, 0029, 0032, 0060, 0065, 0135, 0154, 0155 and 0156+ seed, 0168, 0170 badges, and bundles the starter packs only', () => {
     expect(seededStickers).toHaveLength(50);
     const assetsIn = (migration: string, from = 'insert into') =>
       [
@@ -85,13 +85,21 @@ describe('bundled art', () => {
       ...thirty,
       ...world,
     ];
-    expect(Object.keys(stickerArt).sort()).toEqual(
-      [...words, ...pictures, ...addedPictures, ...drawnArt, ...badges].sort(),
-    );
-    // Word stickers are wide labels (hashtag bubbles can be near square); picture stickers fit a near-square box.
-    for (const asset of words.filter((a) => !a.startsWith('stickers/hashtags/')))
+    // Every catalog sticker has its PNG in the repo (uploaded to the photo bucket); the app bundles only the
+    // starter packs and downloads the rest (D-131).
+    const catalog = [...words, ...pictures, ...addedPictures, ...drawnArt, ...badges].sort();
+    const stickersDir = join(__dirname, '../../../../../../assets/stickers');
+    const onDisk = readdirSync(stickersDir)
+      .flatMap((pack) => readdirSync(join(stickersDir, pack)).map((file) => `stickers/${pack}/${file}`))
+      .filter((a) => a.endsWith('.png'))
+      .sort();
+    expect(onDisk).toEqual(catalog);
+    const starter = /^stickers\/(everyday|stamps|the-eight|milestones)\//;
+    expect(Object.keys(stickerArt).sort()).toEqual(catalog.filter((a) => starter.test(a)));
+    // Word stickers are wide labels; picture stickers fit a near-square box.
+    for (const asset of words.filter((a) => stickerArt[a]))
       expect(stickerArt[asset]!.width).toBeGreaterThan(stickerArt[asset]!.height);
-    for (const asset of [...pictures, ...addedPictures]) {
+    for (const asset of [...pictures, ...addedPictures].filter((a) => stickerArt[a])) {
       const art = stickerArt[asset]!;
       expect(Math.max(art.width, art.height)).toBeLessThanOrEqual(360);
     }
