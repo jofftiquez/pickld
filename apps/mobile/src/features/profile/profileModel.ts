@@ -4,7 +4,7 @@
 // Jar page's rules, so a private or non-live moment never reaches another viewer's grid (rule 9).
 import { z } from 'zod';
 
-import { buildJarPage, type JarMoment, type JarMomentRow, type JarRow } from '@/features/jar/jarPage';
+import { buildJarPage, jarMomentRow, type JarMoment, type JarMomentRow, type JarRow } from '@/features/jar/jarPage';
 
 export const profileRow = z.object({
   id: z.string(),
@@ -75,6 +75,43 @@ export function withReading<T extends Pick<ProfileData, 'profile' | 'relationshi
 /** A moment row with the jar it belongs to, as the profile grids fetch it. */
 export type ProfileMoment = JarMoment & { jar_id: string };
 
+/** A `profile_moments` row (0188): a moment the viewer may see, with its jar's zone and date even when the jar
+ * isn't published and so can't be read itself. */
+export const profileMomentRow = jarMomentRow
+  .extend({
+    moment_id: z.string(),
+    jar_id: z.string(),
+    jar_tz: z.string(),
+    jar_local_date: z.string(),
+    comment_count: z.number(),
+  })
+  .omit({ id: true });
+export type ProfileMomentRow = z.infer<typeof profileMomentRow>;
+
+/** A tile on the Moments tab: the moment and the jar fields it needs (the day header, its stamp, Moment detail). */
+export type ProfileMomentItem = { jar: Pick<JarRow, 'id' | 'tz' | 'local_date'>; moment: JarMoment };
+
+/**
+ * The Moments tab from `profile_moments` (0188): every live moment the viewer may see, published jar or not, as
+ * the Moments timeline shows them. Newest day first, the latest moment of each day first. Only me moments are
+ * dropped for anyone but the owner, whatever the server sent (rule 9).
+ */
+export function profileMomentItems(
+  rows: ProfileMomentRow[],
+  thumbs: ReadonlyMap<string, string | null>,
+  ownerId: string,
+  viewerId: string,
+): ProfileMomentItem[] {
+  const takenAt = (m: ProfileMomentRow) => m.captured_at ?? m.added_at;
+  return rows
+    .filter((m) => m.status === 'live' && (viewerId === ownerId || m.visibility !== 'only_me'))
+    .sort((a, b) => b.jar_local_date.localeCompare(a.jar_local_date) || takenAt(b).localeCompare(takenAt(a)))
+    .map(({ moment_id, jar_id, jar_tz, jar_local_date, ...m }) => ({
+      jar: { id: jar_id, tz: jar_tz, local_date: jar_local_date },
+      moment: { ...m, id: moment_id, thumbUrl: thumbs.get(moment_id) ?? null, fullUrl: null },
+    }));
+}
+
 /** One tile in the Jars tab: the jar's cover, date and the count the viewer may know (D-9). */
 export type ProfileJar = { jar: JarRow; count: number; cover: JarMoment; moments: JarMoment[] };
 
@@ -121,8 +158,9 @@ export function buildProfileJars(jars: JarRow[], moments: ProfileMoment[], viewe
     });
 }
 
-/** The Moments tab: every shown moment, newest day first and the latest moment of each day first. */
-export function profileMoments(jars: ProfileJar[]): { jar: JarRow; moment: JarMoment }[] {
+/** The Moments tab from the Jars tab's jars, for a profile cached before `profile_moments` (0188): every shown
+ * moment, newest day first and the latest moment of each day first. */
+export function profileMoments(jars: ProfileJar[]): ProfileMomentItem[] {
   const takenAt = (m: Pick<JarMomentRow, 'captured_at' | 'added_at'>) => m.captured_at ?? m.added_at;
   return jars.flatMap(({ jar, moments }) =>
     [...moments].sort((a, b) => takenAt(b).localeCompare(takenAt(a))).map((moment) => ({ jar, moment })),
@@ -130,7 +168,7 @@ export function profileMoments(jars: ProfileJar[]): { jar: JarRow; moment: JarMo
 }
 
 /** One day on the Moments tab: the jar's local date and its moments, latest first (D-146). */
-export type ProfileMomentDay = { localDate: string; moments: { jar: JarRow; moment: JarMoment }[] };
+export type ProfileMomentDay = { localDate: string; moments: ProfileMomentItem[] };
 
 /**
  * The Moments tab in days, newest first (D-146). A moment sits under its jar's local date, the day it
@@ -138,7 +176,7 @@ export type ProfileMomentDay = { localDate: string; moments: { jar: JarRow; mome
  * merges wherever it appears, so a later page that repeats a day adds to that day instead of opening a
  * second header.
  */
-export function profileMomentDays(moments: readonly { jar: JarRow; moment: JarMoment }[]): ProfileMomentDay[] {
+export function profileMomentDays(moments: readonly ProfileMomentItem[]): ProfileMomentDay[] {
   const days = new Map<string, ProfileMomentDay['moments']>();
   for (const item of moments) {
     const list = days.get(item.jar.local_date);

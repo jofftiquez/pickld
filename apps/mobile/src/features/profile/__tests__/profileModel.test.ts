@@ -5,10 +5,12 @@ import {
   compactCount,
   followAction,
   profileMomentDays,
+  profileMomentItems,
   profileMoments,
   relationshipOf,
   withReading,
   type ProfileMoment,
+  type ProfileMomentRow,
 } from '../profileModel';
 
 function jar(id: string, local_date: string, over: Partial<JarRow> = {}): JarRow {
@@ -90,6 +92,50 @@ describe('profileMoments', () => {
       'dale',
     );
     expect(profileMoments(jars).map((m) => m.moment.id)).toEqual(['late', 'early', 'prev']);
+  });
+});
+
+describe('profileMomentItems (0188)', () => {
+  function row(
+    over: Partial<ProfileMomentRow> & Pick<ProfileMomentRow, 'moment_id' | 'jar_local_date'>,
+  ): ProfileMomentRow {
+    return {
+      jar_id: `jar-${over.jar_local_date}`,
+      jar_tz: 'Asia/Manila',
+      slot: 'morning',
+      status: 'live',
+      visibility: 'readers',
+      is_backfilled: false,
+      caption: null,
+      captured_at: null,
+      added_at: '2026-11-08T01:00:00Z',
+      edits: {},
+      like_count: 0,
+      comment_count: 0,
+      ...over,
+    };
+  }
+  const rows = [
+    row({ moment_id: 'old', jar_local_date: '2026-11-07', added_at: '2026-11-08T09:00:00Z' }),
+    row({ moment_id: 'early', jar_local_date: '2026-11-08', captured_at: '2026-11-08T00:00:00Z' }),
+    row({ moment_id: 'late', jar_local_date: '2026-11-08', captured_at: '2026-11-08T12:00:00Z' }),
+    row({ moment_id: 'mine', jar_local_date: '2026-11-08', visibility: 'only_me' }),
+  ];
+
+  it('puts each moment under its own jar, newest day first and the latest moment first, with its thumbnail', () => {
+    const items = profileMomentItems(rows, new Map([['late', 'https://t/late']]), 'mika', 'dale');
+    expect(items.map((i) => [i.jar.local_date, i.moment.id])).toEqual([
+      ['2026-11-08', 'late'],
+      ['2026-11-08', 'early'],
+      ['2026-11-07', 'old'],
+    ]);
+    expect(items[0]?.jar).toEqual({ id: 'jar-2026-11-08', tz: 'Asia/Manila', local_date: '2026-11-08' });
+    expect(items[0]?.moment.thumbUrl).toBe('https://t/late');
+  });
+
+  it('never gives anyone but the owner an Only me moment, whatever the server sent', () => {
+    expect(profileMomentItems(rows, new Map(), 'mika', 'dale').some((i) => i.moment.id === 'mine')).toBe(false);
+    expect(profileMomentItems(rows, new Map(), 'mika', 'mika').some((i) => i.moment.id === 'mine')).toBe(true);
   });
 });
 

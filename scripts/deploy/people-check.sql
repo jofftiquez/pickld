@@ -110,6 +110,11 @@ begin
     exception when others then per := per || jsonb_build_object('moments', sqlstate || ' ' || sqlerrm);
     end;
     begin
+      select count(*) into n from public.profile_moments(a.id);
+      per := per || jsonb_build_object('profile_moments', n);
+    exception when others then per := per || jsonb_build_object('profile_moments', sqlstate || ' ' || sqlerrm);
+    end;
+    begin
       select count(*) into n from public.follows where (reader_id = me and author_id = a.id)
         or (reader_id = a.id and author_id = me);
       per := per || jsonb_build_object('follows', n);
