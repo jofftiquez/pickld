@@ -3115,6 +3115,25 @@ export type Database = {
         Returns: boolean;
       };
       packs_free: { Args: Record<PropertyKey, never>; Returns: boolean };
+      profile_moments: {
+        Args: { max_count?: number; p_author: string };
+        Returns: {
+          added_at: string;
+          caption: string;
+          captured_at: string;
+          comment_count: number;
+          edits: Json;
+          is_backfilled: boolean;
+          jar_id: string;
+          jar_local_date: string;
+          jar_tz: string;
+          like_count: number;
+          moment_id: string;
+          slot: Database['public']['Enums']['slot'];
+          status: string;
+          visibility: Database['public']['Enums']['jar_visibility'];
+        }[];
+      };
       public_jar: { Args: { p_id: string }; Returns: Json };
       public_profile: { Args: { p_username: string }; Returns: Json };
       public_sticker_catalog: {

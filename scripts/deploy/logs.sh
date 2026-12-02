@@ -52,7 +52,8 @@ if [[ -n "$username" ]]; then
     code="${res##*$'\n'}"
     printf '%s  %s  ' "$name" "$code"
     jq -c 'if type == "array" then {rows: length, types: (.[0] // {} | with_entries(.value |= (if type == "object"
-      then with_entries(.value |= type) else type end)))} else {code, message, details, hint} end' <<<"${res%$'\n'*}" | redact
+      then with_entries(.value |= type) else type end)))} elif type == "object" then {code, message, details, hint}
+      else {value: type} end' <<<"${res%$'\n'*}" | redact
   }
   tm="$(id thread_moment)"
   if [[ -n "$tm" ]]; then on_moment="eq.$tm"; else on_moment="is.null"; fi

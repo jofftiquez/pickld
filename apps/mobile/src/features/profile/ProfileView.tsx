@@ -146,7 +146,8 @@ export function ProfileView({
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const large = useLargeText();
-  const [tab, setTab] = useState<ProfileTab>('jars');
+  // Null until the viewer picks one: the Jars tab, or Moments when they have moments but no jar to show yet.
+  const [chosenTab, setTab] = useState<ProfileTab | null>(null);
   const [nowToday] = useState(() => localDateIn(new Date(), phoneTimeZone()));
   const today = todayProp ?? nowToday;
 
@@ -198,7 +199,9 @@ export function ProfileView({
     { key: 'authors', n: profile.author_count },
     { key: 'jars', n: profile.jar_count },
   ] as const;
-  const moments = tab === 'moments' ? profileMoments(jars) : [];
+  const allMoments = data.moments ?? profileMoments(jars);
+  const tab = chosenTab ?? (jars.length === 0 && allMoments.length > 0 ? 'moments' : 'jars');
+  const moments = tab === 'moments' ? allMoments : [];
   const momentDays = profileMomentDays(moments);
   const empty = tab === 'jars' ? jars.length === 0 : moments.length === 0;
   // A Private account the viewer doesn't read yet shows its header only (0176).

@@ -9,7 +9,16 @@ import { jarMomentRow, jarRow } from '@/features/jar/jarPage';
 import { useAuthStore } from '@/lib/authStore';
 import { getSupabase } from '@/lib/supabase';
 
-import { buildProfileJars, profileRow, relationshipOf, type ProfileData, type ProfileJar } from './profileModel';
+import {
+  buildProfileJars,
+  profileMomentItems,
+  profileMomentRow,
+  profileRow,
+  relationshipOf,
+  type ProfileData,
+  type ProfileJar,
+  type ProfileMomentItem,
+} from './profileModel';
 import { rememberPlaceholders } from '@/lib/image/photoPlaceholders';
 
 /** Ten rows of the 3-column grid; older jars stay on My days (owner) until the grid pages (M5). */
@@ -57,6 +66,9 @@ export async function profileImages(profileId: string): Promise<ProfileImages> {
 
 export type ProfilePage = ProfileData & {
   jars: ProfileJar[];
+  /** The Moments tab (0188): every moment the viewer may see, published jar or not. Optional: older caches lack
+   * it and build the tab from `jars`. */
+  moments?: ProfileMomentItem[];
   /** Optional: caches from before M3-15 lack it. */
   images?: ProfileImages;
   /** Together moments (0177) this viewer may see on the profile's Together page. Optional for older caches. */
@@ -78,7 +90,7 @@ export async function fetchProfile(name: string, viewerId: string): Promise<Prof
   if (error) throw new Error(error.message);
   if (!data) return null;
   const profile = profileRow.parse(data);
-  const [follows, jars, mutes, requests, approves, together] = await Promise.all([
+  const [follows, jars, mutes, requests, approves, together, shown] = await Promise.all([
     supabase
       .from('follows')
       .select('reader_id, author_id')
@@ -103,12 +115,16 @@ export async function fetchProfile(name: string, viewerId: string): Promise<Prof
       .select('moment_id', { count: 'exact', head: true })
       .eq('user_id', profile.id)
       .eq('status', 'approved'),
+    // The Moments tab: what the Moments timeline shows of them, including jars not published yet (0188).
+    supabase.rpc('profile_moments', { p_author: profile.id }),
   ]);
   if (requests.error) throw new Error(requests.error.message);
   if (approves.error) throw new Error(approves.error.message);
   if (follows.error) throw new Error(follows.error.message);
   if (mutes.error) throw new Error(mutes.error.message);
   if (jars.error) throw new Error(jars.error.message);
+  // A server without 0188 leaves the Moments tab built from the jars, as before.
+  const shownRows = shown.error ? null : z.array(profileMomentRow).parse(shown.data);
   const jarRows = z.array(jarRow).parse(jars.data);
   const moments =
     jarRows.length === 0
@@ -125,7 +141,8 @@ export async function fetchProfile(name: string, viewerId: string): Promise<Prof
           .eq('status', 'live');
   if (moments.error) throw new Error(moments.error.message);
   const rows = z.array(jarMomentRow.extend({ jar_id: z.string() })).parse(moments.data);
-  const [urls, images] = await Promise.all([thumbUrls(rows.map((m) => m.id)), profileImages(profile.id)]);
+  const momentIds = new Set([...rows.map((m) => m.id), ...(shownRows ?? []).map((m) => m.moment_id)]);
+  const [urls, images] = await Promise.all([thumbUrls([...momentIds]), profileImages(profile.id)]);
   return {
     profile,
     relationship: relationshipOf(
@@ -144,6 +161,7 @@ export async function fetchProfile(name: string, viewerId: string): Promise<Prof
       rows.map((m) => ({ ...m, thumbUrl: urls.get(m.id) ?? null, fullUrl: null })),
       viewerId,
     ),
+    moments: shownRows ? profileMomentItems(shownRows, urls, profile.id, viewerId) : undefined,
   };
 }
 

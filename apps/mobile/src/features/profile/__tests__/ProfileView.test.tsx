@@ -220,6 +220,23 @@ describe('ProfileView', () => {
     expect(screen.queryByTestId('profile-add-moment')).toBeNull();
   });
 
+  it('opens on Moments with the moments of a jar not published yet, when there is no jar to show (0188)', async () => {
+    const shown = moment({ id: 'open-1', jar_id: 'jar-open', slot: 'morning' });
+    const { onOpenMoment } = await renderView({
+      data: {
+        ...page('dale-id', false),
+        jars: [],
+        moments: [{ jar: { id: 'jar-open', tz: 'Asia/Manila', local_date: '2026-11-15' }, moment: shown }],
+      },
+      today: '2026-11-15',
+    });
+    expect(screen.queryByTestId('profile-empty')).toBeNull();
+    await fireEvent.press(screen.getByTestId('profile-moment-open-1'));
+    expect(onOpenMoment).toHaveBeenCalledWith('open-1', 'jar-open');
+    await fireEvent.press(within(screen.getByTestId('profile-tabs')).getByText('Jars'));
+    expect(screen.getByTestId('profile-empty')).toHaveTextContent(/^Nothing shared with you yet$/);
+  });
+
   it('offers Add a moment on your own empty grid (D-87)', async () => {
     const onAddMoment = jest.fn();
     await renderView({ data: { ...page('mika-id', false), jars: [] }, onAddMoment });
