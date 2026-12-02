@@ -1,9 +1,11 @@
-import { Stack } from 'expo-router';
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { router, Stack } from 'expo-router';
+import { act, renderRouter, screen } from 'expo-router/testing-library';
+import { Text } from 'react-native';
 
 import StickerShopRedirect from '../../../../app/stickers/shop';
 import MyStickersRedirect from '../../../../app/stickers/mine';
 import StickersScreen from '../../../../app/stickers/index';
+import StickersLayout, { unstable_settings } from '../../../../app/stickers/_layout';
 import { stickersTabFrom } from '../stickersTab';
 
 // /stickers (D-61): `?tab=` picks Mine or Shop, and the old /stickers/mine and /stickers/shop links land on
@@ -24,6 +26,21 @@ const routes = {
 };
 
 describe('/stickers', () => {
+  it('puts the shop under a pack opened from elsewhere, so back from the pack lands in the shop', async () => {
+    const PackStub = () => <Text>Pack page</Text>;
+    await renderRouter(
+      {
+        ...routes,
+        'stickers/_layout': { default: StickersLayout, unstable_settings },
+        'stickers/pack/[slug]': PackStub,
+      },
+      { initialUrl: '/stickers/pack/pinoy-life' },
+    );
+    expect(await screen.findByText('Pack page')).toBeTruthy();
+    await act(() => router.back());
+    expect(await screen.findByText('Stickers on shop')).toBeTruthy();
+  });
+
   it.each([
     ['/stickers', 'mine'],
     ['/stickers?tab=shop', 'shop'],

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share } from 'react-native';
@@ -15,6 +15,7 @@ import { WEB_BASE_URL } from '@/lib/links';
 export default function PackPreviewScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const rows = useShopRows();
@@ -43,14 +44,18 @@ export default function PackPreviewScreen() {
         if (pack) thumbs.toggle(pack.id);
       }}
       insets={insets}
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/today'))}
+      // Back to the shop: the page under this one in the Stickers stack (stickers/_layout), or the shop in its place
+      // when the pack is the first page there (a link opened while the app was running).
+      onBack={() =>
+        (navigation.getState()?.index ?? 0) > 0
+          ? router.back()
+          : router.replace({ pathname: '/stickers', params: { tab: 'shop' } })
+      }
       onRetry={() => void rows.refetch()}
       onBuy={() => {
         if (pack?.free) claim.mutate(pack.id);
         else if (pack?.productId) buy.mutate(pack.productId);
       }}
-      // Back to the Stickers page's Shop tab when it's below in the stack, otherwise the shop replaces this page.
-      onOpenShop={() => router.dismissTo({ pathname: '/stickers', params: { tab: 'shop' } })}
       onShare={() => {
         if (pack) void Share.share({ message: t('packPreview.shareMessage', { name: pack.name, url: WEB_BASE_URL }) });
       }}

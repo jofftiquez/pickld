@@ -940,16 +940,15 @@
     "showFewer": "Show fewer",
     "buy": "Get {{name}} · {{price}}",
     "claim": "Get {{name}} for free",
-    "claimKeep": "Free for now. Yours to keep after that.",
-    "usually": "Usually {{price}}",
+    "claimUsually": "Get {{name}} for free, usually {{price}}",
+    "free": "Free",
     "buying": "Getting it…",
-    "keep": "Yours to keep. Friends see your stickers for free.",
     "buyFailed": "That didn’t go through. Try again in a moment.",
-    "owned": "You have this pack. Find it in the Stickers tool.",
+    "owned": "Owned",
+    "earned": "Earned",
+    "shop": "Shop",
     "notForSale": "This pack isn’t for sale right now.",
-    "bought": "{{name}} is yours",
-    "allPacks": "Browse all sticker packs",
-    "allPacksHint": "Opens the sticker shop"
+    "bought": "{{name}} is yours"
   },
   "myStickers": {
     "intro": "Drag to reorder how packs appear in the editor. Turn one off to hide it without losing it.",

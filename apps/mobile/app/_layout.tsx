@@ -114,13 +114,10 @@ export default function RootLayout() {
         />
         <Stack.Screen name="pending" options={{ animation: reduceMotion ? 'none' : 'default' }} />
         <Stack.Screen name="unpublished" options={{ animation: reduceMotion ? 'none' : 'default' }} />
-        {/* The Stickers page also opens over the editor (a full-screen modal), so these present as modals too. */}
+        {/* The Stickers page also opens over the editor (a full-screen modal), so it presents as a modal too; its
+            packs push inside it (stickers/_layout). */}
         <Stack.Screen
-          name="stickers/index"
-          options={{ presentation: 'fullScreenModal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
-        />
-        <Stack.Screen
-          name="stickers/pack/[slug]"
+          name="stickers"
           options={{ presentation: 'fullScreenModal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
         />
         {/* Invites (INV-06): Scan QR opens from Sign up and Waiting; a pickld.me/i/… link passes through /i/[token]. */}

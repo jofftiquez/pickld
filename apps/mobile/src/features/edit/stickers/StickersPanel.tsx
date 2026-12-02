@@ -116,7 +116,8 @@ export function StickersPanel({ slot, onAdd }: StickersPanelProps) {
             accessibilityRole="button"
             accessibilityLabel={t('editStickers.locked', { name: pack.name })}
             accessibilityHint={t('editStickers.lockedHint')}
-            onPress={() => router.push(`/stickers/pack/${pack.slug}`)}
+            // With the shop under it (stickers/_layout), so back from the pack lands in the shop.
+            onPress={() => router.push(`/stickers/pack/${pack.slug}`, { withAnchor: true })}
             hitSlop={{ top: space.xs, bottom: space.xs }}
             style={[
               styles.tab,
