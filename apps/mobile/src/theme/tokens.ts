@@ -86,6 +86,7 @@ export const colors = {
   onPhotoMuted: '#e2e5dc', // date and count over a photo (Memories); 12:1 on the photo fade
   cropAction: '#e2e5dc', // Cancel and Reset on the dark header (Crop); 15:1 on editor
   cropSubtitle: '#b9beb2', // "#afternoon · from gallery" under the title (Crop); 10:1 on editor
+  backgroundClear: 'rgba(244,245,240,0)', // transparent end of fades into the app background (Pack preview's stickers)
   surfaceClear: 'rgba(255,255,255,0)', // transparent end of fades into surface (the sticker grid's bottom edge)
   progressTrack: 'rgba(255,255,255,0.4)', // moments not reached yet in Moment detail's progress bars (Moment)
   confettiGlint: '#ffffff', // light catching a Publish confetti piece as it flips (D-132); drawn at up to 50%
@@ -648,6 +649,10 @@ export const stickerShop = {
   heroRadius: 40,
   heroStageHeight: 226,
   cloudSampleHeight: 36,
+  cloudColumns: 6, // Pack preview's first stickers, in equal columns across the page (two rows of PREVIEW_STICKERS)
+  browseColumns: 4, // every sticker after See all
+  cloudFadeHeight: 48, // the fade over the last row of stickers before See all
+  seeAllHeight: 32, // See all under that fade, as text
   browseSampleHeight: 72, // Pack preview after See all: every sticker, big enough to look at one by one
 } as const;
 

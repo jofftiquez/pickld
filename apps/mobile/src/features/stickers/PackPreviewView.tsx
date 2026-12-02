@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
-import { ListRow } from '@/components/ListRow';
-import { PrimaryButton } from '@/components/PrimaryButton';
+import { PillButton } from '@/components/PillButton';
 import { RoundIconButton } from '@/components/RoundIconButton';
 import { SecondaryButton } from '@/components/SecondaryButton';
+import { hitSlopFor } from '@/lib/hitSlop';
 import { stickerArtSize } from '@/features/edit/stickers/remoteStickerArt';
 import { StickerImage } from '@/features/edit/stickers/StickerImage';
 import { LikeButton } from '@/features/jar/LikeButton';
@@ -14,6 +15,7 @@ import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, sizes, space, stickerShop, stickerTool } from '@/theme/tokens';
 
 import { COVER_LAYOUTS, PackArt } from './PackArt';
+import { PackGetButton } from './PackGetButton';
 import type { ShopPack } from './shop';
 import type { PackThumb } from './usePackThumbs';
 
@@ -40,8 +42,6 @@ export type PackPreviewViewProps = {
   /** Buys the pack, or claims it when it's free right now (pack.free). */
   onBuy: () => void;
   onShare: () => void;
-  /** Opens the sticker shop (the Stickers page's Shop tab). */
-  onOpenShop: () => void;
 };
 
 /**
@@ -63,23 +63,27 @@ export function PackPreviewView({
   onRetry,
   onBuy,
   onShare,
-  onOpenShop,
 }: PackPreviewViewProps) {
   const { t } = useTranslation();
   const ready = pack !== undefined && pack !== null;
   const tint = ready ? (stickerTool.packTint[pack.slug] ?? stickerTool.packTintDefault) : colors.background;
   const [showAll, setShowAll] = useState(false);
+  // The stickers sit in equal columns across the page; the width fits wide art into its column.
+  const [cloudWidth, setCloudWidth] = useState(0);
+  const columns = showAll ? stickerShop.browseColumns : stickerShop.cloudColumns;
+  const sampleHeight = showAll ? stickerShop.browseSampleHeight : stickerShop.cloudSampleHeight;
   const shown = ready ? (showAll ? pack.stickers : pack.stickers.slice(0, PREVIEW_STICKERS)) : [];
   const more = ready ? pack.stickers.length - PREVIEW_STICKERS : 0;
-  const canBuy = ready && !pack.owned && pack.onSale && !!pack.productId && !!price;
 
   return (
     <View style={styles.screen} testID="pack-preview">
       <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }}>
         <View style={[styles.hero, { backgroundColor: tint, paddingTop: insets.top + sizes.headerTop }]}>
           <View style={styles.header}>
-            <RoundIconButton
+            <PillButton
+              variant="subtle"
               icon="back"
+              label={t('packPreview.shop')}
               accessibilityLabel={t('packPreview.back')}
               onPress={onBack}
               testID="pack-preview-back"
@@ -113,17 +117,23 @@ export function PackPreviewView({
           ) : (
             <>
               <View style={styles.titleRow}>
-                <Text
-                  maxFontSizeMultiplier={maxTextScale.title}
-                  accessibilityRole="header"
-                  style={[textStyle('screenTitle'), styles.title]}
-                >
-                  {pack.name}
-                </Text>
-                <Text style={[textStyle('bodyMedium', '700'), { color: colors.muted }]}>
-                  {t('stickerShop.count', { count: pack.stickerCount })}
-                </Text>
+                <View style={styles.title}>
+                  <Text
+                    maxFontSizeMultiplier={maxTextScale.title}
+                    accessibilityRole="header"
+                    style={[textStyle('screenTitle'), { color: colors.ink }]}
+                  >
+                    {pack.name}
+                  </Text>
+                  <Text style={[textStyle('bodyMedium', '700'), { color: colors.muted }]}>
+                    {t('stickerShop.count', { count: pack.stickerCount })}
+                  </Text>
+                </View>
+                <PackGetButton pack={pack} price={price} buying={buying} onBuy={onBuy} />
               </View>
+              {buyFailed ? (
+                <Text style={[textStyle('label', '400'), { color: colors.danger }]}>{t('packPreview.buyFailed')}</Text>
+              ) : null}
               {pack.description ? (
                 <Text style={[textStyle('body', '400'), { color: colors.muted }]}>{pack.description}</Text>
               ) : null}
@@ -138,106 +148,73 @@ export function PackPreviewView({
                   />
                 </View>
               ) : null}
-              <View
-                style={styles.cloud}
-                accessibilityLabel={pack.labels.join(', ')}
-                accessible
-                testID="pack-preview-stickers"
-              >
-                {shown.map((sticker) => (
-                  <Sample
-                    key={sticker.asset}
-                    sticker={sticker}
-                    height={showAll ? stickerShop.browseSampleHeight : stickerShop.cloudSampleHeight}
+              <View>
+                <View
+                  style={styles.cloud}
+                  onLayout={(e) => setCloudWidth(e.nativeEvent.layout.width)}
+                  accessibilityLabel={pack.labels.join(', ')}
+                  accessible
+                  testID="pack-preview-stickers"
+                >
+                  {shown.map((sticker) => (
+                    <Sample
+                      key={sticker.asset}
+                      sticker={sticker}
+                      height={sampleHeight}
+                      columns={columns}
+                      maxWidth={cloudWidth > 0 ? cloudWidth / columns - space.xs : undefined}
+                    />
+                  ))}
+                </View>
+                {more > 0 && !showAll ? (
+                  // The last row fades into the page, so the cloud reads as cut off with more below.
+                  <LinearGradient
+                    colors={[colors.backgroundClear, colors.background]}
+                    pointerEvents="none"
+                    style={styles.fade}
+                    testID="pack-preview-fade"
                   />
-                ))}
+                ) : null}
               </View>
               {more > 0 ? (
-                <SecondaryButton
-                  variant="outline"
-                  label={
-                    showAll ? t('packPreview.showFewer') : t('packPreview.showAll', { count: pack.stickers.length })
-                  }
+                <Pressable
+                  accessibilityRole="button"
                   onPress={() => setShowAll((all) => !all)}
+                  hitSlop={hitSlopFor(undefined, stickerShop.seeAllHeight)}
+                  style={styles.seeAll}
                   testID="pack-preview-show-all"
-                />
+                >
+                  <Text style={[textStyle('bodyMedium', '700'), { color: colors.brandText }]}>
+                    {showAll ? t('packPreview.showFewer') : t('packPreview.showAll', { count: pack.stickers.length })}
+                  </Text>
+                </Pressable>
               ) : null}
-              <View style={styles.shopLink}>
-                <ListRow
-                  label={t('packPreview.allPacks')}
-                  accessibilityHint={t('packPreview.allPacksHint')}
-                  onPress={onOpenShop}
-                  divider={false}
-                  testID="pack-preview-shop"
-                />
-              </View>
             </>
           )}
         </View>
       </ScrollView>
-
-      {ready ? (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
-          {pack.owned ? (
-            <Text style={[textStyle('bodyMedium', '700'), styles.center, { color: colors.brandText }]}>
-              {t('packPreview.owned')}
-            </Text>
-          ) : pack.free ? (
-            <>
-              <View style={styles.free} testID="pack-preview-free">
-                {price ? (
-                  <Text
-                    accessibilityLabel={t('packPreview.usually', { price })}
-                    style={[textStyle('bodyMedium', '700'), styles.was]}
-                    testID="pack-preview-was"
-                  >
-                    {price}
-                  </Text>
-                ) : null}
-                <Text style={[textStyle('bodyMedium', '800'), { color: colors.brandText }]}>
-                  {t('stickerShop.freeForNow')}
-                </Text>
-              </View>
-              <PrimaryButton
-                label={buying ? t('packPreview.buying') : t('packPreview.claim', { name: pack.name })}
-                onPress={onBuy}
-                disabled={buying}
-                testID="pack-preview-buy"
-              />
-              <Text
-                style={[textStyle('label', '400'), styles.center, { color: buyFailed ? colors.danger : colors.muted }]}
-              >
-                {buyFailed ? t('packPreview.buyFailed') : t('packPreview.claimKeep')}
-              </Text>
-            </>
-          ) : canBuy ? (
-            <>
-              <PrimaryButton
-                label={buying ? t('packPreview.buying') : t('packPreview.buy', { name: pack.name, price })}
-                onPress={onBuy}
-                disabled={buying}
-                testID="pack-preview-buy"
-              />
-              <Text
-                style={[textStyle('label', '400'), styles.center, { color: buyFailed ? colors.danger : colors.muted }]}
-              >
-                {buyFailed ? t('packPreview.buyFailed') : t('packPreview.keep')}
-              </Text>
-            </>
-          ) : (
-            <Text style={[textStyle('label', '400'), styles.center]}>{t('packPreview.notForSale')}</Text>
-          )}
-        </View>
-      ) : null}
     </View>
   );
 }
 
-function Sample({ sticker, height }: { sticker: { asset: string }; height: number }) {
+/** One sticker centered in its column; art wider than the column shrinks to fit it. */
+function Sample({
+  sticker,
+  height,
+  columns,
+  maxWidth,
+}: {
+  sticker: { asset: string };
+  height: number;
+  columns: number;
+  maxWidth: number | undefined;
+}) {
   const art = stickerArtSize(sticker.asset);
+  const width = art ? (height * art.width) / art.height : height;
+  const scale = maxWidth !== undefined && width > maxWidth ? maxWidth / width : 1;
   return (
-    <View>
-      <StickerImage asset={sticker.asset} width={art ? (height * art.width) / art.height : height} height={height} />
+    <View style={[styles.cell, { width: `${100 / columns}%`, height }]}>
+      <StickerImage asset={sticker.asset} width={width * scale} height={height * scale} />
     </View>
   );
 }
@@ -254,28 +231,21 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between' },
   stage: { height: stickerShop.heroStageHeight },
   content: { paddingHorizontal: space.xl, paddingTop: space.xl, gap: space.md },
-  // Wraps at large text, so the sticker count moves under the name instead of breaking it ("Olivi / a").
+  // Wraps at large text, so Get moves under the name instead of breaking it ("Olivi / a").
   titleRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'baseline',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     columnGap: space.md,
+    rowGap: space.sm,
   },
-  title: { color: colors.ink, flexShrink: 1 },
+  title: { flexShrink: 1 },
   like: { alignSelf: 'flex-start' },
-  cloud: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    columnGap: space.xs,
-    rowGap: space.xs,
-    marginTop: space.xs,
-  },
-  shopLink: { marginTop: space.sm, borderTopWidth: 1, borderTopColor: colors.divider },
-  footer: { paddingHorizontal: space.xl, paddingTop: space.md, gap: space.sm, backgroundColor: colors.background },
-  free: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', gap: space.sm },
-  was: { color: colors.muted, textDecorationLine: 'line-through' },
+  cloud: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm, marginTop: space.xs },
+  cell: { alignItems: 'center', justifyContent: 'center' },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: stickerShop.cloudFadeHeight },
+  seeAll: { alignSelf: 'center', minHeight: stickerShop.seeAllHeight, justifyContent: 'center' },
   message: { gap: space.md, paddingVertical: space.xxl },
   center: { textAlign: 'center', color: colors.muted },
 });

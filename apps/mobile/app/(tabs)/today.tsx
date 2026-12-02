@@ -208,7 +208,10 @@ export default function TodayScreen() {
         poppingSlots={poppingSlots}
         celebratePublish={celebratePublish}
         featuredPack={featuredPack}
-        onOpenPack={(slug) => router.push({ pathname: '/stickers/pack/[slug]', params: { slug } })}
+        // The shop goes under the pack (the anchor, stickers/_layout), so back from the pack lands in the shop.
+        onOpenPack={(slug) =>
+          router.push({ pathname: '/stickers/pack/[slug]', params: { slug } }, { withAnchor: true })
+        }
         // Previous day (‹ or a swipe right) opens the day before this jar's date, in its own zone (Joff); there is
         // no next day. `via: 'step'` fades the day page in, so it doesn't slide in against the swipe.
         step={{

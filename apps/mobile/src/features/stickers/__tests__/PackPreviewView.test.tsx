@@ -27,7 +27,6 @@ async function setup(over: Partial<PackPreviewViewProps>) {
     onRetry: jest.fn(),
     onBuy: jest.fn(),
     onShare: jest.fn(),
-    onOpenShop: jest.fn(),
     ...over,
   };
   await render(<PackPreviewView {...props} />);
@@ -35,66 +34,68 @@ async function setup(over: Partial<PackPreviewViewProps>) {
 }
 
 describe('PackPreviewView', () => {
-  it('sells a pack on sale at the store price', async () => {
+  it('sells a paid pack with its store price in the pill beside the name', async () => {
     const props = await setup({ price: '₱49' });
     expect(screen.getByText('Pinoy Life')).toBeTruthy();
-    expect(screen.getByText('Yours to keep. Friends see your stickers for free.')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Get Pinoy Life · ₱49'));
+    const get = screen.getByRole('button', { name: 'Get Pinoy Life · ₱49' });
+    expect(get).toHaveTextContent('₱49');
+    expect(screen.queryByText('Free for now')).toBeNull();
+    await fireEvent.press(get);
     expect(props.onBuy).toHaveBeenCalledTimes(1);
   });
 
-  it('offers nothing to buy without a store price, or for a pack the user has', async () => {
+  it('shows Owned or Earned instead of Get once the pack is yours, and nothing to buy without a price', async () => {
+    await setup({ pack: pack('everyday'), price: '₱49' });
+    expect(screen.queryByTestId('pack-preview-buy')).toBeNull();
+    expect(screen.getByTestId('pack-preview-owned')).toHaveTextContent('Owned');
+    await setup({ pack: pack('milestones') });
+    expect(screen.getByTestId('pack-preview-owned')).toHaveTextContent('Earned');
     await setup({});
     expect(screen.queryByTestId('pack-preview-buy')).toBeNull();
     expect(screen.getByText('This pack isn’t for sale right now.')).toBeTruthy();
-    await setup({ pack: pack('everyday'), price: '₱49' });
-    expect(screen.queryByTestId('pack-preview-buy')).toBeNull();
-    expect(screen.getByText('You have this pack. Find it in the Stickers tool.')).toBeTruthy();
   });
 
-  it('links to the sticker shop from any pack, bought or not, once the pack has loaded', async () => {
-    for (const slug of ['pinoy-life', 'everyday']) {
-      const props = await setup({ pack: pack(slug), price: '₱49' });
-      const link = screen.getByRole('button', { name: 'Browse all sticker packs' });
-      expect(link).toHaveProp('accessibilityHint', 'Opens the sticker shop');
-      await fireEvent.press(link);
-      expect(props.onOpenShop).toHaveBeenCalledTimes(1);
-    }
-    await setup({ pack: undefined });
-    expect(screen.queryByTestId('pack-preview-shop')).toBeNull();
-  });
-
-  it('while the pack is free, strikes the store price through and claims it with Get', async () => {
-    const props = await setup({ pack: { ...pack('pinoy-life'), free: true }, price: '₱49' });
+  it('while the pack is free, says Free with the store price struck through, inside the pill only', async () => {
+    const props = await setup({ pack: { ...withStickers('pinoy-life', 30), free: true }, price: '₱49' });
+    const get = screen.getByRole('button', { name: 'Get Pinoy Life for free, usually ₱49' });
+    expect(get).toHaveTextContent('Free₱49');
     const was = screen.getByTestId('pack-preview-was');
     expect(was).toHaveTextContent('₱49');
     expect(was).toHaveStyle({ textDecorationLine: 'line-through' });
-    expect(was.props.accessibilityLabel).toBe('Usually ₱49');
-    expect(screen.getByText('Free for now')).toBeTruthy();
-    expect(screen.queryByText('Get Pinoy Life · ₱49')).toBeNull();
-    expect(screen.getByText('Free for now. Yours to keep after that.')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Get Pinoy Life for free'));
+    expect(screen.queryByText('Free for now')).toBeNull();
+    await fireEvent.press(get);
     expect(props.onBuy).toHaveBeenCalledTimes(1);
+    // Below the header the only control is See all.
+    expect(screen.getAllByRole('button').map((b) => b.props.testID)).toEqual([
+      'pack-preview-back',
+      'pack-preview-share',
+      'pack-preview-buy',
+      'pack-preview-show-all',
+    ]);
     // Without a store price it is still free, just with nothing to strike through.
     await setup({ pack: { ...pack('pinoy-life'), free: true } });
     expect(screen.queryByTestId('pack-preview-was')).toBeNull();
-    expect(screen.getByText('Get Pinoy Life for free')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Get Pinoy Life for free' })).toHaveTextContent('Free');
   });
 
   it('shows the first twelve stickers and every one after See all', async () => {
     const samples = () => screen.getByTestId('pack-preview-stickers').children.length;
     await setup({ pack: withStickers('pinoy-life', 30), price: '₱49' });
     expect(samples()).toBe(12);
+    // The last row fades out under See all; the fade goes once every sticker shows.
+    expect(screen.getByTestId('pack-preview-fade')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'See all 30 stickers' }));
     expect(samples()).toBe(30);
+    expect(screen.queryByTestId('pack-preview-fade')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Show fewer' }));
     expect(samples()).toBe(12);
     await setup({ pack: withStickers('pinoy-life', 12), price: '₱49' });
     expect(samples()).toBe(12);
     expect(screen.queryByTestId('pack-preview-show-all')).toBeNull();
+    expect(screen.queryByTestId('pack-preview-fade')).toBeNull();
   });
 
-  it('shows a failed purchase under the button and disables it while buying', async () => {
+  it('shows a failed purchase under the name and disables Get while buying', async () => {
     await setup({ price: '₱49', buyFailed: true });
     expect(screen.getByText('That didn’t go through. Try again in a moment.')).toBeTruthy();
     await setup({ price: '₱49', buying: true });
@@ -109,9 +110,9 @@ describe('PackPreviewView', () => {
     expect(spots).toHaveLength(5);
     // Over twice a card sticker's 44 points, so the cover reads as a big cluster.
     expect(spots.every((spot) => size(spot).height >= 84)).toBe(true);
-    // The title, price and button stay as they were.
+    // The title and Get stay as they were.
     expect(screen.getByText('Pinoy Life')).toBeTruthy();
-    expect(screen.getByText('Get Pinoy Life · ₱49')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Get Pinoy Life · ₱49' })).toBeTruthy();
   });
 
   it('fills the cover for small packs, bigger as the pack gets smaller', async () => {
