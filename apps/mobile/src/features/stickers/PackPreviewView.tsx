@@ -74,6 +74,11 @@ export function PackPreviewView({
   const sampleHeight = showAll ? stickerShop.browseSampleHeight : stickerShop.cloudSampleHeight;
   const shown = ready ? (showAll ? pack.stickers : pack.stickers.slice(0, PREVIEW_STICKERS)) : [];
   const more = ready ? pack.stickers.length - PREVIEW_STICKERS : 0;
+  const seeAllLabel = ready
+    ? showAll
+      ? t('packPreview.showFewer')
+      : t('packPreview.showAll', { count: pack.stickers.length })
+    : '';
 
   return (
     <View style={styles.screen} testID="pack-preview">
@@ -179,14 +184,13 @@ export function PackPreviewView({
               {more > 0 ? (
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel={seeAllLabel}
                   onPress={() => setShowAll((all) => !all)}
                   hitSlop={hitSlopFor(undefined, stickerShop.seeAllHeight)}
                   style={styles.seeAll}
                   testID="pack-preview-show-all"
                 >
-                  <Text style={[textStyle('bodyMedium', '700'), { color: colors.brandText }]}>
-                    {showAll ? t('packPreview.showFewer') : t('packPreview.showAll', { count: pack.stickers.length })}
-                  </Text>
+                  <Text style={[textStyle('bodyMedium', '700'), { color: colors.brandText }]}>{seeAllLabel}</Text>
                 </Pressable>
               ) : null}
             </>
