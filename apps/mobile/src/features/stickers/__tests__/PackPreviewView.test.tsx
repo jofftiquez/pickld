@@ -64,6 +64,36 @@ describe('PackPreviewView', () => {
     expect(screen.queryByTestId('pack-preview-shop')).toBeNull();
   });
 
+  it('while the pack is free, strikes the store price through and claims it with Get', async () => {
+    const props = await setup({ pack: { ...pack('pinoy-life'), free: true }, price: '₱49' });
+    const was = screen.getByTestId('pack-preview-was');
+    expect(was).toHaveTextContent('₱49');
+    expect(was).toHaveStyle({ textDecorationLine: 'line-through' });
+    expect(was.props.accessibilityLabel).toBe('Usually ₱49');
+    expect(screen.getByText('Free for now')).toBeTruthy();
+    expect(screen.queryByText('Get Pinoy Life · ₱49')).toBeNull();
+    expect(screen.getByText('Free for now. Yours to keep after that.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Get Pinoy Life for free'));
+    expect(props.onBuy).toHaveBeenCalledTimes(1);
+    // Without a store price it is still free, just with nothing to strike through.
+    await setup({ pack: { ...pack('pinoy-life'), free: true } });
+    expect(screen.queryByTestId('pack-preview-was')).toBeNull();
+    expect(screen.getByText('Get Pinoy Life for free')).toBeTruthy();
+  });
+
+  it('shows the first twelve stickers and every one after See all', async () => {
+    const samples = () => screen.getByTestId('pack-preview-stickers').children.length;
+    await setup({ pack: withStickers('pinoy-life', 30), price: '₱49' });
+    expect(samples()).toBe(12);
+    await fireEvent.press(screen.getByRole('button', { name: 'See all 30 stickers' }));
+    expect(samples()).toBe(30);
+    await fireEvent.press(screen.getByRole('button', { name: 'Show fewer' }));
+    expect(samples()).toBe(12);
+    await setup({ pack: withStickers('pinoy-life', 12), price: '₱49' });
+    expect(samples()).toBe(12);
+    expect(screen.queryByTestId('pack-preview-show-all')).toBeNull();
+  });
+
   it('shows a failed purchase under the button and disables it while buying', async () => {
     await setup({ price: '₱49', buyFailed: true });
     expect(screen.getByText('That didn’t go through. Try again in a moment.')).toBeTruthy();

@@ -21,6 +21,25 @@ describe('buildShop', () => {
     ]);
   });
 
+  it('while the shop gives packs away, makes every pack on sale that the user lacks free, and nothing else', () => {
+    const free = (shop: ReturnType<typeof buildShop>) =>
+      [shop.seasonal, ...shop.forYou, ...shop.yours].flatMap((p) => (p?.free ? [p.slug] : []));
+    // Barkada is bought; Work From Wherever has a store product even though the store can't price it yet.
+    const giveaway = buildShop(
+      shopPackRows(['everyday', 'milestones', 'barkada']),
+      shopStickerRows(),
+      null,
+      NOV,
+      '',
+      true,
+    );
+    expect(free(giveaway)).toEqual(['christmas-2026', 'pinoy-life', 'work-from-wherever', 'pet-parent']);
+    expect(free(buildShop(shopPackRows(), shopStickerRows(), null, NOV))).toEqual([]);
+    // After its season the Christmas pack isn't sold, so it isn't given away either.
+    const january = buildShop(shopPackRows(), shopStickerRows(), null, new Date('2027-01-02T00:00:00Z'), '', true);
+    expect(free(january)).not.toContain('christmas-2026');
+  });
+
   it('leads "For you" with packs matching more onboarding answers, and names up to two of the answers', () => {
     // Pets matches one pack; Barkada and Work each match one. Pinoy Life matches nothing.
     const shop = buildShop(shopPackRows(), shopStickerRows(), answers(['barkada'], ['work', 'pets']), NOV);

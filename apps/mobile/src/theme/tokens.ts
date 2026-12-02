@@ -648,6 +648,7 @@ export const stickerShop = {
   heroRadius: 40,
   heroStageHeight: 226,
   cloudSampleHeight: 36,
+  browseSampleHeight: 72, // Pack preview after See all: every sticker, big enough to look at one by one
 } as const;
 
 // My stickers (MyStickers, FR-STK-08): each pack row has a drag grip, a tinted tile with its first sticker

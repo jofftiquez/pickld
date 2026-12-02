@@ -27,6 +27,8 @@ export type ShopPack = {
   tags: string[];
   /** The user may use it (free, earned or bought). */
   owned: boolean;
+  /** Get claims it for free right now (app_settings.packs_free, 0187): on sale and not the user's yet. */
+  free: boolean;
   /** Sold right now: a paid pack inside its sale window. */
   onSale: boolean;
   /** When the sale window closes (seasonal packs), as an ISO timestamp. */
@@ -68,7 +70,8 @@ export function matchesQuery(pack: ShopPack, query: string): boolean {
   return [pack.name, ...pack.labels, ...pack.tags].some((text) => fold(text).includes(q));
 }
 
-export function buildPacks(packRows: unknown[], stickerRows: unknown[], now: Date): ShopPack[] {
+/** `packsFree`: the shop gives paid packs away right now (packs_free(), 0187). */
+export function buildPacks(packRows: unknown[], stickerRows: unknown[], now: Date, packsFree = false): ShopPack[] {
   const stickers = parseAll(stickerRowSchema, stickerRows);
   return parseAll(shopPackRowSchema, packRows)
     .sort((a, b) => a.sort - b.sort)
@@ -86,6 +89,7 @@ export function buildPacks(packRows: unknown[], stickerRows: unknown[], now: Dat
         labels: own.map((s) => s.label),
         tags: [...new Set(own.flatMap((s) => s.tags))],
         owned: pack.pack_usable === true,
+        free: packsFree && pack.pack_usable !== true && isOnSale(pack, now),
         onSale: isOnSale(pack, now),
         availableTo: pack.available_to,
       };
@@ -97,8 +101,15 @@ export function buildPacks(packRows: unknown[], stickerRows: unknown[], now: Dat
  * Arranges the shop. `answers` is the user's onboarding_answers row (or null); `query` filters every section
  * by pack name, sticker words and tags.
  */
-export function buildShop(packRows: unknown[], stickerRows: unknown[], answers: unknown, now: Date, query = ''): Shop {
-  const packs = buildPacks(packRows, stickerRows, now).filter((pack) => matchesQuery(pack, query));
+export function buildShop(
+  packRows: unknown[],
+  stickerRows: unknown[],
+  answers: unknown,
+  now: Date,
+  query = '',
+  packsFree = false,
+): Shop {
+  const packs = buildPacks(packRows, stickerRows, now, packsFree).filter((pack) => matchesQuery(pack, query));
   const parsed = answersRowSchema.safeParse(answers);
   const picked: ShopReason[] = parsed.success
     ? [

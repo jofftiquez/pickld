@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -16,14 +17,17 @@ import { COVER_LAYOUTS, PackArt } from './PackArt';
 import type { ShopPack } from './shop';
 import type { PackThumb } from './usePackThumbs';
 
-/** How many stickers the cloud shows before "+N more" (PackPreview). */
+/** How many stickers the cloud shows before "See all" (PackPreview). */
 export const PREVIEW_STICKERS = 12;
 
 export type PackPreviewViewProps = {
   /** Undefined while loading; null when no pack has this slug. */
   pack: ShopPack | null | undefined;
   failed?: boolean;
-  /** The store's price for the pack, or undefined when the store has none (nothing to buy). */
+  /**
+   * The store's price for the pack, or undefined when the store has none (nothing to buy). While the pack is free
+   * (pack.free, 0187) it shows struck through beside "Free for now".
+   */
   price?: string;
   buying?: boolean;
   buyFailed?: boolean;
@@ -33,6 +37,7 @@ export type PackPreviewViewProps = {
   insets: EdgeInsets;
   onBack: () => void;
   onRetry: () => void;
+  /** Buys the pack, or claims it when it's free right now (pack.free). */
   onBuy: () => void;
   onShare: () => void;
   /** Opens the sticker shop (the Stickers page's Shop tab). */
@@ -41,8 +46,9 @@ export type PackPreviewViewProps = {
 
 /**
  * Pack preview (PackPreview; FR-STK-07): a cover of the pack's stickers, large, on its color (no photo, D-81),
- * its story, a like heart with its count, its stickers and \"Get <pack> · <price>\". Locked tabs in the Stickers tool and every pack in the
- * shop open it.
+ * its story, a like heart with its count, its first stickers with \"See all\" for the rest, and \"Get <pack> · <price>\"
+ * (or the price struck through, \"Free for now\" and \"Get <pack> for free\" while the shop gives packs away, 0187).
+ * Locked tabs in the Stickers tool and every pack in the shop open it.
  */
 export function PackPreviewView({
   pack,
@@ -62,8 +68,9 @@ export function PackPreviewView({
   const { t } = useTranslation();
   const ready = pack !== undefined && pack !== null;
   const tint = ready ? (stickerTool.packTint[pack.slug] ?? stickerTool.packTintDefault) : colors.background;
-  const shown = ready ? pack.stickers.slice(0, PREVIEW_STICKERS) : [];
-  const more = ready ? pack.stickers.length - shown.length : 0;
+  const [showAll, setShowAll] = useState(false);
+  const shown = ready ? (showAll ? pack.stickers : pack.stickers.slice(0, PREVIEW_STICKERS)) : [];
+  const more = ready ? pack.stickers.length - PREVIEW_STICKERS : 0;
   const canBuy = ready && !pack.owned && pack.onSale && !!pack.productId && !!price;
 
   return (
@@ -138,14 +145,23 @@ export function PackPreviewView({
                 testID="pack-preview-stickers"
               >
                 {shown.map((sticker) => (
-                  <Sample key={sticker.asset} sticker={sticker} height={stickerShop.cloudSampleHeight} />
+                  <Sample
+                    key={sticker.asset}
+                    sticker={sticker}
+                    height={showAll ? stickerShop.browseSampleHeight : stickerShop.cloudSampleHeight}
+                  />
                 ))}
-                {more > 0 ? (
-                  <Text style={[textStyle('bodyMedium', '700'), styles.more]}>
-                    {t('packPreview.more', { count: more })}
-                  </Text>
-                ) : null}
               </View>
+              {more > 0 ? (
+                <SecondaryButton
+                  variant="outline"
+                  label={
+                    showAll ? t('packPreview.showFewer') : t('packPreview.showAll', { count: pack.stickers.length })
+                  }
+                  onPress={() => setShowAll((all) => !all)}
+                  testID="pack-preview-show-all"
+                />
+              ) : null}
               <View style={styles.shopLink}>
                 <ListRow
                   label={t('packPreview.allPacks')}
@@ -166,6 +182,34 @@ export function PackPreviewView({
             <Text style={[textStyle('bodyMedium', '700'), styles.center, { color: colors.brandText }]}>
               {t('packPreview.owned')}
             </Text>
+          ) : pack.free ? (
+            <>
+              <View style={styles.free} testID="pack-preview-free">
+                {price ? (
+                  <Text
+                    accessibilityLabel={t('packPreview.usually', { price })}
+                    style={[textStyle('bodyMedium', '700'), styles.was]}
+                    testID="pack-preview-was"
+                  >
+                    {price}
+                  </Text>
+                ) : null}
+                <Text style={[textStyle('bodyMedium', '800'), { color: colors.brandText }]}>
+                  {t('stickerShop.freeForNow')}
+                </Text>
+              </View>
+              <PrimaryButton
+                label={buying ? t('packPreview.buying') : t('packPreview.claim', { name: pack.name })}
+                onPress={onBuy}
+                disabled={buying}
+                testID="pack-preview-buy"
+              />
+              <Text
+                style={[textStyle('label', '400'), styles.center, { color: buyFailed ? colors.danger : colors.muted }]}
+              >
+                {buyFailed ? t('packPreview.buyFailed') : t('packPreview.claimKeep')}
+              </Text>
+            </>
           ) : canBuy ? (
             <>
               <PrimaryButton
@@ -228,9 +272,10 @@ const styles = StyleSheet.create({
     rowGap: space.xs,
     marginTop: space.xs,
   },
-  more: { color: colors.muted, paddingHorizontal: space.sm },
   shopLink: { marginTop: space.sm, borderTopWidth: 1, borderTopColor: colors.divider },
   footer: { paddingHorizontal: space.xl, paddingTop: space.md, gap: space.sm, backgroundColor: colors.background },
+  free: { flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', gap: space.sm },
+  was: { color: colors.muted, textDecorationLine: 'line-through' },
   message: { gap: space.md, paddingVertical: space.xxl },
   center: { textAlign: 'center', color: colors.muted },
 });

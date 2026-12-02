@@ -14,6 +14,7 @@ function pack(slug: string, over: Partial<ShopPack> = {}): ShopPack {
     labels: ['A'],
     tags: [],
     owned: false,
+    free: false,
     onSale: true,
     availableTo: null,
     ...over,

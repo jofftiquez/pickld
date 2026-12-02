@@ -67,6 +67,26 @@ describe('StickerShopView', () => {
     expect(props.onOpenPack).toHaveBeenCalledWith(expect.objectContaining({ slug: 'barkada' }));
   });
 
+  it('while the shop gives packs away, says Free for now beside the store price struck through', async () => {
+    await setup({ shop: buildShop(shopPackRows(), shopStickerRows(), answers(['barkada'], ['work']), NOV, '', true) });
+    const row = within(screen.getByTestId('sticker-shop-for-you'));
+    expect(row.getAllByRole('button').map((b) => b.props.accessibilityLabel as string)).toEqual([
+      'Barkada, 2 stickers, free for now, usually ₱49',
+      'Work From Wherever, 2 stickers, free for now',
+      'Pinoy Life, 2 stickers, free for now, usually ₱49',
+      'Pet Parent, 1 sticker, free for now, usually ₱99',
+    ]);
+    const card = within(screen.getByTestId('sticker-shop-pack-pet-parent'));
+    expect(card.getByText('Free for now')).toBeTruthy();
+    expect(card.getByTestId('sticker-shop-was-pet-parent')).toHaveStyle({ textDecorationLine: 'line-through' });
+    expect(card.getByTestId('sticker-shop-was-pet-parent')).toHaveTextContent('₱99');
+    const banner = within(screen.getByTestId('sticker-shop-seasonal-christmas-2026'));
+    expect(banner.getByText('Free for now')).toBeTruthy();
+    expect(banner.getByTestId('sticker-shop-was')).toHaveTextContent('₱49');
+    // Packs the user has say Owned, as before.
+    expect(within(screen.getByTestId('sticker-shop-pack-everyday')).getByText('Owned')).toBeTruthy();
+  });
+
   it('marks owned packs Owned and earned packs Earned under "Yours"', async () => {
     await setup();
     expect(within(screen.getByTestId('sticker-shop-pack-everyday')).getByText('Owned')).toBeTruthy();
