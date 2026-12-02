@@ -86,11 +86,9 @@
     "back": "Back",
     "titleLabel": "{{weekday}}, {{date}}",
     "grid": "This day’s moments",
-    "inJar": "in this jar",
-    "inJarReaders_one": "in this jar · {{count}} reader",
-    "inJarReaders_other": "in this jar · {{count}} readers",
+    "jarCount": "{{count}} of {{total}}",
+    "jarPublished": "{{moments}}, published",
     "publishHint": "Review this day’s jar and choose who can see it",
-    "viewJar": "View jar",
     "viewJarHint": "Opens this day’s jar page",
     "past": {
       "fillingTitle": "Past day · Added later",

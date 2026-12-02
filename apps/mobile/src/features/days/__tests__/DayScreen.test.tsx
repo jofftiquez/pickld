@@ -224,8 +224,7 @@ describe('Day page route', () => {
     expect(screen.getByTestId('screen-title')).toHaveTextContent('Sunday');
     expect(screen.getByTestId('day-subtitle')).toHaveTextContent('Nov 8, 2026');
     expect(screen.queryByTestId('today-my-days')).toBeNull();
-    expect(screen.getByText('2 of 8 moments')).toBeTruthy();
-    expect(screen.getByText('in this jar · 12 readers')).toBeTruthy();
+    expect(screen.getByLabelText('2 of 8 moments')).toBeTruthy();
     expect(screen.queryByText(/Now/)).toBeNull();
   });
 
@@ -342,29 +341,27 @@ describe('Day page route', () => {
     expect(screen).toHavePathname('/day/2026-11-08');
   });
 
-  it('a published jar shows Published instead of Publish', async () => {
+  // Joff: a published past day's slim card is the way to its jar page (D-153), with a check instead of Publish.
+  it('a published jar’s card shows the check and opens its jar page', async () => {
     await renderRouter(routes, { initialUrl: '/day/2026-11-07', wrapper });
     expect(screen.queryByTestId('today-publish')).toBeNull();
-    expect(screen.getByTestId('today-published')).toBeTruthy();
-  });
-
-  it('a published jar offers View jar, which opens its jar page (D-153)', async () => {
-    await renderRouter(routes, { initialUrl: '/day/2026-11-07', wrapper });
-    const viewJar = screen.getByRole('button', { name: 'View jar' });
-    expect(viewJar.props.accessibilityHint).toBe('Opens this day’s jar page');
-    await fireEvent.press(viewJar);
+    expect(screen.getByTestId('day-published', { includeHiddenElements: true })).toBeTruthy();
+    const card = screen.getByRole('button', { name: '1 of 8 moments, published' });
+    expect(card.props.accessibilityHint).toBe('Opens this day’s jar page');
+    await fireEvent.press(card);
     expect(screen).toHavePathname('/jar/jar-7');
     expect(screen.getByText('jar jar-7')).toBeTruthy();
   });
 
-  it('an unpublished jar has no View jar', async () => {
+  it('an unpublished jar’s card opens nothing and has no check', async () => {
     await renderRouter(routes, { initialUrl: '/day/2026-11-08', wrapper });
-    expect(screen.queryByRole('button', { name: 'View jar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /of 8 moments/ })).toBeNull();
+    expect(screen.queryByTestId('day-published', { includeHiddenElements: true })).toBeNull();
   });
 
   it('a day without a jar has nothing to publish yet', async () => {
     await renderRouter(routes, { initialUrl: '/day/2026-11-03', wrapper });
-    expect(screen.getByTestId('today-publish').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.queryByTestId('today-publish')).toBeNull();
     await fireEvent.press(screen.getByTestId('tile-whereami'));
     expect(await screen.findByTestId('gallery-grid')).toBeTruthy();
     expect(screen).toHavePathname('/day/2026-11-03');
@@ -379,7 +376,7 @@ describe('Day page route', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Previous day, Sat, Nov 7' }));
     expect(screen).toHavePathname('/day/2026-11-07');
     expect(screen.getByTestId('screen-title')).toHaveTextContent('Saturday');
-    expect(screen.getByText('1 of 8 moments')).toBeTruthy();
+    expect(screen.getByLabelText('1 of 8 moments, published')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Previous day, Fri, Nov 6' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Next day, Sat, Nov 7' }));
     expect(screen).toHavePathname('/day/2026-11-07');

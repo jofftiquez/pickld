@@ -20,6 +20,7 @@ import type { Visibility } from '@/features/publish/publishJar';
 import { DayHeader } from './DayHeader';
 import { JarCard } from './JarCard';
 import { OfflineBanner } from './OfflineBanner';
+import { PastDayJarCard } from './PastDayJarCard';
 import { PublishBurst } from './PublishBurst';
 import { TilePop } from './TilePop';
 import { TodayHeader } from './TodayHeader';
@@ -77,15 +78,16 @@ export type TodayViewProps = {
   onOpenDraft?: (queueId: number) => void;
   /** Opens Publish review (M3-01); null or missing disables the jar card's Publish. */
   onPublish?: (() => void) | null;
-  /** A published jar (M3-02, TodayPublished): the card's Published chip, likes and "Published 10:10 PM · Readers". */
+  /** A published jar (M3-02, TodayPublished): the card's Published chip, likes and "Published 10:10 PM · Readers";
+   * on a past day, the check. */
   published?: { visibility: Visibility; publishedAt: string; likeCount: number } | null;
-  /** The Published chip and line: open the jar's visibility menu. */
+  /** Today's Published chip and line: open the jar's visibility menu. */
   onOpenVisibility?: () => void;
   /**
    * A past day instead of today: the day page (D-55, FR-DAY-02; app/day/[date].tsx). The header shows that
    * date and Back instead of the greeting, nothing is the Now tile, and the page sits above the tab bar.
-   * `onViewJar` (a published jar, D-153) puts View jar on the jar card. A past day (D-156) sits on warm paper
-   * with the past-day tag on the header's date line.
+   * The jar card is the slim PastDayJarCard (Joff); `onViewJar` (a published jar, D-153) makes the whole card
+   * open its Jar page. A past day (D-156) sits on warm paper with the past-day tag on the header's date line.
    */
   day?: { date: string; onBack: () => void; onViewJar?: () => void } | null;
   /** Slots that just filled: their tiles pop in (D-58; `useFillPops`). */
@@ -256,26 +258,35 @@ export function TodayView({
             </View>
           ) : null}
           <View style={suspension || offlineCount !== null || zoneBanner ? styles.cardUnderBanner : styles.card}>
-            <JarCard
-              count={count}
-              readerCount={readerCount}
-              lidColor={lidColor}
-              firstDay={!day && hasAnyJar === false && count === 0}
-              pastDay={day !== null}
-              onViewJar={day?.onViewJar}
-              onPublish={onPublish}
-              published={
-                published
-                  ? {
-                      visibility: published.visibility,
-                      likeCount: published.likeCount,
-                      time: formatTime(new Date(published.publishedAt), tz),
-                    }
-                  : null
-              }
-              onOpenVisibility={onOpenVisibility}
-              closeLid={celebratePublish}
-            />
+            {day ? (
+              <PastDayJarCard
+                count={count}
+                lidColor={lidColor}
+                published={published !== null}
+                onViewJar={day.onViewJar}
+                onPublish={onPublish}
+                closeLid={celebratePublish}
+              />
+            ) : (
+              <JarCard
+                count={count}
+                readerCount={readerCount}
+                lidColor={lidColor}
+                firstDay={hasAnyJar === false && count === 0}
+                onPublish={onPublish}
+                published={
+                  published
+                    ? {
+                        visibility: published.visibility,
+                        likeCount: published.likeCount,
+                        time: formatTime(new Date(published.publishedAt), tz),
+                      }
+                    : null
+                }
+                onOpenVisibility={onOpenVisibility}
+                closeLid={celebratePublish}
+              />
+            )}
           </View>
           {dayLine ? <View style={styles.dayLine}>{dayLine}</View> : null}
           {guideTip ? <View style={styles.guideTip}>{guideTip}</View> : null}

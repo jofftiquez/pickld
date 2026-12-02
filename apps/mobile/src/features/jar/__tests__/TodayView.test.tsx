@@ -607,7 +607,7 @@ describe('TodayView for a past day', () => {
     expect(screen.getByLabelText('This day’s moments')).toBeTruthy();
   });
 
-  it('says "in this jar", never shows the first-day card, and the tag says "Added later" while slots are empty', async () => {
+  it('an empty day: the slim card says "0 of 8" only, never the first-day card; the tag says "Added later"', async () => {
     await renderToday({
       hasAnyJar: false,
       readerCount: 12,
@@ -615,8 +615,13 @@ describe('TodayView for a past day', () => {
       day: { date: '2026-11-08', onBack: jest.fn() },
     });
     expect(screen.queryByText('Your first jar')).toBeNull();
-    expect(screen.getByText('0 of 8 moments')).toBeTruthy();
-    expect(screen.getByText('in this jar · 12 readers')).toBeTruthy();
+    const card = within(screen.getByTestId('jar-card'));
+    expect(card.getByText('0 of 8')).toBeTruthy();
+    expect(card.getByLabelText('0 of 8 moments')).toBeTruthy();
+    // Nothing to publish or open, and no readers line.
+    expect(screen.queryByText(/readers/)).toBeNull();
+    expect(screen.queryByTestId('today-publish')).toBeNull();
+    expect(card.queryByRole('button')).toBeNull();
     expect(screen.getByTestId('past-day-title')).toHaveTextContent('Past day · Added later');
     expect(
       screen.getByLabelText('This is a past day, not today. Moments you add here show as “Added later”.'),
@@ -656,6 +661,59 @@ describe('TodayView for a past day', () => {
     });
     expect(screen.getByTestId('past-day-title')).toHaveTextContent(/^Past day$/);
     expect(screen.getByLabelText('This is a past day, not today. Every moment is in this jar.')).toBeTruthy();
+  });
+
+  // Joff: a past day's card is slim, as nobody reads it when scrolling back.
+  it('a published day: the whole slim card opens the jar, with the count and a check and nothing else', async () => {
+    const onViewJar = jest.fn();
+    const onOpenVisibility = jest.fn();
+    await renderToday({
+      hasAnyJar: true,
+      readerCount: 12,
+      tiles: pastTiles(),
+      published: { visibility: 'readers', publishedAt: '2026-11-08T13:05:00Z', likeCount: 21 },
+      onOpenVisibility,
+      day: { date: '2026-11-08', onBack: jest.fn(), onViewJar },
+    });
+    const card = screen.getByRole('button', { name: '2 of 8 moments, published' });
+    expect(card.props.accessibilityHint).toBe('Opens this day’s jar page');
+    expect(card).toHaveTextContent('2 of 8', withoutIcons);
+    expect(screen.getByTestId('day-published', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('jar-lid', { includeHiddenElements: true })).toBeTruthy();
+    // Today's words and buttons stay off it.
+    for (const gone of [/likes?/, /Published/, /Readers/, /View jar/]) expect(screen.queryByText(gone)).toBeNull();
+    expect(screen.queryByTestId('today-published')).toBeNull();
+    expect(screen.queryByTestId('today-publish')).toBeNull();
+    await fireEvent.press(card);
+    expect(onViewJar).toHaveBeenCalledTimes(1);
+    expect(onOpenVisibility).not.toHaveBeenCalled();
+  });
+
+  it('an unpublished day: no check, no lid, the card itself does nothing and Publish stays', async () => {
+    const onPublish = jest.fn();
+    await renderToday({
+      hasAnyJar: true,
+      tiles: pastTiles(),
+      onPublish,
+      day: { date: '2026-11-08', onBack: jest.fn() },
+    });
+    const card = within(screen.getByTestId('jar-card'));
+    expect(card.getByLabelText('2 of 8 moments')).toBeTruthy();
+    expect(screen.queryByTestId('day-published', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('jar-lid', { includeHiddenElements: true })).toBeNull();
+    // Publish is the card's only button.
+    expect(card.getAllByRole('button')).toHaveLength(1);
+    const publish = card.getByRole('button', { name: 'Publish' });
+    expect(publish.props.accessibilityHint).toBe('Review this day’s jar and choose who can see it');
+    await fireEvent.press(publish);
+    expect(onPublish).toHaveBeenCalledTimes(1);
+  });
+
+  it('Today keeps the full card: readers line, Publish, and no slim count', async () => {
+    await renderToday({ hasAnyJar: true, readerCount: 12, tiles: pastTiles() });
+    expect(screen.getByText('2 of 8 moments')).toBeTruthy();
+    expect(screen.getByText('in today’s jar · 12 readers')).toBeTruthy();
+    expect(screen.queryByText('2 of 8')).toBeNull();
   });
 
   it('offers Publish only when given one, and pads the bottom without the tab bar', async () => {
