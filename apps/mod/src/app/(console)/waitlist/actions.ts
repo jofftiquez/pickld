@@ -3,8 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { REMOVE_RESULTS, SEND_ERRORS, type RemoveResult, type SendResult } from '~/lib/waitlist';
-import { freshSupabase, supabase } from '~/lib/supabase';
+import { REMOVE_RESULTS, type RemoveResult, type SendResult } from '~/lib/waitlist';
+import { sendInviteCodes } from '~/lib/waitlistSend';
+import { supabase } from '~/lib/supabase';
 
 const Input = z.object({ email: z.string().trim().min(3).max(254), note: z.string().trim().min(1).max(500) });
 const Reply = z.object({ result: z.enum(REMOVE_RESULTS) });
@@ -29,7 +30,6 @@ export async function removeFromWaitlist(_prev: RemoveResult | null, form: FormD
 }
 
 const Count = z.coerce.number().int().min(1).max(500);
-const Sent = z.object({ sent: z.number(), total: z.number() });
 
 /**
  * Emails codes to the oldest people on the waitlist (INV-09) through the waitlist-send function, as the
@@ -38,7 +38,7 @@ const Sent = z.object({ sent: z.number(), total: z.number() });
 export async function sendCodes(_prev: SendResult | null, form: FormData): Promise<SendResult> {
   const count = Count.safeParse(form.get('count'));
   if (!count.success) return { result: 'invalid_input' };
-  return send({ count: count.data, resendExpired: form.get('resendExpired') === 'on' });
+  return sendInviteCodes({ count: count.data, resendExpired: form.get('resendExpired') === 'on' }, '/waitlist');
 }
 
 const Picked = z.array(z.string().min(3).max(254)).min(1).max(100);
@@ -50,21 +50,5 @@ const Picked = z.array(z.string().min(3).max(254)).min(1).max(100);
 export async function sendPicked(_prev: SendResult | null, form: FormData): Promise<SendResult> {
   const emails = Picked.safeParse([...new Set(form.getAll('email'))]);
   if (!emails.success) return { result: 'invalid_input' };
-  return send({ emails: emails.data });
-}
-
-async function send(body: { count: number; resendExpired: boolean } | { emails: string[] }): Promise<SendResult> {
-  const { data, error } = await (await freshSupabase()).functions.invoke('waitlist-send', { body });
-  revalidatePath('/waitlist');
-  if (!error) {
-    const sent = Sent.safeParse((data as { data?: unknown } | null)?.data).data;
-    return sent ? { result: 'sent', ...sent } : { result: 'unknown' };
-  }
-  // A refusal comes back as a non-2xx answer with { error: { code, details? } }.
-  const context = (error as { context?: unknown }).context;
-  const reply = context instanceof Response ? await context.json().catch(() => null) : null;
-  const failed = z.object({ error: z.object({ code: z.literal('send_failed'), details: Sent }) }).safeParse(reply).data;
-  if (failed) return { result: 'send_failed', ...failed.error.details };
-  const code = z.object({ error: z.object({ code: z.enum(SEND_ERRORS) }) }).safeParse(reply).data?.error.code;
-  return { result: code ?? 'unknown' };
+  return sendInviteCodes({ emails: emails.data }, '/waitlist');
 }

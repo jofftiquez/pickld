@@ -1,6 +1,7 @@
 // fn:waitlist-send (INV-09) with a stub email service and stub database calls. The SQL behind waitlist_release()
-// and waitlist_mark_sent() (earliest first, founders only, marking once) is pinned in pgTAP 143; this file covers
-// who may send, batching by 100, marking only what was sent, stopping at a failed batch, and the email itself.
+// and waitlist_mark_sent() (earliest first, founders only, marking once) is pinned in pgTAP 143, and for one account
+// (user_invite_release/mark_sent) in pgTAP 190; this file covers who may send, batching by 100, marking only what
+// was sent, stopping at a failed batch, and the email itself.
 import { assert, assertEquals, assertNotEquals, assertStringIncludes } from 'jsr:@std/assert@1';
 import { endDay, inviteEmail } from '../waitlist-send/email.ts';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../waitlist-send/handler.ts';
 
 const EXPIRES = '2026-11-29T15:30:00Z'; // Nov 29, 23:30 in Manila
+const USER = '6f1c2a4e-8b3d-4c5e-9a7f-1b2c3d4e5f60';
 
 function people(n: number): Released[] {
   return Array.from({ length: n }, (_, i) => ({
@@ -27,6 +29,8 @@ function setup(opts: { founder?: boolean | null; rows?: Released[]; failBatch?: 
   const calls = {
     release: [] as { count: number; resendExpired: boolean }[],
     releaseTo: [] as string[][],
+    releaseUser: [] as string[],
+    markedUser: [] as string[],
     batches: [] as { emails: OutgoingEmail[]; key: string }[],
     marked: [] as string[][],
   };
@@ -44,6 +48,15 @@ function setup(opts: { founder?: boolean | null; rows?: Released[]; failBatch?: 
     markSent: (_jwt, emails) => {
       calls.marked.push(emails);
       return Promise.resolve(emails.length);
+    },
+    // Like user_invite_release(): the first row, if the account still needs a code.
+    releaseUser: (_jwt, user) => {
+      calls.releaseUser.push(user);
+      return Promise.resolve((opts.rows ?? people(3)).slice(0, 1));
+    },
+    markUserSent: (_jwt, user) => {
+      calls.markedUser.push(user);
+      return Promise.resolve(1);
     },
     email: () => (opts.email === false ? null : { apiKey: 're_test', from: 'Pickld <hello@mail.pickld.me>' }),
     site: () => 'https://pickld.me',
@@ -91,17 +104,21 @@ Deno.test('only founders send, and nothing is released before the checks pass', 
       { emails: ['a'] },
       { emails: ['p0@example.com'], count: 1 },
       { emails: ['p0@example.com'], resendExpired: true },
+      { user: 'not-a-uuid' },
+      { user: USER, emails: ['p0@example.com'] },
       null,
     ]
   ) {
     const s = setup();
     assertEquals((await post(s.deps, body)).status, 400, JSON.stringify(body));
-    assertEquals(s.calls.release.length + s.calls.releaseTo.length, 0);
+    assertEquals(s.calls.release.length + s.calls.releaseTo.length + s.calls.releaseUser.length, 0);
   }
   for (const s of [signedOut, badJwt, moderator, get]) assertEquals(s.calls.release.length, 0);
   const notFounder = setup({ founder: false });
   assertEquals((await post(notFounder.deps, { emails: ['p0@example.com'] })).status, 403);
   assertEquals(notFounder.calls.releaseTo.length, 0);
+  assertEquals((await post(notFounder.deps, { user: USER })).status, 403);
+  assertEquals(notFounder.calls.releaseUser.length, 0);
 });
 
 Deno.test('without an email service nothing is released', async () => {
@@ -138,6 +155,28 @@ Deno.test('picked emails: only those who still need a code are emailed and marke
   const r2 = await post(again.deps, { emails: ['p1@example.com'] });
   assertEquals([r2.status, r2.json.data], [200, { sent: 0, total: 0 }], 'someone already sent a code gets nothing');
   assertEquals([again.calls.batches.length, again.calls.marked.length], [0, 0]);
+});
+
+Deno.test('one account: emailed the account version and marked by account, not by email', async () => {
+  const s = setup({ rows: people(1) });
+  const r = await post(s.deps, { user: USER });
+  assertEquals([r.status, r.json.data], [200, { sent: 1, total: 1 }]);
+  assertEquals([s.calls.releaseUser, s.calls.markedUser, s.calls.marked], [[USER], [USER], []]);
+  assertEquals(s.calls.release.length + s.calls.releaseTo.length, 0);
+  const email = s.calls.batches[0].emails[0];
+  assertEquals(email.to, ['p0@example.com']);
+  assertStringIncludes(email.text, 'Thanks for signing up for Pickld');
+  assert(!email.html.includes('waitlist'), 'someone with an account isn’t thanked for joining the waitlist');
+
+  const failed = setup({ rows: people(1), failBatch: 1 });
+  const r2 = await post(failed.deps, { user: USER });
+  assertEquals([r2.status, r2.json.error.details], [502, { sent: 0, total: 1 }]);
+  assertEquals(failed.calls.markedUser, [], 'an email that didn’t go out isn’t marked');
+
+  const none = setup({ rows: [] });
+  const r3 = await post(none.deps, { user: USER });
+  assertEquals([r3.status, r3.json.data], [200, { sent: 0, total: 0 }], 'an account that doesn’t need a code');
+  assertEquals([none.calls.batches.length, none.calls.markedUser.length], [0, 0]);
 });
 
 Deno.test('a failed batch stops the send; only earlier batches are marked', async () => {
@@ -177,6 +216,15 @@ Deno.test('the email has the code, the link and the end day in Manila time', () 
     assertStringIncludes(part, 'Nov 29, 2026');
   }
   assert(!e.text.includes('<'), 'the text part has no markup');
+  assertStringIncludes(e.text, 'joined the waitlist');
+
+  const a = inviteEmail('K7M2QX', EXPIRES, 'https://staging.example', 'account');
+  for (const part of [a.html, a.text]) {
+    assertStringIncludes(part, 'K7M2QX');
+    assertStringIncludes(part, 'https://staging.example/i/K7M2QX');
+    assertStringIncludes(part, 'Open Pickld and enter the code to get in. It works once, until Nov 29, 2026.');
+    assert(!part.includes('waitlist'), 'the account version never mentions the waitlist');
+  }
 });
 
 Deno.test('sendWithResend posts the batch with the key and throws on a refusal', async () => {

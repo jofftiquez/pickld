@@ -199,7 +199,8 @@
       "invite_code_create": "Made an invite code",
       "invite_code_off": "Switched an invite code off",
       "invite_code_on": "Switched an invite code on",
-      "broadcast_create": "Sent a broadcast"
+      "broadcast_create": "Sent a broadcast",
+      "user_invite_sent": "Emailed an invite code"
     },
     "guideline": "Guideline: {{guideline}}",
     "note": "Note: {{note}}",
@@ -428,6 +429,29 @@
         "own_account": "You can't pause your own invites.",
         "not_found": "That account no longer exists.",
         "unknown": "That didn't work. Try again."
+      }
+    },
+    "inviteCode": {
+      "title": "Invite code",
+      "waiting": "Signed up without a code and waiting to get in. Email them a one-use code; it lasts 14 days.",
+      "state": "Code",
+      "code": {
+        "none": "Not sent",
+        "sent": "Sent {{when}} · works until {{until}}",
+        "used": "Used (sent {{when}})",
+        "expired": "Ran out unused (sent {{when}})"
+      },
+      "source": "Sent from",
+      "fromWaitlist": "The waitlist (their email is on it)",
+      "fromPage": "This page",
+      "noEmail": "This account has no email, so it can't be sent a code.",
+      "send": "Email an invite code",
+      "sendAgain": "Email a new invite code",
+      "founders": "Founders only. Uses the waitlist invite email, worded for someone who already signed up.",
+      "results": {
+        "sent": "Code sent.",
+        "none": "They don't need a code: they're already in, or were sent one that still works.",
+        "send_failed": "The email service failed. Send again later; they keep the same code."
       }
     },
     "suspend": {

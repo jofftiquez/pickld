@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { FREEZE_RESULTS, type FreezeResult, type GrantResult } from '~/lib/invites';
 import { SUSPEND_RESULTS, type SuspendResult } from '~/lib/users';
 import { supabase } from '~/lib/supabase';
+import type { SendResult } from '~/lib/waitlist';
+import { sendInviteCodes } from '~/lib/waitlistSend';
 
 const Input = z.object({ user: z.uuid(), note: z.string().trim().min(1).max(500), lift: z.boolean() });
 const Reply = z.object({ result: z.enum(SUSPEND_RESULTS) });
@@ -56,4 +58,15 @@ export async function setInviteFreeze(_prev: FreezeResult | null, form: FormData
   if (error) return 'unknown';
   revalidatePath(`/users/${user}`);
   return z.object({ result: z.enum(FREEZE_RESULTS) }).safeParse(data).data?.result ?? 'unknown';
+}
+
+/**
+ * Emails an invite code to a waiting account (INV-09), such as someone who signed up in the app without a code
+ * and never joined the waitlist, through the same waitlist-send function as the Waitlist page: only founders can
+ * send, and an account that was already sent a working code gets nothing.
+ */
+export async function sendUserInviteCode(_prev: SendResult | null, form: FormData): Promise<SendResult> {
+  const user = z.uuid().safeParse(form.get('user'));
+  if (!user.success) return { result: 'invalid_input' };
+  return sendInviteCodes({ user: user.data }, `/users/${user.data}`);
 }

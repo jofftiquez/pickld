@@ -72,6 +72,25 @@ export async function loadUserInvites(client: SupabaseClient, id: string): Promi
   return UserInvites.nullable().parse(data);
 }
 
+// public.mod_user_invite_code() (0190): whether a waiting account was emailed an invite code, from its user page
+// or from the waitlist when its email is on it, and whether fn:waitlist-send would give it one now.
+const UserCode = z.object({
+  waiting: z.boolean(),
+  has_email: z.boolean(),
+  waitlist: z.boolean(),
+  code: z.enum(['sent', 'used', 'expired']).nullable(),
+  invited_at: z.string().nullable(),
+  expires_at: z.string().nullable(),
+  can_send: z.boolean(),
+});
+export type UserInviteCode = z.infer<typeof UserCode>;
+
+export async function loadUserInviteCode(client: SupabaseClient, id: string): Promise<UserInviteCode | null> {
+  const { data, error } = await client.rpc('mod_user_invite_code', { p_user: id });
+  if (error) throw new Error(error.message);
+  return UserCode.nullable().parse(data);
+}
+
 /** The last moment of a picked day (YYYY-MM-DD) in Manila, where the console shows its dates. */
 export function endOfDay(day: string): string {
   return `${day}T23:59:59+08:00`;

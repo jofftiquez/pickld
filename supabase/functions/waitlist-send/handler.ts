@@ -1,13 +1,17 @@
 // fn:waitlist-send (INV-09, FR-INV-04). The console's "Send codes" (the earliest N) and "Send code to selected" (the
-// emails a founder ticked on the list) call this with the founder's own JWT. waitlist_release() (0143) picks the
-// earliest people who still need a code, or waitlist_release_to() (0183) the ticked ones who still need one, and
-// gives each one a code; this function emails them through Resend, 100 to a request, and after each request
-// waitlist_mark_sent() records them and starts their codes' 14 days. If a request fails, the rest keep their codes
-// unsent, and the next send hands the same codes out again. Each request carries an idempotency key made from its
-// codes, so retrying a request Resend already took sends nothing twice.
+// emails a founder ticked on the list) call this with the founder's own JWT, and so does a user page's "Email an
+// invite code" (one waiting account). waitlist_release() (0143) picks the earliest people who still need a code,
+// waitlist_release_to() (0183) the ticked ones who still need one, or user_invite_release() (0190) the account if
+// it still needs one, and gives each one a code; this function emails them through Resend, 100 to a request, and
+// after each request waitlist_mark_sent() (or user_invite_mark_sent()) records them and starts their codes' 14 days.
+// If a request fails, the rest keep their codes unsent, and the next send hands the same codes out again. Each
+// request carries an idempotency key made from its codes, so retrying a request Resend already took sends nothing
+// twice.
 //
-// POST { count: 1–500, resendExpired?: boolean } | { emails: 1–100 }   (Authorization: Bearer <founder JWT>)
-//   → { data: { sent, total } }   total: how many got a code; ticked emails that don't need one are left out
+// POST { count: 1–500, resendExpired?: boolean } | { emails: 1–100 } | { user: uuid }
+//      (Authorization: Bearer <founder JWT>)
+//   → { data: { sent, total } }   total: how many got a code; ticked emails and accounts that don't need one are
+//                                 left out
 //   → { error: { code, message } }   400 invalid, 401 signed out, 403 not_founder or no_profile, 405 method,
 //                                    502 send_failed (details: { sent, total }), 503 email_not_configured
 import { z } from '../_shared/deps.ts';
@@ -17,6 +21,7 @@ import { inviteEmail } from './email.ts';
 export const sendInput = z.union([
   z.strictObject({ count: z.number().int().min(1).max(500), resendExpired: z.boolean().optional() }),
   z.strictObject({ emails: z.array(z.string().trim().min(3).max(254)).min(1).max(100) }),
+  z.strictObject({ user: z.uuid() }),
 ]);
 
 /**
@@ -49,6 +54,9 @@ export interface WaitlistSendDeps {
   release: (jwt: string, count: number, resendExpired: boolean) => Promise<Released[]>;
   releaseTo: (jwt: string, emails: string[]) => Promise<Released[]>;
   markSent: (jwt: string, emails: string[]) => Promise<number>;
+  /** user_invite_release() and user_invite_mark_sent() (0190): one waiting account, by id. */
+  releaseUser: (jwt: string, user: string) => Promise<Released[]>;
+  markUserSent: (jwt: string, user: string) => Promise<number>;
   email: () => { apiKey: string; from: string } | null;
   site: () => string;
   /** Sends one batch; throws when the service refuses it. */
@@ -90,15 +98,20 @@ export async function handleWaitlistSend(req: Request, deps: WaitlistSendDeps): 
   if (!founder) return fail(403, 'not_founder', 'Only founders can send waitlist codes.');
 
   const input = sendInput.safeParse(await readJson(req));
-  if (!input.success) return fail(400, 'invalid_input', 'Send 1 to 500 codes, or 1 to 100 picked emails, at a time.');
+  if (!input.success) {
+    return fail(400, 'invalid_input', 'Send 1 to 500 codes, 1 to 100 picked emails, or one account, at a time.');
+  }
   const config = deps.email();
   if (!config) return fail(503, 'email_not_configured', 'Email isn’t set up yet (RESEND_API_KEY and EMAIL_FROM).');
 
+  const body = input.data;
   let rows: Released[];
   try {
-    rows = 'emails' in input.data
-      ? await deps.releaseTo(jwt, input.data.emails)
-      : await deps.release(jwt, input.data.count, input.data.resendExpired ?? false);
+    rows = 'user' in body
+      ? await deps.releaseUser(jwt, body.user)
+      : 'emails' in body
+      ? await deps.releaseTo(jwt, body.emails)
+      : await deps.release(jwt, body.count, body.resendExpired ?? false);
   } catch (e) {
     if (!(e instanceof Refused)) throw e;
     return e.code === 'no_profile'
@@ -106,10 +119,17 @@ export async function handleWaitlistSend(req: Request, deps: WaitlistSendDeps): 
       : fail(403, 'not_founder', 'Only founders can send waitlist codes.');
   }
   const site = deps.site();
+  // Someone sent a code from their user page already has an account; the waitlist email would thank them for
+  // joining the waitlist.
+  const audience = 'user' in body ? 'account' : 'waitlist';
   let sent = 0;
   for (let i = 0; i < rows.length; i += BATCH) {
     const chunk = rows.slice(i, i + BATCH);
-    const emails = chunk.map((r) => ({ from: config.from, to: [r.email], ...inviteEmail(r.code, r.expires_at, site) }));
+    const emails = chunk.map((r) => ({
+      from: config.from,
+      to: [r.email],
+      ...inviteEmail(r.code, r.expires_at, site, audience),
+    }));
     try {
       await deps.send(config.apiKey, emails, await batchKey(chunk.map((r) => r.code)));
     } catch (e) {
@@ -119,7 +139,9 @@ export async function handleWaitlistSend(req: Request, deps: WaitlistSendDeps): 
         total: rows.length,
       });
     }
-    sent += await deps.markSent(jwt, chunk.map((r) => r.email));
+    sent += 'user' in body
+      ? await deps.markUserSent(jwt, body.user)
+      : await deps.markSent(jwt, chunk.map((r) => r.email));
   }
   return ok({ sent, total: rows.length });
 }
