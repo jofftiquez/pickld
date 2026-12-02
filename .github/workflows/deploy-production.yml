@@ -4,8 +4,15 @@ name: deploy-production
 # environment `production`. Until SUPABASE_PROJECT_REF is set there, only the web site ships, as "coming soon":
 # marketing pages, the waitlist closed, shared links 404. With it, the database, Edge Functions and Auth deploy
 # first, and the photo bucket and Worker once the R2 keys are set. docs/runbooks/production.md.
+# Run workflow → web_only ships just pickld.me and the console from main, leaving the database, Edge Functions and
+# Auth as they are (for a site change while main holds migrations not yet approved for production).
 on:
   workflow_dispatch:
+    inputs:
+      web_only:
+        description: Web site and moderation console only (no migrations, Edge Functions or Auth)
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-production
@@ -60,15 +67,15 @@ jobs:
           node-version: 24
           cache: pnpm
       - uses: denoland/setup-deno@v2
-        if: env.SUPABASE_PROJECT_REF != ''
+        if: env.SUPABASE_PROJECT_REF != '' && !inputs.web_only
         with:
           deno-version: v2.x
       - run: pnpm install --frozen-lockfile
       - name: Database, Edge Functions, photo Worker, sticker art
-        if: env.SUPABASE_PROJECT_REF != ''
+        if: env.SUPABASE_PROJECT_REF != '' && !inputs.web_only
         run: scripts/deploy/deploy.sh production
       - name: Secrets, cron jobs, Auth (templates, SMTP, Apple)
-        if: env.SUPABASE_PROJECT_REF != ''
+        if: env.SUPABASE_PROJECT_REF != '' && !inputs.web_only
         run: scripts/deploy/configure.sh production
       - name: Web site and moderation console (Cloudflare Workers)
         run: scripts/deploy/web.sh production
