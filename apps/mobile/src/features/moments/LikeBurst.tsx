@@ -20,9 +20,14 @@ export type LikeBurstProps = {
   play: number;
 };
 
-// The big heart springs in a little past full size with a wobble, holds, then floats up as it fades (D-58, D-77).
+// The big heart springs in a little past full size with a wobble, beats twice like a heart (lub-dub), then floats
+// up as it fades (D-58, D-77; Joff: green, and make it beat).
 const SPRING = { damping: 9, stiffness: 280, mass: 0.7 };
-const HOLD_MS = 380;
+// The beat starts as the spring settles: a big thump, a smaller one, then rest.
+const BEAT_AFTER_MS = 260;
+const BEAT = { big: 0.32, small: 0.2, up: 100, down: 150 } as const;
+// The heart leaves once the beats are done.
+const HOLD_MS = BEAT_AFTER_MS + 2 * (BEAT.up + BEAT.down) + 60;
 const RISE = 28;
 // Three small hearts fly out from behind it: angle (degrees, 0 is up) and distance in points.
 const SPARKS = [
@@ -39,6 +44,7 @@ const SPARKS = [
 export function LikeBurst({ play }: LikeBurstProps) {
   const reduceMotion = useReducedMotion();
   const pop = useSharedValue(0);
+  const beat = useSharedValue(0);
   const fade = useSharedValue(0);
   const spark = useSharedValue(0);
 
@@ -51,10 +57,17 @@ export function LikeBurst({ play }: LikeBurstProps) {
     }
     pop.value = 0;
     pop.value = withSequence(withSpring(1, SPRING), withDelay(HOLD_MS, withTiming(2, out)));
+    const thump = (to: number) =>
+      [
+        withTiming(to, { duration: BEAT.up, easing: Easing.out(Easing.quad) }),
+        withTiming(0, { duration: BEAT.down, easing: Easing.inOut(Easing.quad) }),
+      ] as const;
+    beat.value = 0;
+    beat.value = withDelay(BEAT_AFTER_MS, withSequence(...thump(BEAT.big), ...thump(BEAT.small)));
     fade.value = withSequence(withTiming(1, { duration: 60 }), withDelay(HOLD_MS + 220, withTiming(0, out)));
     spark.value = 0;
     spark.value = withDelay(80, withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) }));
-  }, [play, reduceMotion, pop, fade, spark]);
+  }, [play, reduceMotion, pop, beat, fade, spark]);
 
   // pop: 0 → 1 springs in (scale and wobble), 1 → 2 floats up and grows a touch while fading.
   const heart = useAnimatedStyle(() => {
@@ -65,7 +78,7 @@ export function LikeBurst({ play }: LikeBurstProps) {
       opacity: fade.value,
       transform: [
         { translateY: -RISE * leave },
-        { scale: 0.2 + 0.8 * settle + 0.15 * leave },
+        { scale: 0.2 + 0.8 * settle + beat.value + 0.15 * leave },
         { rotate: `${-14 * (1 - settle)}deg` },
       ],
     };
@@ -81,7 +94,11 @@ export function LikeBurst({ play }: LikeBurstProps) {
     >
       {reduceMotion ? null : SPARKS.map((s) => <Spark key={s.angle} progress={spark} {...s} />)}
       <Animated.View style={[styles.heart, heart]} testID="moments-like-burst">
+        {/* A white rim around the green heart, like a sticker's, so it reads on any photo. */}
         <Icon name="heart" color="surface" size={96} filled />
+        <View style={styles.fill}>
+          <Icon name="heart" color="brand" size={96} filled />
+        </View>
       </Animated.View>
     </View>
   );
@@ -119,5 +136,6 @@ function Spark({
 const styles = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   heart: { position: 'absolute', ...shadow.floating },
+  fill: { ...StyleSheet.absoluteFill, transform: [{ scale: 0.82 }] },
   spark: { position: 'absolute' },
 });
