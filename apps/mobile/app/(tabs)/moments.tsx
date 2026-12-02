@@ -7,6 +7,7 @@ import { caughtUpRow } from '@/features/feed/tabUnread';
 import { useSeenBeforeVisit } from '@/features/feed/useTabUnread';
 import { GuideTip } from '@/features/guide/GuideTip';
 import { useGuideTip } from '@/features/guide/useGuideTip';
+import { useMomentTags } from '@/features/moment/momentTags';
 import { MomentsFeedView } from '@/features/moments/MomentsFeedView';
 import { useMomentsFeed } from '@/features/moments/useMomentsFeed';
 import { useTimelineJump } from '@/features/scrubber/useTimelineJump';
@@ -24,6 +25,8 @@ export default function MomentsScreen() {
   const { userId } = feed;
   // Re-signed when someone changes their photo (D-93).
   const avatars = useAvatarUrls((feed.moments ?? []).map((m) => ({ id: m.author_id, path: m.author_avatar_path })));
+  // Tagged @names link in captions (0191); only captions with an @ can hold one.
+  const tags = useMomentTags((feed.moments ?? []).filter((m) => m.caption?.includes('@')).map((m) => m.moment_id));
   // The spinner shows only for a pull, not for background refetches.
   const [pulling, setPulling] = useState(false);
   // "You're all caught up" above the first moment that was already here on the last visit; order unchanged.
@@ -48,6 +51,8 @@ export default function MomentsScreen() {
         moments={feed.moments}
         authors={feed.authors}
         viewerId={userId}
+        tags={tags.data}
+        onOpenTag={(username) => router.push({ pathname: '/u/[username]', params: { username } })}
         avatars={avatars}
         insets={insets}
         isLoading={feed.isLoading}

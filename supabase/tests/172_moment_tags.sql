@@ -5,7 +5,7 @@
 -- comes back doesn't tell them twice, and Only me takes the notification back.
 begin;
 \ir _helpers.psql
-select plan(36);
+select plan(38);
 
 select tests.world();
 select tests.create_user('pal');   -- mutual reader who mutes owner
@@ -113,6 +113,15 @@ select tests.act_as('owner');
 select is((select string_agg(username, ',' order by username) from public.taggable_people('')), 't_pal,t_reader',
           'the Mention tool offers only mutual readers');
 select is((select string_agg(username, ',') from public.taggable_people('@t_re')), 't_reader', 'searching by username');
+select is((select string_agg(username, ',') from public.taggable_people('')), 't_pal,t_reader', 'A to Z');
+select tests.reset_role();
+insert into public.close_friends (owner_id, friend_id) values (tests.id('owner'), tests.id('reader'));
+select tests.act_as('owner');
+select is((select string_agg(username || ':' || close_friend, ',') from public.taggable_people('')),
+          't_reader:true,t_pal:false', 'close friends first, and marked (0191)');
+select tests.reset_role();
+delete from public.close_friends where owner_id = tests.id('owner');
+select tests.act_as('owner');
 select tests.act_as('outsider');
 select is((select count(*)::int from public.taggable_people('')), 0, 'an outsider has nobody to tag');
 

@@ -12,6 +12,7 @@ import { useComments } from '@/features/comments/useComments';
 import { firstName, jarTitle } from '@/features/jar/shareJar';
 import { useJarPage } from '@/features/jar/useJarPage';
 import { fetchMe, todayQueryKeys } from '@/features/jar/useToday';
+import { useMomentTags } from '@/features/moment/momentTags';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { useBlockFlow } from '@/features/safety/useBlockFlow';
 import { useAvatarUrls } from '@/lib/avatars';
@@ -40,6 +41,8 @@ export default function CommentsScreen() {
   const jar = page.data;
   const m = moment.data;
   const [reporting, setReporting] = useState<ThreadComment | null>(null);
+  // Tagged @names in the caption link to profiles (0191).
+  const tags = useMomentTags(m?.caption?.includes('@') ? [m.id] : []);
   // Their comments drop out when the thread is read again.
   const blockFlow = useBlockFlow();
 
@@ -74,6 +77,7 @@ export default function CommentsScreen() {
                 authorName: m.author?.display_name ?? t('comments.someone'),
                 authorAvatarUrl: avatars[m.user_id] ?? null,
                 caption: m.caption?.trim() || null,
+                tags: tags.data?.[m.id],
               }
             : null
         }
@@ -99,6 +103,7 @@ export default function CommentsScreen() {
         onSend={comments.add}
         onDelete={comments.remove}
         onReport={setReporting}
+        onOpenProfile={(username) => router.push({ pathname: '/u/[username]', params: { username } })}
       />
       <ReportSheet
         visible={reporting !== null}

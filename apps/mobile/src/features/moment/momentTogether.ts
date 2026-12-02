@@ -1,6 +1,7 @@
-// Together moments (0177): a person tagged on a moment asks to show it on their profile's Together page, and
-// the author says yes or no. The database decides who may ask, answer and see (together_moments RLS and its
-// functions); the app only shows what it reads and calls them.
+// Together moments (0177): a person tagged on a moment shows it on their profile's Together page. Since 0191 their
+// Add to profile is enough (the author agreed by tagging them); the author can still take it off. The database
+// decides who may add and see (together_moments RLS and its functions); the app only shows what it reads and
+// calls them.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
@@ -38,11 +39,9 @@ export function useMomentTogether(momentIds: readonly string[]) {
 }
 
 export type TogetherAction =
-  /** The tagged person asks. */
+  /** The tagged person adds it to their profile (request_together approves it at once, 0191). */
   | { kind: 'request'; momentId: string }
-  /** The author says yes or no. */
-  | { kind: 'answer'; momentId: string; userId: string; approve: boolean }
-  /** The tagged person cancels or takes it off; the author takes their yes back (final). */
+  /** The tagged person takes it off; the author takes it back (final). */
   | { kind: 'remove'; momentId: string; userId: string };
 
 export function useTogetherAction() {
@@ -53,13 +52,7 @@ export function useTogetherAction() {
       const { error } =
         action.kind === 'request'
           ? await supabase.rpc('request_together', { p_moment: action.momentId })
-          : action.kind === 'answer'
-            ? await supabase.rpc('answer_together', {
-                p_moment: action.momentId,
-                p_user: action.userId,
-                p_approve: action.approve,
-              })
-            : await supabase.rpc('remove_together', { p_moment: action.momentId, p_user: action.userId });
+          : await supabase.rpc('remove_together', { p_moment: action.momentId, p_user: action.userId });
       if (error) throw new Error(error.message);
     },
     onSettled: () => {

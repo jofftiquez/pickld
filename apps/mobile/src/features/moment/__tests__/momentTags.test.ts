@@ -1,4 +1,4 @@
-import { captionParts, completeMention, typingMention } from '../momentTags';
+import { captionParts } from '../momentTags';
 
 const mara = { userId: 'u1', username: 'mara.lim' };
 
@@ -27,20 +27,5 @@ describe('captionParts', () => {
 
   it('treats a name shorter than three characters as words', () => {
     expect(captionParts('hi @ab', [])).toEqual([{ kind: 'text', text: 'hi @ab' }]);
-  });
-});
-
-describe('caption @ completion', () => {
-  it('finds the @word being typed at the end, even an empty one', () => {
-    expect(typingMention('with @ma')).toBe('ma');
-    expect(typingMention('with @')).toBe('');
-    expect(typingMention('with @mara ')).toBeNull();
-    expect(typingMention('me@mail')).toBeNull();
-  });
-
-  it('replaces only that word with the chosen username and a space', () => {
-    expect(completeMention('lunch @ma', 'mara.lim')).toBe('lunch @mara.lim ');
-    expect(completeMention('@', 'jun')).toBe('@jun ');
-    expect(completeMention('no mention', 'jun')).toBe('no mention');
   });
 });

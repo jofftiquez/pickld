@@ -34,6 +34,8 @@ import { colors, photo, radius, sizes, space } from '@/theme/tokens';
 
 import { describedLabel } from './momentRender';
 import { captionParts, type MomentTag } from './momentTags';
+import { RemoveTagDialog } from './RemoveTagDialog';
+import { TagReviewCard } from './TagReviewCard';
 import type { TogetherAction, TogetherRow } from './momentTogether';
 import { MomentView } from './MomentView';
 
@@ -110,6 +112,8 @@ export function MomentDetailView({
   const [index, setIndex] = useState<number | null>(null);
   const current = index ?? start;
   const list = useRef<FlatList<JarMoment>>(null);
+  // The moment whose tag the viewer is about to remove (RemoveTagDialog asks first, 0191).
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
 
   if (!data || start === -1) {
     const loading = data === undefined && !failed;
@@ -156,11 +160,11 @@ export function MomentDetailView({
   const togetherRows = together[moment.id] ?? [];
   const myTogether = togetherRows.find((r) => r.user_id === data.viewerId);
   const authorName = firstName(data.author.display_name);
-  // As author: requests and approvals, each with the tagged person's username (the author sees every tag).
+  // As author: who shows it on their Together page, each with their username (the author sees every tag).
   const authorTogether = isAuthor
     ? togetherRows.flatMap((r) => {
         const tag = momentTags.find((x) => x.userId === r.user_id);
-        return tag && r.status !== 'declined' ? [{ row: r, username: tag.username }] : [];
+        return tag && r.status === 'approved' ? [{ row: r, username: tag.username }] : [];
       })
     : [];
 
@@ -349,144 +353,41 @@ export function MomentDetailView({
                 <Text style={[textStyle('bodySmall', '700'), { color: colors.brandLink }]}>@{tag.username}</Text>
               </Pressable>
             ))}
-            {viewerTagged && onRemoveTag ? (
-              <Pressable
-                onPress={() => onRemoveTag(moment.id)}
-                disabled={removingTag}
-                accessibilityRole="button"
-                accessibilityLabel={t('moment.tags.remove')}
-                accessibilityHint={t('moment.tags.removeHint')}
-                hitSlop={space.sm}
-                style={styles.tagChip}
-                testID="moment-remove-tag"
-              >
-                <Text style={[textStyle('bodySmall', '700'), { color: colors.danger }]}>
-                  {removingTag ? t('moment.tags.removing') : t('moment.tags.remove')}
-                </Text>
-              </Pressable>
-            ) : null}
           </View>
         ) : null}
-        {onTogether && viewerTagged && !isAuthor && myTogether?.status !== 'declined' ? (
-          <View style={styles.tagged} testID="moment-together">
-            {myTogether === undefined ? (
-              <Pressable
-                onPress={() => onTogether({ kind: 'request', momentId: moment.id })}
-                disabled={togetherBusy}
-                accessibilityRole="button"
-                accessibilityLabel={t('moment.together.add')}
-                accessibilityHint={t('moment.together.addHint', { name: authorName })}
-                hitSlop={space.sm}
-                style={styles.togetherChip}
-                testID="moment-together-add"
-              >
-                <Text style={[textStyle('bodySmall', '700'), { color: colors.brandLink }]}>
-                  {t('moment.together.add')}
-                </Text>
-              </Pressable>
-            ) : myTogether.status === 'requested' ? (
-              <Pressable
-                onPress={() => onTogether({ kind: 'remove', momentId: moment.id, userId: data.viewerId })}
-                disabled={togetherBusy}
-                accessibilityRole="button"
-                accessibilityLabel={t('moment.together.asked', { name: authorName })}
-                accessibilityHint={t('moment.together.askedHint', { name: authorName })}
-                hitSlop={space.sm}
-                style={styles.togetherChip}
-                testID="moment-together-asked"
-              >
-                <Text style={[textStyle('bodySmall', '600'), { color: colors.muted }]}>
-                  {t('moment.together.asked', { name: authorName })}
-                </Text>
-              </Pressable>
-            ) : (
-              <>
-                <Text
-                  style={[textStyle('bodySmall', '600'), { color: colors.brandText }]}
-                  testID="moment-together-added"
-                >
-                  {t('moment.together.added')}
-                </Text>
-                <Pressable
-                  onPress={() => onTogether({ kind: 'remove', momentId: moment.id, userId: data.viewerId })}
-                  disabled={togetherBusy}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('moment.together.takeOff')}
-                  accessibilityHint={t('moment.together.takeOffHint', { name: authorName })}
-                  hitSlop={space.sm}
-                  style={styles.togetherChip}
-                  testID="moment-together-take-off"
-                >
-                  <Text style={[textStyle('bodySmall', '700'), { color: colors.danger }]}>
-                    {t('moment.together.takeOff')}
-                  </Text>
-                </Pressable>
-              </>
-            )}
-          </View>
+        {/* The tagged person answers here (0191): Add to profile is enough, the author agreed by tagging them. */}
+        {viewerTagged && !isAuthor && onTogether ? (
+          <TagReviewCard
+            name={authorName}
+            state={
+              myTogether?.status === 'approved' ? 'added' : myTogether?.status === 'declined' ? 'declined' : 'open'
+            }
+            busy={togetherBusy || removingTag}
+            onAdd={() => onTogether({ kind: 'request', momentId: moment.id })}
+            onRemove={() => setConfirmRemove(moment.id)}
+            onTakeOff={() => onTogether({ kind: 'remove', momentId: moment.id, userId: data.viewerId })}
+          />
         ) : null}
         {onTogether && authorTogether.length > 0 ? (
           <View style={styles.togetherList} testID="moment-together-author">
             {authorTogether.map(({ row, username }) => (
-              <View
-                key={row.user_id}
-                // A request's sentence takes its own line, so Approve and Decline stay side by side under it.
-                style={row.status === 'requested' ? styles.togetherList : styles.tagged}
-                testID={`moment-together-${username}`}
-              >
+              <View key={row.user_id} style={styles.tagged} testID={`moment-together-${username}`}>
                 <Text style={[textStyle('bodySmall', '600'), styles.togetherText]}>
-                  {row.status === 'requested'
-                    ? t('moment.together.requested', { username })
-                    : t('moment.together.onTheirs', { username })}
+                  {t('moment.together.onTheirs', { username })}
                 </Text>
-                {row.status === 'requested' ? (
-                  <View style={styles.tagged}>
-                    <Pressable
-                      onPress={() =>
-                        onTogether({ kind: 'answer', momentId: moment.id, userId: row.user_id, approve: true })
-                      }
-                      disabled={togetherBusy}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('moment.together.approveA11y', { username })}
-                      hitSlop={space.sm}
-                      style={styles.togetherChip}
-                      testID={`moment-together-approve-${username}`}
-                    >
-                      <Text style={[textStyle('bodySmall', '700'), { color: colors.brandLink }]}>
-                        {t('moment.together.approve')}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() =>
-                        onTogether({ kind: 'answer', momentId: moment.id, userId: row.user_id, approve: false })
-                      }
-                      disabled={togetherBusy}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('moment.together.declineA11y', { username })}
-                      hitSlop={space.sm}
-                      style={styles.togetherChip}
-                      testID={`moment-together-decline-${username}`}
-                    >
-                      <Text style={[textStyle('bodySmall', '700'), { color: colors.muted }]}>
-                        {t('moment.together.decline')}
-                      </Text>
-                    </Pressable>
-                  </View>
-                ) : (
-                  <Pressable
-                    onPress={() => onTogether({ kind: 'remove', momentId: moment.id, userId: row.user_id })}
-                    disabled={togetherBusy}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('moment.together.takeBackA11y', { username })}
-                    hitSlop={space.sm}
-                    style={styles.togetherChip}
-                    testID={`moment-together-remove-${username}`}
-                  >
-                    <Text style={[textStyle('bodySmall', '700'), { color: colors.danger }]}>
-                      {t('moment.together.takeBack')}
-                    </Text>
-                  </Pressable>
-                )}
+                <Pressable
+                  onPress={() => onTogether({ kind: 'remove', momentId: moment.id, userId: row.user_id })}
+                  disabled={togetherBusy}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('moment.together.takeBackA11y', { username })}
+                  hitSlop={space.sm}
+                  style={styles.togetherChip}
+                  testID={`moment-together-remove-${username}`}
+                >
+                  <Text style={[textStyle('bodySmall', '700'), { color: colors.danger }]}>
+                    {t('moment.together.takeBack')}
+                  </Text>
+                </Pressable>
               </View>
             ))}
           </View>
@@ -530,6 +431,16 @@ export function MomentDetailView({
           ) : null}
         </View>
       </View>
+      <RemoveTagDialog
+        visible={confirmRemove !== null}
+        name={authorName}
+        onClose={() => setConfirmRemove(null)}
+        onConfirm={() => {
+          const id = confirmRemove;
+          setConfirmRemove(null);
+          if (id) onRemoveTag?.(id);
+        }}
+      />
     </View>
   );
 }

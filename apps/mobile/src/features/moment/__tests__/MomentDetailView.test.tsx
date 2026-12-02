@@ -1,3 +1,4 @@
+import { withoutIcons } from '@/components/__tests__/testUtils';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 
@@ -136,39 +137,50 @@ describe('MomentDetailView', () => {
     expect(screen.queryByTestId('moment-share')).toBeNull();
   });
 
-  describe('Together (0177)', () => {
+  describe('answering a tag (0191)', () => {
     const tags = { ootd: [{ userId: READER, username: 'rea' }] };
     const together = (status: 'requested' | 'approved' | 'declined') => ({
       ootd: [{ moment_id: 'ootd', user_id: READER, author_id: 'dale-id', status }],
     });
 
-    it('lets the person tagged ask', async () => {
+    it('asks the person tagged to add it to their profile or remove the tag', async () => {
       const onTogether = jest.fn();
-      await setup({ tags, onTogether });
-      fireEvent.press(screen.getByTestId('moment-together-add'));
+      const onRemoveTag = jest.fn();
+      await setup({ tags, onTogether, onRemoveTag });
+      expect(screen.getByTestId('moment-tag-review')).toHaveTextContent(/Dale tagged you/);
+      await fireEvent.press(screen.getByRole('button', { name: 'Add to profile' }));
       expect(onTogether).toHaveBeenLastCalledWith({ kind: 'request', momentId: 'ootd' });
+
+      // Removing can't be undone, so it asks first.
+      await fireEvent.press(screen.getByTestId('moment-tag-remove'));
+      expect(onRemoveTag).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByTestId('remove-tag-confirm'));
+      expect(onRemoveTag).toHaveBeenCalledWith('ootd');
     });
 
-    it('shows a pending ask, which a tap cancels', async () => {
+    it('says once it is on their profile, and can take it off', async () => {
       const onTogether = jest.fn();
-      await setup({ tags, onTogether, together: together('requested') });
-      expect(screen.getByTestId('moment-together-asked')).toHaveTextContent('Asked Dale');
-      fireEvent.press(screen.getByTestId('moment-together-asked'));
+      await setup({ tags, onTogether, together: together('approved') });
+      expect(screen.queryByTestId('moment-tag-review')).toBeNull();
+      expect(screen.getByTestId('moment-tag-added')).toHaveTextContent(/On your profile/, withoutIcons);
+      await fireEvent.press(screen.getByRole('button', { name: 'Take off profile' }));
       expect(onTogether).toHaveBeenLastCalledWith({ kind: 'remove', momentId: 'ootd', userId: READER });
     });
 
-    it('offers nothing after a decline', async () => {
+    it('offers only Remove tag after the author took it back', async () => {
       await setup({ tags, onTogether: jest.fn(), together: together('declined') });
-      expect(screen.queryByTestId('moment-together')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Add to profile' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Remove tag' })).toBeTruthy();
     });
 
-    it('shows the author the request by username, to approve', async () => {
+    it('asks the author nothing: they see who added it, and can take it off', async () => {
       const onTogether = jest.fn();
-      await setup({ tags, onTogether, together: together('requested'), data: { ...jar, viewerId: 'dale-id' } });
-      expect(screen.queryByTestId('moment-together-add')).toBeNull();
-      expect(screen.getByTestId('moment-together-rea')).toHaveTextContent(/@rea wants this on their Together page/);
-      fireEvent.press(screen.getByTestId('moment-together-approve-rea'));
-      expect(onTogether).toHaveBeenLastCalledWith({ kind: 'answer', momentId: 'ootd', userId: READER, approve: true });
+      await setup({ tags, onTogether, together: together('approved'), data: { ...jar, viewerId: 'dale-id' } });
+      expect(screen.queryByTestId('moment-tag-review')).toBeNull();
+      expect(screen.queryByRole('button', { name: /Approve/ })).toBeNull();
+      expect(screen.getByTestId('moment-together-rea')).toHaveTextContent(/On @rea’s profile/);
+      await fireEvent.press(screen.getByTestId('moment-together-remove-rea'));
+      expect(onTogether).toHaveBeenLastCalledWith({ kind: 'remove', momentId: 'ootd', userId: READER });
     });
   });
 

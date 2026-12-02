@@ -34,6 +34,8 @@ import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
 
 import { CommentItem } from './CommentItem';
 import { COMMENT_MAX, COUNTER_FROM, sendable, type ThreadComment, type ThreadEntry } from './commentsModel';
+import { MentionCaption } from '@/features/moment/MentionCaption';
+import type { MomentTag } from '@/features/moment/momentTags';
 
 /** The moment a moment thread is about (0068; D-51), drawn whole above its comments (D-84). */
 export type CommentsMoment = {
@@ -50,6 +52,8 @@ export type CommentsMoment = {
   /** Their signed avatar; initials without it. */
   authorAvatarUrl?: string | null;
   caption: string | null;
+  /** Tags the viewer may see on it (0172): tagged @names in the caption open profiles (0191). */
+  tags?: readonly MomentTag[];
 };
 
 export type CommentsViewProps = {
@@ -82,6 +86,8 @@ export type CommentsViewProps = {
   onDelete: (commentId: string) => void;
   /** Reports someone else's comment (M3-21). */
   onReport?: (comment: ThreadComment) => void;
+  /** Opens a tagged person's profile from the moment's caption. */
+  onOpenProfile?: (username: string) => void;
 };
 
 /**
@@ -108,6 +114,7 @@ export function CommentsView({
   onSend,
   onDelete,
   onReport,
+  onOpenProfile,
 }: CommentsViewProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState('');
@@ -219,9 +226,13 @@ export function CommentsView({
                 </View>
               </View>
               {moment.caption ? (
-                <Text style={[textStyle('momentCaption'), styles.caption]} testID="comments-moment-caption">
-                  {moment.caption}
-                </Text>
+                <MentionCaption
+                  caption={moment.caption}
+                  tags={moment.tags ?? []}
+                  onOpenProfile={onOpenProfile}
+                  style={[textStyle('momentCaption'), styles.caption]}
+                  testID="comments-moment-caption"
+                />
               ) : null}
             </View>
           </View>

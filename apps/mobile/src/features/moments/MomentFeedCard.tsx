@@ -15,6 +15,8 @@ import { VisibilityBadge } from '@/components/VisibilityBadge';
 import { parseEdits } from '@/features/edit/edits';
 import { CommentsButton } from '@/features/jar/CommentsButton';
 import { LikeButton } from '@/features/jar/LikeButton';
+import { MentionCaption } from '@/features/moment/MentionCaption';
+import type { MomentTag } from '@/features/moment/momentTags';
 import { describedLabel } from '@/features/moment/momentRender';
 import { useHideLikeCounts } from '@/features/settings/likeCounts';
 import { MomentView } from '@/features/moment/MomentView';
@@ -45,6 +47,9 @@ export type MomentFeedCardProps = {
   onOpenComments: () => void;
   /** The author's profile, from the header (the Moments timeline). */
   onOpenProfile?: () => void;
+  /** Tags the viewer may see on this moment (0172): their @names in the caption open their profiles (0191). */
+  tags?: readonly MomentTag[];
+  onOpenTag?: (username: string) => void;
   /** Discover (D-100): a "Be a reader" button in the header, in Go to jar's place, for an author the viewer
    * doesn't read yet. */
   onRead?: () => void;
@@ -70,6 +75,8 @@ export function MomentFeedCard({
   onToggleLike,
   onOpenComments,
   onOpenProfile,
+  tags = [],
+  onOpenTag,
   onRead,
   readDisabled = false,
   locale = deviceLocale(),
@@ -131,11 +138,15 @@ export function MomentFeedCard({
     </View>
   );
 
-  const captionText = (
-    <Text style={[textStyle('body', '600'), styles.caption]} testID="moments-caption">
-      {caption}
-    </Text>
-  );
+  const captionText = caption ? (
+    <MentionCaption
+      caption={caption}
+      tags={tags}
+      onOpenProfile={onOpenTag}
+      style={[textStyle('body', '600'), styles.caption]}
+      testID="moments-caption"
+    />
+  ) : null;
 
   return (
     <View style={card ? styles.card : styles.post} testID={`moments-card-${moment.moment_id}`}>

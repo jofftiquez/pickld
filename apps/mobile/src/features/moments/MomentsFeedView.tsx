@@ -27,6 +27,7 @@ import { useBackToTop, type BackToTopMode } from '@/lib/useBackToTop';
 import { useReduceMotion } from '@/lib/useReduceMotion';
 import { colors, sizes, space } from '@/theme/tokens';
 
+import type { MomentTag } from '@/features/moment/momentTags';
 import { MomentFeedCard } from './MomentFeedCard';
 import { cardPhotoUrl, type FeedMoment } from './momentsModel';
 import { PhotoZoomContext, usePhotoZoomHost } from './PhotoZoom';
@@ -38,6 +39,9 @@ export type MomentsFeedViewProps = {
   /** The authors the user reads (`feed_authors`): none means the Find people card (D-53). */
   authors: FeedAuthor[] | undefined;
   viewerId: string | null;
+  /** Tags the viewer may see, by moment id (0172): tagged @names in captions open profiles (0191). */
+  tags?: Record<string, MomentTag[]>;
+  onOpenTag?: (username: string) => void;
   /** Signed avatars by author id; initials for anyone missing. */
   avatars?: AvatarUrls;
   insets: { top: number; bottom: number };
@@ -89,6 +93,8 @@ export function MomentsFeedView({
   onToggleLike,
   onOpenComments,
   onOpenProfile,
+  tags,
+  onOpenTag,
   onFindPeople,
   onInvite,
   caughtUpBefore = null,
@@ -180,6 +186,8 @@ export function MomentsFeedView({
                 onToggleLike={() => onToggleLike(item)}
                 onOpenComments={() => onOpenComments(item)}
                 onOpenProfile={() => onOpenProfile(item)}
+                tags={tags?.[item.moment_id]}
+                onOpenTag={onOpenTag}
               />
             </View>
           )}

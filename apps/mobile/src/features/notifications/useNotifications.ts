@@ -36,6 +36,9 @@ export type NotificationsData = {
   jarMoment: Record<string, string>;
   /** Actors the viewer already reads: no Read / Read back button for them. */
   reading: string[];
+  /** The viewer's answer to each tag, by moment id (0191): added to their profile, or taken back by the author.
+   * A tag that isn't here is still open: its row offers Add to profile and Remove. */
+  tagAnswers: Record<string, 'approved' | 'declined'>;
 };
 
 async function photoUrls(momentIds: string[], profileIds: string[]) {
@@ -69,7 +72,9 @@ export async function fetchNotifications(viewerId: string): Promise<Notification
     ),
   ];
 
-  const [moments, follows] = await Promise.all([
+  const tagMoments = [...new Set(rows.flatMap((r) => (r.type === 'tag' && r.moment_id ? [r.moment_id] : [])))];
+
+  const [moments, follows, together] = await Promise.all([
     jarIds.length === 0
       ? Promise.resolve([] as { id: string; jar_id: string }[])
       : supabase
@@ -93,6 +98,17 @@ export async function fetchNotifications(viewerId: string): Promise<Notification
             if (e) throw new Error(e.message);
             return z.array(z.object({ author_id: z.string() })).parse(f);
           }),
+    tagMoments.length === 0
+      ? Promise.resolve([] as { moment_id: string; status: string }[])
+      : supabase
+          .from('together_moments')
+          .select('moment_id, status')
+          .eq('user_id', viewerId)
+          .in('moment_id', tagMoments)
+          .then(({ data: g, error: e }) => {
+            if (e) throw new Error(e.message);
+            return z.array(z.object({ moment_id: z.string(), status: z.string() })).parse(g);
+          }),
   ]);
 
   const jarMoment: Record<string, string> = {};
@@ -107,6 +123,11 @@ export async function fetchNotifications(viewerId: string): Promise<Notification
     thumbs: Object.fromEntries(urls.moments.map((m) => [m.id, m.thumb])),
     jarMoment,
     reading: follows.map((f) => f.author_id),
+    tagAnswers: Object.fromEntries(
+      together.flatMap((g) =>
+        g.status === 'approved' || g.status === 'declined' ? [[g.moment_id, g.status] as const] : [],
+      ),
+    ),
   };
 }
 
