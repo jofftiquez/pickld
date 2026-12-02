@@ -18,8 +18,9 @@ import { mentionAspect } from '@/features/edit/mention/mentionLayout';
 import { toPixels } from '@/features/edit/overlays/transform';
 import { CommentsButton } from '@/features/jar/CommentsButton';
 import { LikeButton } from '@/features/jar/LikeButton';
+import { MentionCaption } from '@/features/moment/MentionCaption';
+import type { MomentTag } from '@/features/moment/momentTags';
 import { describedLabel } from '@/features/moment/momentRender';
-import { captionParts, type MomentTag } from '@/features/moment/momentTags';
 import { useHideLikeCounts } from '@/features/settings/likeCounts';
 import { MomentView } from '@/features/moment/MomentView';
 import { FollowButton } from '@/features/profile/FollowButton';
@@ -163,23 +164,13 @@ export function MomentFeedCard({
   );
 
   const captionText = caption ? (
-    <Text style={[textStyle('body', '600'), styles.caption]} testID="moments-caption">
-      {captionParts(caption, tags).map((part, i) =>
-        part.kind === 'mention' && part.tag && openTag ? (
-          <Text
-            key={i}
-            style={styles.link}
-            onPress={() => part.tag && openTag(part.tag.username)}
-            accessibilityRole="link"
-            testID={`moments-caption-mention-${part.tag.username}`}
-          >
-            {part.text}
-          </Text>
-        ) : (
-          part.text
-        ),
-      )}
-    </Text>
+    <MentionCaption
+      caption={caption}
+      tags={tags}
+      onOpenProfile={onOpenTag}
+      style={[textStyle('body', '600'), styles.caption]}
+      testID="moments-caption"
+    />
   ) : null;
 
   return (
@@ -485,5 +476,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.badge,
   },
   caption: { color: colors.ink, paddingHorizontal: space.xs },
-  link: { ...textStyle('body', '700'), color: colors.brandLink },
 });

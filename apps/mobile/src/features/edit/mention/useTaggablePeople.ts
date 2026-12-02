@@ -1,5 +1,5 @@
-// Who the signed-in person may tag (0172 taggable_people): mutual readers, best username match first. Used by the
-// Mention tool and the caption's @ suggestions.
+// Who the signed-in person may tag (0172 taggable_people): mutual readers, their close friends first (0191), then
+// the best username match. Used by the Mention tool and the caption's @ list.
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -14,9 +14,17 @@ const row = z.object({
   username: z.string(),
   display_name: z.string(),
   avatar_path: z.string().nullable(),
+  close_friend: z.boolean(),
 });
 
-export type TaggablePerson = { id: string; username: string; displayName: string; avatarUrl: string | null };
+export type TaggablePerson = {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  /** On the signed-in person's close friends list (0179): first in the list, with a star. */
+  closeFriend: boolean;
+};
 
 export async function fetchTaggablePeople(query: string, limit = 20): Promise<TaggablePerson[]> {
   const { data, error } = await getSupabase().rpc('taggable_people', { p_query: query, p_limit: limit });
@@ -30,6 +38,7 @@ export async function fetchTaggablePeople(query: string, limit = 20): Promise<Ta
     username: p.username,
     displayName: p.display_name,
     avatarUrl: avatars[p.id] ?? null,
+    closeFriend: p.close_friend,
   }));
 }
 

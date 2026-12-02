@@ -40,6 +40,8 @@ export type NotificationsViewProps = {
   onFollow: (entry: NotificationEntry) => void;
   /** Approve or Decline a request to read you (0176). */
   onAnswerRequest?: (entry: NotificationEntry, approve: boolean) => void;
+  /** Add to profile (true) or Remove (false) on a tag (0191). */
+  onTagAnswer?: (entry: NotificationEntry, add: boolean) => void;
   locale?: string;
 };
 
@@ -61,6 +63,7 @@ export function NotificationsView({
   onOpen,
   onFollow,
   onAnswerRequest,
+  onTagAnswer,
   locale = deviceLocale(),
 }: NotificationsViewProps) {
   const { t } = useTranslation();
@@ -166,6 +169,10 @@ export function NotificationsView({
                       onOpen={target ? () => onOpen(target) : null}
                       onFollow={() => onFollow(entry)}
                       onAnswer={onAnswerRequest ? (approve) => onAnswerRequest(entry, approve) : undefined}
+                      tag={
+                        entry.type === 'tag' && entry.momentId ? tagState(data.tagAnswers[entry.momentId]) : undefined
+                      }
+                      onTagAnswer={onTagAnswer ? (add) => onTagAnswer(entry, add) : undefined}
                       locale={locale}
                     />
                   );
@@ -177,6 +184,11 @@ export function NotificationsView({
       </ScrollView>
     </View>
   );
+}
+
+/** A tag's row: open until the viewer answers (0191). */
+function tagState(answer: 'approved' | 'declined' | undefined): 'open' | 'added' | 'declined' {
+  return answer === 'approved' ? 'added' : (answer ?? 'open');
 }
 
 const styles = StyleSheet.create({

@@ -5,7 +5,9 @@ import { Dimensions } from 'react-native';
 
 import type { JarMoment, JarPageData } from '@/features/jar/jarPage';
 import type { CommentPreview } from '@/features/moments/momentsModel';
+import { withoutIcons } from '@/components/__tests__/testUtils';
 
+import { MomentTagsPanel, type MomentTagsPanelProps } from '../MomentTagsPanel';
 import { MomentViewer, type MomentViewerProps } from '../MomentViewer';
 import { jarViewerItems } from '../viewerItems';
 
@@ -172,5 +174,58 @@ describe('MomentViewer', () => {
     const { onBack } = await setup();
     await fireEvent.press(screen.getByTestId('viewer-back'));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MomentTagsPanel: answering a tag (0191)', () => {
+  const tags = [{ userId: READER, username: 'rea' }];
+  const together = (status: 'requested' | 'approved' | 'declined') => [
+    { moment_id: 'ootd', user_id: READER, author_id: DALE, status },
+  ];
+  const panel = async (props: Partial<MomentTagsPanelProps> = {}) => {
+    const handlers = { onTogether: jest.fn(), onRemoveTag: jest.fn(), onOpenProfile: jest.fn() };
+    await render(
+      <MomentTagsPanel
+        momentId="ootd"
+        authorId={DALE}
+        authorName="Dale Santos"
+        viewerId={READER}
+        tags={tags}
+        together={[]}
+        {...handlers}
+        {...props}
+      />,
+    );
+    return handlers;
+  };
+
+  it('asks the person tagged to add it to their profile, or remove the tag after confirming', async () => {
+    const { onTogether, onRemoveTag } = await panel();
+    expect(screen.getByTestId('moment-tag-review')).toHaveTextContent(/Dale tagged you/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Add to profile' }));
+    expect(onTogether).toHaveBeenLastCalledWith({ kind: 'request', momentId: 'ootd' });
+    // Removing can't be undone, so it asks first.
+    await fireEvent.press(screen.getByTestId('moment-tag-remove'));
+    expect(onRemoveTag).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('remove-tag-confirm'));
+    expect(onRemoveTag).toHaveBeenCalledWith('ootd');
+  });
+
+  it('says once it is on their profile, and can take it off', async () => {
+    const { onTogether } = await panel({ together: together('approved') });
+    expect(screen.queryByTestId('moment-tag-review')).toBeNull();
+    expect(screen.getByTestId('moment-tag-added')).toHaveTextContent(/On your profile/, withoutIcons);
+    await fireEvent.press(screen.getByRole('button', { name: 'Take off profile' }));
+    expect(onTogether).toHaveBeenLastCalledWith({ kind: 'remove', momentId: 'ootd', userId: READER });
+  });
+
+  it('asks the author nothing: they see who added it, can take it off, and a tagged name opens its profile', async () => {
+    const { onTogether, onOpenProfile } = await panel({ viewerId: DALE, together: together('approved') });
+    expect(screen.queryByTestId('moment-tag-review')).toBeNull();
+    expect(screen.getByTestId('moment-together-rea')).toHaveTextContent(/On @rea’s profile/);
+    await fireEvent.press(screen.getByTestId('moment-together-remove-rea'));
+    expect(onTogether).toHaveBeenLastCalledWith({ kind: 'remove', momentId: 'ootd', userId: READER });
+    await fireEvent.press(screen.getByTestId('moment-tag-rea'));
+    expect(onOpenProfile).toHaveBeenCalledWith('rea');
   });
 });

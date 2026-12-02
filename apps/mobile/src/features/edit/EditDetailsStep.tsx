@@ -5,15 +5,14 @@ import Animated from 'react-native-reanimated';
 
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TextField } from '@/components/TextField';
-import { completeMention, typingMention } from '@/features/moment/momentTags';
 import { MomentView } from '@/features/moment/MomentView';
 import { VISIBILITIES, VISIBILITY_KEY, type Visibility } from '@/lib/visibility';
 import { textStyle } from '@/theme/text';
-import { colors, radius, sizes, space, type Slot } from '@/theme/tokens';
+import { colors, radius, space, type Slot } from '@/theme/tokens';
 
 import { PHOTO_DESCRIPTION_MAX, type Edits } from './edits';
 import { editorPhotoStyles, useEditorPhotoFrame } from './editorPhotoFrame';
-import { useTaggablePeople } from './mention/useTaggablePeople';
+import { MentionCaptionField } from './mention/MentionCaptionField';
 import { useStampMoment } from './stickers/stamps';
 
 export type EditDetailsStepProps = {
@@ -79,10 +78,6 @@ export function EditDetailsStep({
     if (hasTip) scroller.current?.scrollToEnd({ animated: !reduceMotion });
   }, [hasTip, reduceMotion]);
   const hashtag = t(`slots.${slot}`);
-  // Typing @ at the end of the caption suggests people it can tag: mutual readers only (0172).
-  const typing = typingMention(caption);
-  const suggestions = useTaggablePeople(typing ?? '', { enabled: typing !== null, limit: 5 });
-  const people = typing !== null ? (suggestions.data ?? []) : [];
 
   return (
     <Animated.ScrollView
@@ -115,7 +110,8 @@ export function EditDetailsStep({
           { minHeight: panelMinHeight, paddingBottom: bottomInset + space.xxl },
         ]}
       >
-        <TextField
+        {/* Typing @ anywhere opens the people it can tag (mutual readers only, 0172) just above the field. */}
+        <MentionCaptionField
           label={t('edit.caption')}
           value={caption}
           onChangeText={onChangeCaption}
@@ -130,32 +126,6 @@ export function EditDetailsStep({
           onFocus={raiseSheet}
           testID="editor-caption"
         />
-        {people.length > 0 ? (
-          <View
-            style={styles.suggestions}
-            accessibilityLabel={t('edit.mentionSuggestions')}
-            testID="editor-caption-mentions"
-          >
-            {people.map((person) => (
-              <Pressable
-                key={person.id}
-                onPress={() => onChangeCaption(completeMention(caption, person.username).slice(0, CAPTION_MAX))}
-                accessibilityRole="button"
-                accessibilityLabel={t('edit.mentionSuggestion', {
-                  name: person.displayName,
-                  username: person.username,
-                })}
-                hitSlop={space.xs}
-                style={styles.suggestion}
-                testID={`editor-caption-mention-${person.username}`}
-              >
-                <Text style={[textStyle('bodySmall', '700'), styles.suggestionText]} numberOfLines={1}>
-                  @{person.username}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
         <View style={styles.description}>
           <TextField
             label={t('edit.description')}
@@ -235,15 +205,5 @@ const styles = StyleSheet.create({
   hashtagText: { color: colors.brandText },
   visibility: { gap: space.sm },
   description: { gap: space.xs },
-  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: -space.sm },
-  suggestion: {
-    backgroundColor: colors.subtle,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    minHeight: sizes.minTap - 2 * space.xs,
-    justifyContent: 'center',
-  },
-  suggestionText: { color: colors.brandLink },
   error: { color: colors.danger },
 });

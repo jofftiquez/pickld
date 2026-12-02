@@ -23,6 +23,7 @@ import { SecondaryButton } from '@/components/SecondaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { FeedJarCard } from '@/features/feed/FeedJarCard';
 import type { FeedJar } from '@/features/feed/feedModel';
+import type { MomentTag } from '@/features/moment/momentTags';
 import { MomentFeedCard } from '@/features/moments/MomentFeedCard';
 import { cardPhotoUrl, type FeedMoment } from '@/features/moments/momentsModel';
 import { PhotoZoomContext, usePhotoZoomHost } from '@/features/moments/PhotoZoom';
@@ -65,6 +66,8 @@ export type DiscoverViewProps = {
   viewerId: string | null;
   /** Signed avatars by author id; initials for anyone missing. */
   avatars?: AvatarUrls;
+  /** Tags the viewer may see, by moment id (0172): tagged @names in captions open profiles (0191). */
+  tags?: Record<string, MomentTag[]>;
   now: Date;
   onRefresh: () => void;
   onEndReached: () => void;
@@ -137,6 +140,7 @@ export function DiscoverView({
   isFetchingNextPage,
   viewerId,
   avatars = {},
+  tags,
   now,
   onRefresh,
   onEndReached,
@@ -307,6 +311,8 @@ export function DiscoverView({
                   onToggleLike={() => onToggleLike(item.moment)}
                   onOpenComments={() => onOpenMoment(item.moment)}
                   onOpenProfile={() => onOpenProfile(item.moment.author_username)}
+                  tags={tags?.[item.moment.moment_id]}
+                  onOpenTag={onOpenProfile}
                   onRead={() => onReadAuthor(item.moment.author_id)}
                   readDisabled={busy}
                 />

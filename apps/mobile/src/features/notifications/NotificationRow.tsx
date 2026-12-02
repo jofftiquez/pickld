@@ -29,6 +29,10 @@ export type NotificationRowProps = {
   onFollow: () => void;
   /** A request to read you (0176): Approve or Decline in the row. */
   onAnswer?: (approve: boolean) => void;
+  /** A tag (0191): `open` offers Add to profile and Remove under the sentence; `added` says it's on their profile. */
+  tag?: 'open' | 'added' | 'declined';
+  /** Add to profile (true) or Remove (false) on an open tag. */
+  onTagAnswer?: (add: boolean) => void;
   locale: string;
 };
 
@@ -134,6 +138,8 @@ export function NotificationRow({
   onOpen,
   onFollow,
   onAnswer,
+  tag,
+  onTagAnswer,
   locale,
 }: NotificationRowProps) {
   const { t } = useTranslation();
@@ -152,7 +158,7 @@ export function NotificationRow({
 
   return (
     <View
-      style={[styles.row, large && styles.rowWrap, divider ? styles.divider : null]}
+      style={[styles.row, (large || tag) && styles.rowWrap, divider ? styles.divider : null]}
       testID={`notification-${entry.type}`}
     >
       <Pressable
@@ -210,6 +216,30 @@ export function NotificationRow({
           />
         </View>
       ) : null}
+      {entry.type === 'tag' && actor && tag === 'open' && onTagAnswer ? (
+        // Under the sentence, as on Instagram: the answer is one tap from the notification.
+        <View style={styles.tagAnswer}>
+          <PillButton
+            label={t('tagAnswer.add')}
+            accessibilityLabel={t('tagAnswer.addA11y', { name: actor.display_name })}
+            accessibilityHint={t('tagAnswer.addHint')}
+            onPress={() => onTagAnswer(true)}
+            testID="notification-tag-add"
+          />
+          <PillButton
+            variant="subtle"
+            label={t('tagAnswer.remove')}
+            accessibilityLabel={t('tagAnswer.removeA11y', { name: actor.display_name })}
+            onPress={() => onTagAnswer(false)}
+            testID="notification-tag-remove"
+          />
+        </View>
+      ) : entry.type === 'tag' && tag === 'added' ? (
+        <View style={styles.tagAnswer} accessible testID="notification-tag-added">
+          <Icon name="check" color="brandText" size={16} />
+          <Text style={[textStyle('bodySmall', '600'), { color: colors.brandText }]}>{t('tagAnswer.added')}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -223,6 +253,15 @@ const styles = StyleSheet.create({
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: sizes.minTap },
   text: { flex: 1, gap: 2 },
   answer: { flexDirection: 'row', gap: space.sm },
+  // Lined up with the sentence, under the avatar's column.
+  tagAnswer: {
+    flexBasis: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingLeft: sizes.notifyAvatar + space.md,
+  },
   sentence: { color: colors.ink, lineHeight: 19 },
   iconWell: {
     width: sizes.notifyAvatar,

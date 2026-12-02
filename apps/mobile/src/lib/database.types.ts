@@ -3443,6 +3443,7 @@ export type Database = {
         Args: { p_limit?: number; p_query?: string };
         Returns: {
           avatar_path: string;
+          close_friend: boolean;
           display_name: string;
           id: string;
           username: string;
