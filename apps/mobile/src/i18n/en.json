@@ -216,7 +216,13 @@
     "openProfileHint": "Opens their profile",
     "viewAllComments_one": "View {{count}} comment",
     "viewAllComments_other": "View all {{count}} comments",
-    "commentPreview": "{{name}}: {{body}}"
+    "commentPreview": "{{name}}: {{body}}",
+    "more": "More options for this {{slot}}"
+  },
+  "viewer": {
+    "back": "Back",
+    "strip": "Moments in this jar",
+    "goTo": "Moment {{position}} of {{count}}: {{slot}}"
   },
   "scrubber": {
     "label": "Jump to a date",
@@ -292,7 +298,8 @@
     "left_one": "{{count}} character left",
     "left_other": "{{count}} characters left",
     "report": "Report",
-    "reportLabel": "Report {{name}}’s comment"
+    "reportLabel": "Report {{name}}’s comment",
+    "openProfile": "Open {{name}}’s profile"
   },
   "myDays": {
     "back": "Back",

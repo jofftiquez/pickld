@@ -1,8 +1,4 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
-
-import { parseEdits } from '@/features/edit/edits';
-import { radius, space } from '@/theme/tokens';
 
 import { buildThread, COMMENT_MAX, type CommentRow } from '../commentsModel';
 import { CommentsView, type CommentsViewProps } from '../CommentsView';
@@ -130,99 +126,26 @@ describe('CommentsView', () => {
     expect(onDelete).toHaveBeenCalledWith('c2');
   });
 
-  // A sticker and a text overlay, as Moment detail draws them (D-84).
-  const momentEdits = parseEdits({
-    v: 1,
-    filter: 'original',
-    overlays: [
-      {
-        id: 's1',
-        type: 'sticker',
-        stickerId: '0b6c5c8e-6f43-2a1e-9b55-3f1a0c2d4e5f',
-        asset: 'stickers/milestones/one-year.png',
-        label: 'One year',
-        x: 0.3,
-        y: 0.2,
-        scale: 0.45,
-        rotation: 0.4,
-      },
-      {
-        id: 't1',
-        type: 'text',
-        text: 'Sunday!',
-        font: 'serif',
-        color: 'white',
-        x: 0.5,
-        y: 0.7,
-        scale: 0.5,
-        rotation: 0,
-      },
-    ],
+  it('opens each commenter’s profile from their avatar or name, and an @name in a comment', async () => {
+    const onOpenProfile = jest.fn();
+    const mention: CommentRow = {
+      ...rows[0]!,
+      id: 'c3',
+      body: 'Ask @jun about it',
+      created_at: '2026-11-08T10:30:00Z',
+    };
+    await setup({ onOpenProfile, thread: buildThread([...rows, mention], ME, 'mika-id') });
+    await fireEvent.press(screen.getByTestId('comment-c1-avatar'));
+    await fireEvent.press(screen.getByTestId('comment-c2-name'));
+    await fireEvent.press(screen.getByTestId('comment-c3-mention-jun'));
+    expect(onOpenProfile.mock.calls).toEqual([['mika'], ['dale'], ['jun']]);
   });
-  const momentProps: Partial<CommentsViewProps> = {
-    jarTitle: 'Mika’s #morning',
-    count: 4,
-    moment: {
-      uri: 'https://photos.test/m1/full.webp',
-      edits: momentEdits,
-      stamp: null,
-      slot: '#morning',
-      authorName: 'Mika Reyes',
-      caption: 'Pandesal run.',
-    },
-  };
 
-  it('opens a moment thread with the whole moment at 3:4, then author, caption and comments (D-84)', async () => {
-    await setup(momentProps);
+  it('draws no photo on a moment thread: it is a sheet over the moment (D-84)', async () => {
+    await setup({ jarTitle: 'Mika’s #morning', count: 4 });
     expect(screen.getByTestId('comments-subtitle')).toHaveTextContent('Mika’s #morning · 4');
-    // Moment detail's renderer, inside the screen's side margins, exactly 3:4 (D-95).
-    const view = screen.getByTestId('comments-moment-view', { includeHiddenElements: true });
-    const { width, height } = StyleSheet.flatten(view.props.style) as { width: number; height: number };
-    expect(width).toBe(750 - 2 * space.xl);
-    expect(height).toBeCloseTo((width * 4) / 3);
-    // Rounded like the app's other photos, clipping the stickers and text on it.
-    expect(StyleSheet.flatten(screen.getByTestId('comments-moment-photo').props.style)).toMatchObject({
-      marginHorizontal: space.xl,
-      borderRadius: radius.tile,
-      overflow: 'hidden',
-    });
-    expect(within(view).getByTestId('moment-view-photo', { includeHiddenElements: true })).toHaveProp('source', [
-      { uri: 'https://photos.test/m1/full.webp' },
-    ]);
-    expect(within(view).getByTestId('moment-overlay-s1', { includeHiddenElements: true })).toBeTruthy();
-    expect(within(view).getByTestId('moment-overlay-t1', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByRole('image', { name: '#morning photo' })).toBeTruthy();
-    expect(screen.getByTestId('comments-moment-author')).toHaveTextContent('Mika Reyes');
-    expect(screen.getByTestId('comments-moment-caption')).toHaveTextContent('Pandesal run.');
-    // The moment heads the scrolling list, above the comments; the composer stays outside it.
-    const list = screen.getByTestId('comments-list');
-    expect(within(list).getByTestId('comments-moment')).toBeTruthy();
-    expect(within(list).getByTestId('comment-c1')).toBeTruthy();
-    expect(within(list).queryByTestId('comments-input')).toBeNull();
-    expect(screen.getByTestId('comments-input')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
-  });
-
-  it('keeps the moment above a moment thread that is empty or still loading', async () => {
-    await setup({ ...momentProps, thread: [] });
-    expect(within(screen.getByTestId('comments-list')).getByTestId('comments-empty')).toBeTruthy();
-    await setup({ ...momentProps, thread: undefined });
-    expect(screen.getByTestId('comments-moment-view', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByLabelText('Loading comments')).toBeTruthy();
-  });
-
-  it('shows no moment, only “not available”, when the viewer can’t see it', async () => {
-    await setup({ ...momentProps, unavailable: true, thread: undefined });
-    expect(screen.getByTestId('comments-unavailable')).toBeTruthy();
-    expect(screen.queryByTestId('comments-moment-view', { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByTestId('moment-view-photo', { includeHiddenElements: true })).toBeNull();
-  });
-
-  it('has no moment header on the jar thread, and keeps the composer', async () => {
-    await setup();
-    expect(screen.queryByTestId('comments-moment')).toBeNull();
-    expect(screen.queryByTestId('comments-moment-view', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByTestId('comments-card')).toBeTruthy();
+    expect(within(screen.getByTestId('comments-list')).getByTestId('comment-c1')).toBeTruthy();
     expect(screen.getByTestId('comments-input')).toBeTruthy();
   });
 

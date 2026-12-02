@@ -1,0 +1,176 @@
+import 'react-native-gesture-handler/jestSetup';
+
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
+
+import type { JarMoment, JarPageData } from '@/features/jar/jarPage';
+import type { CommentPreview } from '@/features/moments/momentsModel';
+
+import { MomentViewer, type MomentViewerProps } from '../MomentViewer';
+import { jarViewerItems } from '../viewerItems';
+
+const insets = { top: 0, right: 0, bottom: 0, left: 0 };
+const READER = 'reader-id';
+const DALE = 'dale-id';
+
+function moment(over: Partial<JarMoment> & Pick<JarMoment, 'id' | 'slot'>): JarMoment {
+  return {
+    status: 'live',
+    visibility: 'readers',
+    is_backfilled: false,
+    caption: null,
+    captured_at: '2026-11-08T23:30:00Z', // 7:30 AM on Mon, Nov 9 in Manila
+    added_at: '2026-11-08T23:30:00Z',
+    edits: {},
+    like_count: 0,
+    thumbUrl: null,
+    fullUrl: `https://photos.test/${over.id}.webp`,
+    ...over,
+  };
+}
+
+// Slot order: whereami, mebusywith, whoamiwith, ootd, selfie, morning, afternoon, evening.
+const jar: JarPageData = {
+  jar: {
+    id: 'jar-1',
+    user_id: DALE,
+    local_date: '2026-11-09',
+    tz: 'Asia/Manila',
+    moment_count: 6,
+    visible_count: 3,
+    like_count: 0,
+    comment_count: 3,
+  },
+  author: { username: 'dale', display_name: 'Dale Santos' },
+  moments: [
+    moment({ id: 'evening', slot: 'evening' }),
+    moment({ id: 'ootd', slot: 'ootd', caption: 'Green shirt with @mika.', like_count: 12, comment_count: 3 }),
+    moment({ id: 'private', slot: 'selfie', visibility: 'only_me' }),
+    moment({ id: 'checking', slot: 'morning', status: 'checking' }),
+    moment({ id: 'removed', slot: 'afternoon', status: 'removed' }),
+    moment({ id: 'whereami', slot: 'whereami' }),
+  ],
+  viewerId: READER,
+  liked: { jar: false, moments: [] },
+};
+
+const previews = new Map<string, CommentPreview[]>([
+  [
+    'ootd',
+    [
+      {
+        moment_id: 'ootd',
+        comment_id: 'c1',
+        body: 'love it',
+        created_at: '2026-11-09T01:00:00Z',
+        author_username: 'jun',
+        author_display_name: 'Jun Cruz',
+      },
+    ],
+  ],
+]);
+
+async function setup(props: Partial<MomentViewerProps> & { data?: JarPageData } = {}) {
+  const { data = jar, ...rest } = props;
+  const handlers = {
+    onBack: jest.fn(),
+    onToggleLike: jest.fn(),
+    onOpenComments: jest.fn(),
+    onOpenProfile: jest.fn(),
+  };
+  await render(
+    <MomentViewer
+      items={jarViewerItems(data, previews)}
+      startKey="ootd"
+      title="Dale’s Monday"
+      viewerId={data.viewerId}
+      insets={insets}
+      locale="en-US"
+      {...handlers}
+      {...rest}
+    />,
+  );
+  return handlers;
+}
+
+const current = () => screen.getByTestId('viewer-thumb-current');
+
+describe('MomentViewer', () => {
+  it('opens on the moment as the timeline post, with one thumbnail per moment the reader may see', async () => {
+    await setup();
+    expect(screen.getByTestId('viewer-title')).toHaveTextContent('Dale’s Monday');
+    expect(screen.getByTestId('moments-card-ootd')).toBeTruthy();
+    expect(screen.getByLabelText('12 likes')).toBeTruthy();
+    // The moment's own thread, not the jar's (D-51).
+    expect(screen.getByLabelText('3 comments')).toBeTruthy();
+    // whereami, ootd, evening: the private, checking and removed moments are nowhere, not even in the strip.
+    expect(current()).toHaveProp('accessibilityLabel', 'Moment 2 of 3: #ootd');
+    expect(screen.getByTestId('viewer-thumb-whereami')).toBeTruthy();
+    expect(screen.getByTestId('viewer-thumb-evening')).toBeTruthy();
+    for (const slot of ['selfie', 'morning', 'afternoon']) {
+      expect(screen.queryByTestId(`viewer-thumb-${slot}`)).toBeNull();
+      expect(screen.queryByTestId(`viewer-page-${slot}`)).toBeNull();
+    }
+  });
+
+  it('jumps with the strip and follows a swipe', async () => {
+    await setup();
+    await fireEvent.press(screen.getByTestId('viewer-thumb-evening'));
+    expect(current()).toHaveProp('accessibilityLabel', 'Moment 3 of 3: #evening');
+    await fireEvent(screen.getByTestId('viewer-pager'), 'momentumScrollEnd', {
+      nativeEvent: { contentOffset: { x: 0, y: 0 } },
+    });
+    expect(current()).toHaveProp('accessibilityLabel', 'Moment 1 of 3: #whereami');
+    await fireEvent(screen.getByTestId('viewer-pager'), 'momentumScrollEnd', {
+      nativeEvent: { contentOffset: { x: Dimensions.get('window').width, y: 0 } },
+    });
+    expect(current()).toHaveProp('accessibilityLabel', 'Moment 2 of 3: #ootd');
+  });
+
+  it('a single moment has no strip', async () => {
+    await setup({ data: { ...jar, moments: [moment({ id: 'ootd', slot: 'ootd' })] } });
+    expect(screen.getByTestId('moments-card-ootd')).toBeTruthy();
+    expect(screen.queryByTestId('viewer-strip')).toBeNull();
+  });
+
+  it('never opens a private moment for a reader, but does for its owner', async () => {
+    await setup({ startKey: 'private' });
+    expect(screen.getByTestId('viewer-not-available')).toBeTruthy();
+    expect(screen.queryByTestId('moments-card-private')).toBeNull();
+
+    await setup({ startKey: 'private', data: { ...jar, viewerId: DALE } });
+    expect(screen.getByTestId('moments-card-private')).toBeTruthy();
+    expect(current()).toHaveProp('accessibilityLabel', 'Moment 3 of 4: #selfie');
+  });
+
+  it('likes, opens the thread and More for the moment on screen', async () => {
+    const onMore = jest.fn();
+    const { onToggleLike, onOpenComments } = await setup({ onMore: (item) => () => onMore(item.key) });
+    await fireEvent.press(screen.getByTestId('moments-like-ootd'));
+    await fireEvent.press(screen.getByTestId('moments-comments-ootd'));
+    await fireEvent.press(screen.getByTestId('moments-more-ootd'));
+    expect(onToggleLike.mock.calls.map(([item]) => item.key)).toEqual(['ootd']);
+    expect(onOpenComments.mock.calls.map(([item]) => item.key)).toEqual(['ootd']);
+    expect(onMore).toHaveBeenCalledWith('ootd');
+    // Share only where the screen offers it (the owner's live, non-private moment, D-83).
+    expect(screen.queryByTestId('moments-share-ootd')).toBeNull();
+  });
+
+  it('every name opens its profile: the author, a commenter and a tagged @name', async () => {
+    const { onOpenProfile, onOpenComments } = await setup({
+      tags: { ootd: [{ userId: 'mika-id', username: 'mika' }] },
+    });
+    await fireEvent.press(screen.getByTestId('moments-open-ootd'));
+    await fireEvent.press(screen.getByTestId('moments-commenter-c1'));
+    // The caption is read with the header, so its link is hidden from screen readers; the Tagged row has it too.
+    await fireEvent.press(screen.getByTestId('moments-caption-mention-mika', { includeHiddenElements: true }));
+    expect(onOpenProfile.mock.calls).toEqual([['dale'], ['jun'], ['mika']]);
+    expect(onOpenComments).not.toHaveBeenCalled();
+  });
+
+  it('goes back', async () => {
+    const { onBack } = await setup();
+    await fireEvent.press(screen.getByTestId('viewer-back'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});

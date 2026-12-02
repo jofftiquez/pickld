@@ -24,7 +24,9 @@ appId: com.teamops.apps.Pickld
 - tapOn:
     id: tile-${output.from}
 - tapOn:
-    id: preview-visibility-action
+    id: 'moments-more-.*'
+- tapOn:
+    id: moment-options-visibility
 - tapOn:
     id: moment-options-visibility-only_me
 # The dot shows only on the selected row (Maestro reads iOS 26 radios' checked state as false).
@@ -35,7 +37,7 @@ appId: com.teamops.apps.Pickld
 - tapOn:
     id: moment-options-cancel
 - tapOn:
-    id: preview-close
+    id: viewer-back
 - extendedWaitUntil:
     visible:
       id: tile-${output.from}
@@ -46,7 +48,9 @@ appId: com.teamops.apps.Pickld
 - tapOn:
     id: tile-${output.from}
 - tapOn:
-    id: preview-edit
+    id: 'moments-more-.*'
+- tapOn:
+    id: moment-options-edit
 - extendedWaitUntil:
     visible:
       id: editor-screen
@@ -65,10 +69,12 @@ appId: com.teamops.apps.Pickld
     id: editor-save
 - extendedWaitUntil:
     visible:
-      id: moment-preview
+      id: viewer
     timeout: 15000
 - tapOn:
-    id: preview-edit
+    id: 'moments-more-.*'
+- tapOn:
+    id: moment-options-edit
 - extendedWaitUntil:
     visible:
       id: editor-screen
@@ -83,10 +89,10 @@ appId: com.teamops.apps.Pickld
     id: editor-save
 - extendedWaitUntil:
     visible:
-      id: moment-preview
+      id: viewer
     timeout: 15000
 - tapOn:
-    id: preview-close
+    id: viewer-back
 - extendedWaitUntil:
     visible:
       id: tab-today
@@ -99,17 +105,17 @@ appId: com.teamops.apps.Pickld
 - tapOn:
     id: tile-${output.from}
 - tapOn:
-    id: preview-more
+    id: 'moments-more-.*'
 - tapOn:
     id: moment-options-move
 - tapOn:
     id: moment-options-move-${output.to}
 - extendedWaitUntil:
     visible:
-      id: moment-preview
+      id: viewer
     timeout: 10000
 - tapOn:
-    id: preview-close
+    id: viewer-back
 - extendedWaitUntil:
     visible:
       id: tile-${output.to}
@@ -123,7 +129,7 @@ appId: com.teamops.apps.Pickld
 - tapOn:
     id: tile-${output.to}
 - tapOn:
-    id: preview-more
+    id: 'moments-more-.*'
 - tapOn:
     id: moment-options-recrop
 - extendedWaitUntil:
@@ -136,10 +142,10 @@ appId: com.teamops.apps.Pickld
     id: crop-done
 - extendedWaitUntil:
     visible:
-      id: moment-preview
+      id: viewer
     timeout: 30000
 - tapOn:
-    id: preview-close
+    id: viewer-back
 - extendedWaitUntil:
     visible:
       id: tab-today
@@ -153,7 +159,7 @@ appId: com.teamops.apps.Pickld
 - tapOn:
     id: tile-${output.to}
 - tapOn:
-    id: preview-more
+    id: 'moments-more-.*'
 - tapOn:
     id: moment-options-delete
 - tapOn:
@@ -161,10 +167,10 @@ appId: com.teamops.apps.Pickld
 - runFlow:
     when:
       visible:
-        id: preview-close
+        id: viewer-back
     commands:
       - tapOn:
-          id: preview-close
+          id: viewer-back
 - extendedWaitUntil:
     visible:
       id: tile-${output.to}

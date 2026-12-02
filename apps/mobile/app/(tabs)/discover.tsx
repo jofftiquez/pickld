@@ -97,9 +97,7 @@ export default function DiscoverScreen() {
         onOpenProfile={(username) => router.push({ pathname: '/u/[username]', params: { username } })}
         onSetReading={(person, next) => reading.setReading(person.id, next)}
         onReadAuthor={(authorId) => reading.setReading(authorId, true)}
-        onOpenMoment={(m) =>
-          router.push({ pathname: '/comments/[jarId]', params: { jarId: m.jar_id, momentId: m.moment_id } })
-        }
+        onOpenMoment={(m) => router.push({ pathname: '/moment/[id]', params: { id: m.moment_id, jar: m.jar_id } })}
         onToggleLike={moments.toggleLike}
         onOpenJar={(id) => router.push({ pathname: '/jar/[id]', params: { id } })}
         guideTip={

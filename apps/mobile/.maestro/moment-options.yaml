@@ -23,22 +23,22 @@ appId: com.teamops.apps.Pickld
     id: tile-${output.slot}
 - extendedWaitUntil:
     visible:
-      id: moment-preview
+      id: viewer
     timeout: 10000
 - assertVisible: '#${output.slot}'
 - assertVisible:
-    id: preview-edit
+    id: 'moments-more-.*'
 - assertVisible:
-    id: preview-share
-- assertVisible:
-    id: preview-visibility-action
+    id: 'moments-share-.*'
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: MomentPreview-ios
 
-# Visibility opens straight on the Visibility page; Cancel closes it.
+# ••• then Visibility opens the Visibility page; Cancel closes it.
 - tapOn:
-    id: preview-visibility-action
+    id: 'moments-more-.*'
+- tapOn:
+    id: moment-options-visibility
 - extendedWaitUntil:
     visible: Who can see this moment
     timeout: 5000
@@ -48,16 +48,16 @@ appId: com.teamops.apps.Pickld
 - tapOn:
     id: moment-options-cancel
 
-# More: Re-crop, Move and Delete; Edit and Visibility are on the bar.
+# •••: every option, Edit caption to Delete.
 - tapOn:
-    id: preview-more
+    id: 'moments-more-.*'
 - extendedWaitUntil:
     visible:
       id: moment-options-delete
     timeout: 5000
 - assertVisible: Re-crop
 - assertVisible: Move to another moment
-- assertNotVisible: Edit caption
+- assertVisible: Edit caption
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: MomentOptions-ios
@@ -106,12 +106,14 @@ appId: com.teamops.apps.Pickld
     id: crop-cancel
 - extendedWaitUntil:
     visible:
-      id: moment-preview
+      id: viewer
     timeout: 10000
 
 # Edit opens the editor on the uploaded moment, at the photo step (D-103).
 - tapOn:
-    id: preview-edit
+    id: 'moments-more-.*'
+- tapOn:
+    id: moment-options-edit
 - extendedWaitUntil:
     visible:
       id: editor-screen

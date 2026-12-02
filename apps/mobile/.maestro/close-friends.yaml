@@ -56,10 +56,12 @@ env:
     id: jar-tile-ootd
 - extendedWaitUntil:
     visible:
-      id: preview-visibility-action
+      id: 'moments-more-.*'
     timeout: 20000
 - tapOn:
-    id: preview-visibility-action
+    id: 'moments-more-.*'
+- tapOn:
+    id: moment-options-visibility
 - tapOn:
     id: moment-options-visibility-close_friends
 - extendedWaitUntil:
@@ -70,7 +72,7 @@ env:
 - tapOn:
     id: moment-options-cancel
 - tapOn:
-    id: preview-close
+    id: viewer-back
 # The star badge sits inside the tile, which iOS reads as one element: its label says close friends.
 - scrollUntilVisible:
     element:

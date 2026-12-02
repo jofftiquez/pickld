@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
@@ -7,25 +7,22 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
-import { DangerButton } from '@/components/DangerButton';
-import { Dialog } from '@/components/Dialog';
 import { parseFillDateParam } from '@/features/capture/fillTarget';
 import { useDayJar } from '@/features/days/useDayJar';
 import { openTodayJar } from '@/features/jar/rollover';
+import { jarTitle } from '@/features/jar/shareJar';
 import { buildTodayGrid, holdsSlot } from '@/features/jar/todayGrid';
 import { jarPageQueryKeys, useJarPage } from '@/features/jar/useJarPage';
-import { phoneTimeZone, todayQueryKeys, useToday } from '@/features/jar/useToday';
+import { useLike } from '@/features/jar/useLike';
+import { phoneTimeZone, useToday } from '@/features/jar/useToday';
 import { MomentOptions, type MomentOptionsSelection } from '@/features/moment/MomentOptions';
-import type { MomentOptionsMode } from '@/features/moment/MomentOptionsSheet';
-import { MomentPreviewView } from '@/features/moment/MomentPreviewView';
-import { deleteMoment, MomentOptionError, type OptionError } from '@/features/moment/momentActions';
-import { buildPreviewItems, canSetCover, type PreviewItem } from '@/features/moment/momentPreview';
+import { buildPreviewItems, canSetCover, canShare, type PreviewItem } from '@/features/moment/momentPreview';
 import { useMomentTags } from '@/features/moment/momentTags';
-import { useSetJarCover } from '@/features/moment/useSetJarCover';
+import { useMomentTogether, useTogetherAction } from '@/features/moment/momentTogether';
+import { MomentTagsPanel } from '@/features/moment/MomentTagsPanel';
+import { MomentViewer } from '@/features/moment/MomentViewer';
+import { ownViewerItems, useCommentPreviews } from '@/features/moment/viewerItems';
 import { currentSlot } from '@/lib/jars';
-import { captureError } from '@/lib/monitoring';
-import { getSupabase } from '@/lib/supabase';
-import { showToast } from '@/lib/toast';
 import { usePop } from '@/lib/usePop';
 import { slots } from '@/theme/tokens';
 
@@ -33,18 +30,20 @@ const slotParam = z.enum(slots);
 // The preview grows in from this share of its size as it fades in (D-77).
 const PREVIEW_ENTER_FROM = 0.96;
 
-// /moment/preview?slot=<slot>: the moment preview (QA item 3, D-54; FR-JAR-02), opened from a filled tile on
-// Today. It reads Today's own data (the open jar, the offline queue) so photos still on the phone can be
+// /moment/preview?slot=<slot>: the owner's own moments in the moment viewer (QA item 3, D-54; FR-JAR-02), opened
+// from a filled tile on Today, their jar page or a notification about their moment. Each post's ••• opens Moment
+// options, and a live, non-private one has Share. It reads Today's own data (the open jar, the offline queue) so photos still on the phone can be
 // previewed too, and today's jar page for the full photos, captions, likes and comments. A separate route
 // rather than /moment/[id], which takes server moment ids and shows others' moments as well.
 // `&date=YYYY-MM-DD` (a past day) previews that day's jar instead, from the day page (D-55): the same model
-// built from that day's jar (`useDayJar`) and the queue.
+// built from that day's jar (`useDayJar`) and the queue. `&comments=1` (a comment notification) opens the moment's
+// thread over it.
 export default function MomentPreviewScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ slot?: string; date?: string }>();
+  const params = useLocalSearchParams<{ slot?: string; date?: string; comments?: string }>();
   const startSlot = slotParam.catch('whereami').parse(params.slot);
   const [now] = useState(() => new Date());
   const tz = phoneTimeZone();
@@ -120,129 +119,111 @@ export default function MomentPreviewScreen() {
     else if (hadItems.current) close();
   }, [itemCount, close]);
 
-  // Moment options (M2-23) as the preview's Visibility page and More menu. The last selection stays while the
-  // sheet animates out; each opening starts fresh.
+  // Moment options (M2-23) from the post's •••. The last selection stays while the sheet animates out; each opening
+  // starts fresh.
   const [options, setOptions] = useState<{
     selection: MomentOptionsSelection;
-    mode: MomentOptionsMode;
     open: boolean;
     n: number;
   } | null>(null);
-  const openOptions = (item: PreviewItem, mode: MomentOptionsMode) =>
+  const openOptions = (item: PreviewItem) =>
     setOptions((o) => ({
       selection: { tile: item.tile, target: item.target, canSetCover: canSetCover(item) },
-      mode,
       open: true,
       n: (o?.n ?? 0) + 1,
     }));
 
-  // Delete on a photo still on the phone (a live moment's Delete is under More).
-  const [confirmDelete, setConfirmDelete] = useState<PreviewItem | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<OptionError | null>(null);
-  const runDelete = async (item: PreviewItem) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await deleteMoment(getSupabase(), item.target);
-    } catch (cause) {
-      captureError(cause, { area: 'moment-preview' });
-      setError(cause instanceof MomentOptionError ? cause.reason : 'failed');
-      setBusy(false);
-      return;
-    }
-    setBusy(false);
-    if (userId !== null) {
-      void queryClient.invalidateQueries({ queryKey: todayQueryKeys.queue(userId) });
-      void queryClient.invalidateQueries({ queryKey: ['jar', userId] });
-      void queryClient.invalidateQueries({ queryKey: ['day', userId] });
-    }
-    showToast('momentDeleted');
-  };
+  const like = useLike(userId, jarId);
+  const liveIds = items?.filter((item) => item.kind === 'live').map((item) => item.key) ?? [];
+  const together = useMomentTogether(liveIds);
+  const togetherAction = useTogetherAction();
+  const previews = useCommentPreviews(liveIds);
+  const byKey = (key: string) => items?.find((item) => item.key === key);
+  const startKey = items?.find((item) => item.slot === startSlot)?.key ?? items?.[0]?.key ?? '';
+  const jarLocalDate = shown?.jar?.localDate ?? pastDate ?? localDate;
+  const jarTz = shown?.jar?.tz ?? tz;
 
-  // Set as cover from the bar (D-98): the same action as under More.
-  const setCover = useSetJarCover(userId ?? '');
-  const runSetCover = async (item: PreviewItem) => {
-    if (item.target.kind !== 'server' || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await setCover(item.target.jarId, item.target.momentId);
-    } catch (cause) {
-      captureError(cause, { area: 'moment-preview' });
-      setError(cause instanceof MomentOptionError ? cause.reason : 'failed');
-    }
-    setBusy(false);
-  };
+  // A comment notification about the owner's moment: its thread opens over it, once.
+  const openedComments = useRef(false);
+  const startLive = items?.find((item) => item.key === startKey && item.kind === 'live');
+  useEffect(() => {
+    if (params.comments !== '1' || openedComments.current || jarId === null || !startLive) return;
+    openedComments.current = true;
+    router.push({ pathname: '/comments/[jarId]', params: { jarId, momentId: startLive.key } });
+  }, [params.comments, jarId, startLive, router]);
 
   // Opening from a tile: the screen fades in (the stack's animation) and grows slightly; with Reduce Motion only
   // the fade (D-58, D-77).
   const enter = usePop(true, PREVIEW_ENTER_FROM, true);
 
-  const editHref = (item: PreviewItem): Href =>
-    item.target.kind === 'queued' ? `/edit/${item.target.queueId}` : `/edit/${item.target.momentId}`;
-
   return (
     <>
-      {/* Light status bar text over the dark screen. */}
-      <Stack.Screen options={{ statusBarStyle: 'light' }} />
       <Animated.View style={[styles.enter, enter]}>
-        <MomentPreviewView
-          items={items}
-          startSlot={startSlot}
-          tz={shown?.jar?.tz ?? tz}
+        <MomentViewer
+          items={
+            items === undefined
+              ? undefined
+              : ownViewerItems(
+                  items,
+                  { id: userId ?? '', username: me?.username ?? '', displayName: me?.displayName ?? '' },
+                  { id: jarId, localDate: jarLocalDate, tz: jarTz },
+                  previews,
+                )
+          }
+          startKey={startKey}
+          title={page.data ? jarTitle(page.data, t) : null}
+          viewerId={userId}
+          avatarUrl={me?.avatarUrl ?? null}
           insets={insets}
-          busy={busy}
-          error={error}
-          tags={tags.data}
+          onBack={close}
+          onToggleLike={(item) => like.toggle({ kind: 'moment', id: item.key })}
+          onOpenComments={(item) => {
+            if (jarId !== null) router.push({ pathname: '/comments/[jarId]', params: { jarId, momentId: item.key } });
+          }}
           onOpenProfile={(username) => router.push({ pathname: '/u/[username]', params: { username } })}
-          onClose={close}
-          onEdit={(item) => router.push(editHref(item))}
-          onShare={(item) => {
-            if (item.target.kind === 'server')
-              router.push({
-                pathname: '/share/[jarId]',
-                params: { jarId: item.target.jarId, moment: item.target.momentId },
-              });
+          onMore={(viewed) => {
+            const item = byKey(viewed.key);
+            // A photo uploading right now can't change until it lands.
+            return item && !item.uploading ? () => openOptions(item) : undefined;
           }}
-          onVisibility={(item) => openOptions(item, 'visibility')}
-          onMore={(item) => openOptions(item, 'more')}
-          onSetCover={(item) => void runSetCover(item)}
-          onDelete={(item) => {
-            setError(null);
-            setConfirmDelete(item);
+          onShare={(viewed) => {
+            const item = byKey(viewed.key);
+            // Only a live moment that isn't Only me leaves its owner (rule 9, D-48, D-83).
+            if (!item || !canShare(item) || item.target.kind !== 'server') return undefined;
+            const { jarId: shareJar, momentId } = item.target;
+            return () => router.push({ pathname: '/share/[jarId]', params: { jarId: shareJar, moment: momentId } });
           }}
+          tags={tags.data}
+          footer={(item) =>
+            item.local || userId === null ? null : (
+              <MomentTagsPanel
+                momentId={item.key}
+                authorId={userId}
+                authorName={me?.displayName ?? ''}
+                viewerId={userId}
+                tags={tags.data?.[item.key] ?? []}
+                onOpenProfile={(username) => router.push({ pathname: '/u/[username]', params: { username } })}
+                together={together.data?.[item.key] ?? []}
+                onTogether={(action) => togetherAction.mutate(action)}
+                togetherBusy={togetherAction.isPending}
+                togetherFailed={togetherAction.isError}
+              />
+            )
+          }
         />
       </Animated.View>
       {options && userId !== null ? (
         <MomentOptions
           key={options.n}
           visible={options.open}
-          mode={options.mode}
+          mode="all"
           selection={options.selection}
           userId={userId}
           freeSlots={tiles.filter((tile) => !holdsSlot(tile)).map((tile) => tile.slot)}
-          tz={shown?.jar?.tz ?? tz}
+          tz={jarTz}
           onClose={() => setOptions((o) => (o ? { ...o, open: false } : o))}
         />
       ) : null}
-      <Dialog
-        visible={confirmDelete !== null}
-        onClose={() => setConfirmDelete(null)}
-        title={t('momentOptions.deleteTitle', { slot: confirmDelete ? t(`slots.${confirmDelete.slot}`) : '' })}
-        message={t('momentOptions.deleteMessage')}
-        testID="preview-delete-dialog"
-      >
-        <DangerButton
-          label={t('momentOptions.deleteConfirm')}
-          onPress={() => {
-            const item = confirmDelete;
-            setConfirmDelete(null);
-            if (item) void runDelete(item);
-          }}
-          testID="preview-delete-confirm"
-        />
-      </Dialog>
     </>
   );
 }

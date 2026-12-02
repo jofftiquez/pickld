@@ -72,12 +72,14 @@ export default function MomentsScreen() {
         onStartReached={() => {
           if (feed.hasPreviousPage && !feed.isFetchingPreviousPage) feed.fetchPreviousPage();
         }}
-        onOpenJar={(m) => router.push({ pathname: '/jar/[id]', params: { id: m.jar_id } })}
+        // Go to jar opens the moment viewer on this moment, to swipe through the rest of its jar.
+        onOpenJar={(m) => router.push({ pathname: '/moment/[id]', params: { id: m.moment_id, jar: m.jar_id } })}
         onToggleLike={feed.toggleLike}
         onOpenComments={(m) =>
           router.push({ pathname: '/comments/[jarId]', params: { jarId: m.jar_id, momentId: m.moment_id } })
         }
         onOpenProfile={(m) => router.push({ pathname: '/u/[username]', params: { username: m.author_username } })}
+        onOpenCommenter={(username) => router.push({ pathname: '/u/[username]', params: { username } })}
         onFindPeople={() => router.navigate('/discover')}
         onInvite={() => router.push('/invite')}
         caughtUpBefore={caughtUpBefore}

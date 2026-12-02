@@ -90,10 +90,13 @@ describe('targetOf', () => {
     expect(targetOf(entry(r))).toEqual({ pathname: '/comments/[jarId]', params: { jarId: 'j9' } });
   });
 
-  it("opens the moment's own thread for a comment or reply on a moment (0068)", () => {
+  it('opens the moment with its own thread over it for a comment or reply on a moment (0068)', () => {
     for (const type of ['comment', 'reply'] as const) {
       const r = row({ id: '1', type, actor: jun, jar_id: 'j9', moment_id: 'mo1', comment_id: 'c1', created_at: at });
-      expect(targetOf(entry(r))).toEqual({ pathname: '/comments/[jarId]', params: { jarId: 'j9', momentId: 'mo1' } });
+      expect(targetOf(entry(r))).toEqual({
+        pathname: '/moment/[id]',
+        params: { id: 'mo1', jar: 'j9', comments: '1' },
+      });
     }
   });
 
@@ -163,12 +166,12 @@ describe('ageLabel', () => {
 });
 
 describe('pushTarget', () => {
-  it("opens what the Notifications row opens: a moment comment opens the moment's thread", () => {
+  it('opens what the Notifications row opens: a moment comment opens the moment with its thread', () => {
     expect(
       pushTarget({ type: 'comment', notificationIds: ['n1'], jarId: 'j9', momentId: 'mo1', commentId: 'c1' }),
     ).toEqual({
-      pathname: '/comments/[jarId]',
-      params: { jarId: 'j9', momentId: 'mo1' },
+      pathname: '/moment/[id]',
+      params: { id: 'mo1', jar: 'j9', comments: '1' },
     });
     expect(pushTarget({ type: 'comment', notificationIds: ['n1'], jarId: 'j9', commentId: 'c1' })).toEqual({
       pathname: '/comments/[jarId]',

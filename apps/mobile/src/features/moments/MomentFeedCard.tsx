@@ -11,11 +11,15 @@ import {
 
 import { Avatar } from '@/components/Avatar';
 import { PRESSED_OPACITY } from '@/components/BaseButton';
+import { Icon } from '@/components/Icon';
 import { VisibilityBadge } from '@/components/VisibilityBadge';
-import { parseEdits } from '@/features/edit/edits';
+import { parseEdits, type Edits } from '@/features/edit/edits';
+import { mentionAspect } from '@/features/edit/mention/mentionLayout';
+import { toPixels } from '@/features/edit/overlays/transform';
 import { CommentsButton } from '@/features/jar/CommentsButton';
 import { LikeButton } from '@/features/jar/LikeButton';
 import { describedLabel } from '@/features/moment/momentRender';
+import { captionParts, type MomentTag } from '@/features/moment/momentTags';
 import { useHideLikeCounts } from '@/features/settings/likeCounts';
 import { MomentView } from '@/features/moment/MomentView';
 import { FollowButton } from '@/features/profile/FollowButton';
@@ -23,7 +27,7 @@ import { deviceLocale, formatDate, formatShortDate, formatTime } from '@/lib/for
 import { tapHaptic } from '@/lib/haptics';
 import { useLargeText } from '@/lib/useLargeText';
 import { textStyle } from '@/theme/text';
-import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
+import { colors, photo as photoTokens, radius, sizes, space } from '@/theme/tokens';
 
 import { LikeBurst } from './LikeBurst';
 import { cardPhotoUrl, type FeedMoment } from './momentsModel';
@@ -37,29 +41,41 @@ export type MomentFeedCardProps = {
   viewerId: string | null;
   /** The author's signed avatar; initials without it. */
   avatarUrl?: string | null;
-  /** Go to jar (D-94); only offered when the viewer may open the jar, and not beside Be a reader. */
-  onOpenJar: () => void;
+  /** Go to jar (D-94); only offered when the viewer may open the jar, and not beside Be a reader or More. */
+  onOpenJar?: () => void;
   onToggleLike: () => void;
-  /** The moment's thread: the photo and caption open it, like the comment pill (D-94); so does the header without
-   * `onOpenProfile`. */
+  /** The moment's thread: a tap on the photo or caption opens it, like the comment pill (D-94); so does the header
+   * without `onOpenProfile`. */
   onOpenComments: () => void;
-  /** The author's profile, from the header (the Moments timeline). */
+  /** The author's profile, from the header. */
   onOpenProfile?: () => void;
   /** Discover (D-100): a "Be a reader" button in the header, in Go to jar's place, for an author the viewer
    * doesn't read yet. */
   onRead?: () => void;
   readDisabled?: boolean;
+  /** The moment viewer: a ••• button in the header (Report and Block on someone else's moment, Moment options on
+   * the viewer's own). */
+  onMore?: () => void;
+  /** The owner's Share (D-83), at the end of the like and comment row. */
+  onShare?: () => void;
+  /** A commenter's profile, from their name in the comment previews. */
+  onOpenCommenter?: (username: string) => void;
+  /** Tags the viewer may see (0172): the caption's @names and the photo's mention stickers open them. */
+  tags?: readonly MomentTag[];
+  onOpenTag?: (username: string) => void;
+  /** A photo still on the phone (the owner's queue): no likes or comments yet, so no row and no taps. */
+  local?: boolean;
+  /** The jar's cover (D-56), badged on the owner's photo. */
+  isCover?: boolean;
   locale?: string;
-  /** `card` (Discover): a white card around the photo. `post` (the Moments timeline): no card, the photo nearly
-   * edge to edge, a double tap on it likes the moment, and the newest comments sit under the caption. */
-  layout?: 'card' | 'post';
 };
 
 /**
- * One moment in the Moments timeline (design: MomentsFeed): author, #slot and time, Go to jar, the 3:4 photo
- * with its edits, the caption, then likes and comments. The header, photo and caption open the moment's
- * thread, as the comment pill does (D-94); Go to jar opens its jar. Screen readers get the header (which
- * reads the caption too), Go to jar, and the like and comment pills.
+ * One moment as a post (design: MomentsFeed), the one way a moment is drawn: in the Moments timeline, on Discover
+ * and in the moment viewer. Author, #slot and time, then the 3:4 photo nearly edge to edge with its edits, likes
+ * and comments, the caption and the newest comments. A tap on the photo or caption opens the thread (D-94), a double
+ * tap likes, a pinch zooms; every name opens that person's profile. Screen readers get the header (which reads the
+ * caption too), its button, and the like, comment and share buttons.
  */
 export function MomentFeedCard({
   moment,
@@ -72,12 +88,17 @@ export function MomentFeedCard({
   onOpenProfile,
   onRead,
   readDisabled = false,
+  onMore,
+  onShare,
+  onOpenCommenter,
+  tags = [],
+  onOpenTag,
+  local = false,
+  isCover = false,
   locale = deviceLocale(),
-  layout = 'card',
 }: MomentFeedCardProps) {
-  const card = layout === 'card';
   const { t } = useTranslation();
-  const comments = card ? [] : (moment.comments ?? []);
+  const comments = local ? [] : (moment.comments ?? []);
   const moreComments = moment.comment_count > comments.length;
   const hideLikes = useHideLikeCounts();
   const at = new Date(moment.captured_at ?? moment.added_at);
@@ -105,13 +126,16 @@ export function MomentFeedCard({
     addedLater ? t('tile.addedLater') : null,
     isPrivate ? t('moments.private') : null,
     closeFriends ? t('moments.closeFriends') : null,
+    isCover ? t('tile.cover') : null,
     caption,
   ]
     .filter((part): part is string => part !== null)
     .join('. ');
+  const openTag = onOpenTag;
+  const links = openTag ? mentionLinks(edits, tags, photoWidth) : [];
 
   const photo = (
-    <View style={[styles.photo, { width: photoWidth }, !card && styles.photoPost]}>
+    <View style={[styles.photo, { width: photoWidth }]}>
       <MomentView
         uri={cardPhotoUrl(moment)}
         edits={edits}
@@ -119,6 +143,13 @@ export function MomentFeedCard({
         stamp={{ capturedAt: at, tz: moment.jar_tz }}
         accessible={false}
       />
+      {isCover ? (
+        <View style={[styles.cover]} pointerEvents="none" testID="moments-cover">
+          <Text style={[textStyle('caption'), { color: colors.surface }]} numberOfLines={1}>
+            {t('tile.cover')}
+          </Text>
+        </View>
+      ) : null}
       {isPrivate ? (
         <View style={styles.badge} pointerEvents="none">
           <VisibilityBadge visibility="only_me" testID="moments-private" />
@@ -131,15 +162,29 @@ export function MomentFeedCard({
     </View>
   );
 
-  const captionText = (
+  const captionText = caption ? (
     <Text style={[textStyle('body', '600'), styles.caption]} testID="moments-caption">
-      {caption}
+      {captionParts(caption, tags).map((part, i) =>
+        part.kind === 'mention' && part.tag && openTag ? (
+          <Text
+            key={i}
+            style={styles.link}
+            onPress={() => part.tag && openTag(part.tag.username)}
+            accessibilityRole="link"
+            testID={`moments-caption-mention-${part.tag.username}`}
+          >
+            {part.text}
+          </Text>
+        ) : (
+          part.text
+        ),
+      )}
     </Text>
-  );
+  ) : null;
 
   return (
-    <View style={card ? styles.card : styles.post} testID={`moments-card-${moment.moment_id}`}>
-      <View style={[large ? styles.headerStacked : styles.header, !card && styles.postHeader]}>
+    <View style={styles.post} testID={`moments-card-${moment.moment_id}`}>
+      <View style={[large ? styles.headerStacked : styles.header]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}
@@ -148,7 +193,7 @@ export function MomentFeedCard({
           style={[styles.author, large && styles.authorStacked]}
           testID={`moments-open-${moment.moment_id}`}
         >
-          <Avatar name={moment.author_display_name} uri={avatarUrl} size={card ? 'feed' : 'sm'} decorative />
+          <Avatar name={moment.author_display_name} uri={avatarUrl} size="sm" decorative />
           <View style={styles.titles}>
             <Text style={[textStyle('body', '700'), { color: colors.ink }]} numberOfLines={large ? 2 : 1}>
               {moment.author_display_name}
@@ -168,74 +213,91 @@ export function MomentFeedCard({
             disabled={readDisabled}
             testID={`moments-read-${moment.moment_id}`}
           />
-        ) : moment.jar_visible ? (
+        ) : onMore ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('moments.more', { slot })}
+            onPress={onMore}
+            style={({ pressed }) => [styles.headerButton, pressed ? { opacity: PRESSED_OPACITY } : null]}
+            testID={`moments-more-${moment.moment_id}`}
+          >
+            <Icon name="more" color="muted" size={20} />
+          </Pressable>
+        ) : onOpenJar && moment.jar_visible ? (
           // A jar the viewer can't open yet (not published, D-48) would only say "not available".
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('moments.goToJarLabel', { name: moment.author_display_name })}
             onPress={onOpenJar}
-            style={({ pressed }) => [styles.goToJar, pressed ? { opacity: PRESSED_OPACITY } : null]}
+            style={({ pressed }) => [styles.headerButton, pressed ? { opacity: PRESSED_OPACITY } : null]}
             testID={`moments-jar-${moment.moment_id}`}
           >
             <Text style={[textStyle('label', '700'), { color: colors.brandLink }]}>{t('moments.goToJar')}</Text>
           </Pressable>
         ) : null}
       </View>
-      {/* The header above already reads all of this to screen readers. */}
-      {card ? (
-        <Pressable
-          accessible={false}
-          importantForAccessibility="no-hide-descendants"
-          accessibilityElementsHidden
-          onPress={onOpenComments}
-          style={styles.open}
-          testID={`moments-photo-${moment.moment_id}`}
-        >
-          {photo}
-          {caption ? captionText : null}
-        </Pressable>
-      ) : (
-        <TappablePhoto
-          liked={moment.liked}
-          onLike={onToggleLike}
-          onOpen={onOpenComments}
-          testID={`moments-photo-${moment.moment_id}`}
-        >
-          {photo}
-        </TappablePhoto>
+      <TappablePhoto
+        liked={moment.liked}
+        onLike={local ? undefined : onToggleLike}
+        onOpen={local ? undefined : onOpenComments}
+        links={links}
+        onOpenLink={openTag}
+        testID={`moments-photo-${moment.moment_id}`}
+      >
+        {photo}
+      </TappablePhoto>
+      {local && !onShare ? null : (
+        <View style={styles.actions}>
+          {local ? null : (
+            <>
+              <LikeButton
+                count={moment.like_count}
+                liked={moment.liked}
+                height={sizes.feedAction}
+                onPress={onToggleLike}
+                hideCount={hideLikes}
+                plain
+                testID={`moments-like-${moment.moment_id}`}
+              />
+              <CommentsButton
+                count={moment.comment_count}
+                height={sizes.feedAction}
+                onPress={onOpenComments}
+                plain
+                testID={`moments-comments-${moment.moment_id}`}
+              />
+            </>
+          )}
+          <View style={styles.flex} />
+          {onShare ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('moment.detail.share')}
+              accessibilityHint={t('moment.detail.shareHint')}
+              onPress={onShare}
+              style={({ pressed }) => [styles.headerButton, pressed ? { opacity: PRESSED_OPACITY } : null]}
+              testID={`moments-share-${moment.moment_id}`}
+            >
+              <Icon name="share" color="ink" size={24} />
+            </Pressable>
+          ) : null}
+        </View>
       )}
-      <View style={[styles.actions, !card && styles.postActions]}>
-        <LikeButton
-          count={moment.like_count}
-          liked={moment.liked}
-          height={card ? sizes.momentAction : sizes.feedAction}
-          onPress={onToggleLike}
-          hideCount={hideLikes}
-          plain={!card}
-          testID={`moments-like-${moment.moment_id}`}
-        />
-        <CommentsButton
-          count={moment.comment_count}
-          height={card ? sizes.momentAction : sizes.feedAction}
-          onPress={onOpenComments}
-          plain={!card}
-          testID={`moments-comments-${moment.moment_id}`}
-        />
-      </View>
-      {!card && caption ? (
-        // The header reads the caption to screen readers; a tap opens the thread, as the photo does.
+      {captionText ? (
+        // The header reads the caption to screen readers; a tap opens the thread, as the photo does. Its tagged
+        // @names are links of their own.
         <Pressable
           accessible={false}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
-          onPress={onOpenComments}
-          style={styles.postCaption}
+          onPress={local ? undefined : onOpenComments}
+          style={[styles.postCaption, local && styles.localCaption]}
         >
           {captionText}
         </Pressable>
       ) : null}
       {comments.length > 0 ? (
-        // The newest comments, oldest first, as in the thread; a tap opens it.
+        // The newest comments, oldest first, as in the thread; a tap opens it, a name opens that commenter.
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={[
@@ -261,7 +323,14 @@ export function MomentFeedCard({
               numberOfLines={2}
               testID={`moments-comment-preview-${c.comment_id}`}
             >
-              <Text style={textStyle('bodySmall', '700')}>{c.author_display_name}</Text> {c.body}
+              <Text
+                style={textStyle('bodySmall', '700')}
+                onPress={onOpenCommenter ? () => onOpenCommenter(c.author_username) : undefined}
+                testID={`moments-commenter-${c.comment_id}`}
+              >
+                {c.author_display_name}
+              </Text>{' '}
+              {c.body}
             </Text>
           ))}
         </Pressable>
@@ -270,21 +339,41 @@ export function MomentFeedCard({
   );
 }
 
+type PhotoLink = { username: string; left: number; top: number; right: number; bottom: number };
+
+/** Where each mention sticker the viewer may follow sits on the photo, at least a 44-point target (rule 11). */
+function mentionLinks(edits: Edits, tags: readonly MomentTag[], width: number): PhotoLink[] {
+  const size = { width, height: width / photoTokens.aspect };
+  return edits.overlays.flatMap((o) => {
+    if (o.type !== 'mention') return [];
+    const tag = tags.find((t) => t.userId === o.userId);
+    if (!tag) return [];
+    const box = toPixels(o, size, mentionAspect(o));
+    const w = Math.max(box.width, sizes.minTap) / 2;
+    const h = Math.max(box.height, sizes.minTap) / 2;
+    return [{ username: tag.username, left: box.cx - w, right: box.cx + w, top: box.cy - h, bottom: box.cy + h }];
+  });
+}
+
 /**
- * The timeline's photo: a tap opens the thread, a double tap likes the moment (never taking a like back) and pops a
- * heart each time, and a pinch zooms it above the feed until the fingers lift (Joff). Hidden from screen readers: the
- * header reads the moment, and the like and comment buttons act on it.
+ * The post's photo: a tap opens the thread (or the profile of a mention sticker under the finger), a double tap
+ * likes the moment (never taking a like back) and pops a heart each time, and a pinch zooms it above the screen
+ * until the fingers lift (Joff). Hidden from screen readers: the header reads the moment, and the buttons act on it.
  */
 function TappablePhoto({
   liked,
   onLike,
   onOpen,
+  links,
+  onOpenLink,
   testID,
   children,
 }: {
   liked: boolean;
-  onLike: () => void;
-  onOpen: () => void;
+  onLike?: () => void;
+  onOpen?: () => void;
+  links: readonly PhotoLink[];
+  onOpenLink?: (username: string) => void;
   testID: string;
   children: ReactNode;
 }) {
@@ -292,17 +381,27 @@ function TappablePhoto({
   const doubleTap = useTapGesture({
     runOnJS: true,
     numberOfTaps: 2,
+    enabled: onLike !== undefined,
     testID: `${testID}-double-tap`,
     onActivate: () => {
       setBurst((n) => n + 1);
-      if (liked) return;
+      if (liked || !onLike) return;
       tapHaptic();
       onLike();
     },
   });
-  const tap = useTapGesture({ runOnJS: true, testID: `${testID}-tap`, onActivate: onOpen });
+  const tap = useTapGesture({
+    runOnJS: true,
+    enabled: onOpen !== undefined || links.length > 0,
+    testID: `${testID}-tap`,
+    onActivate: (e) => {
+      const link = links.find((l) => e.x >= l.left && e.x <= l.right && e.y >= l.top && e.y <= l.bottom);
+      if (link && onOpenLink) onOpenLink(link.username);
+      else onOpen?.();
+    },
+  });
   const taps = useExclusiveGestures(doubleTap, tap);
-  // While zoomed, the copy above the feed stands in for the photo, so the photo itself is hidden.
+  // While zoomed, the copy above the screen stands in for the photo, so the photo itself is hidden.
   const zoom = useContext(PhotoZoomContext);
   const photoRef = useRef<ComponentRef<typeof View>>(null);
   const [zoomed, setZoomed] = useState(false);
@@ -322,7 +421,7 @@ function TappablePhoto({
     <GestureDetector gesture={gestures}>
       <View
         ref={photoRef}
-        style={zoomed ? styles.hidden : null}
+        style={[styles.photoWrap, zoomed ? styles.hidden : null]}
         collapsable={false}
         accessible={false}
         importantForAccessibility="no-hide-descendants"
@@ -337,27 +436,28 @@ function TappablePhoto({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    padding: space.md,
-    gap: space.sm + 2,
-    ...shadow.card,
-  },
-  open: { gap: space.sm + 2 },
+  // The post sits on the page, the photo a hair inside the screen edges.
+  post: { paddingBottom: space.xs },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    paddingTop: 2,
-    paddingLeft: space.xs,
+    paddingLeft: space.md,
+    paddingRight: space.sm,
+    paddingVertical: space.sm,
   },
-  // Large text: the author row on top at full width, Be a reader or Go to jar under it.
-  headerStacked: { alignItems: 'flex-start', gap: space.sm, paddingTop: 2, paddingLeft: space.xs },
+  // Large text: the author row on top at full width, its button under it.
+  headerStacked: {
+    alignItems: 'flex-start',
+    gap: space.sm,
+    paddingLeft: space.md,
+    paddingRight: space.sm,
+    paddingVertical: space.sm,
+  },
   author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
   authorStacked: { flex: 0, alignSelf: 'stretch', alignItems: 'flex-start' },
   // A 44-point target (AGENTS rule 11) without growing the header around the avatar.
-  goToJar: {
+  headerButton: {
     minWidth: sizes.minTap,
     minHeight: sizes.minTap,
     marginVertical: -space.sm,
@@ -366,16 +466,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.xs,
   },
   titles: { flex: 1, gap: 1 },
+  photoWrap: { alignSelf: 'center' },
   photo: { borderRadius: radius.mosaicLarge, overflow: 'hidden' },
-  // No card: the post sits on the page, the photo a hair inside the screen edges.
-  post: { paddingBottom: space.xs },
-  photoPost: { alignSelf: 'center' },
-  postHeader: { paddingLeft: space.md, paddingRight: space.sm, paddingTop: space.sm, paddingBottom: space.sm },
-  postActions: { gap: 0, paddingHorizontal: space.xs, marginTop: space.xs },
+  actions: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs, marginTop: space.xs },
+  flex: { flex: 1 },
   postCaption: { paddingHorizontal: space.md - space.xs, paddingBottom: space.xs },
+  localCaption: { paddingTop: space.sm },
   hidden: { opacity: 0 },
   previews: { paddingHorizontal: space.md, gap: 2, paddingBottom: space.xs },
   badge: { position: 'absolute', top: space.sm, right: space.sm },
+  cover: {
+    position: 'absolute',
+    top: space.sm,
+    left: space.sm,
+    borderRadius: radius.pill,
+    paddingVertical: sizes.pillPaddingY,
+    paddingHorizontal: space.sm,
+    backgroundColor: colors.badge,
+  },
   caption: { color: colors.ink, paddingHorizontal: space.xs },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  link: { ...textStyle('body', '700'), color: colors.brandLink },
 });

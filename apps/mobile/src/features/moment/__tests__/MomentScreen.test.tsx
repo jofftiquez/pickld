@@ -127,8 +127,13 @@ jest.mock('@/lib/supabase', () => {
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: { id?: string } = {};
+const mockRedirect = jest.fn();
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
+  Redirect: ({ href }: { href: unknown }) => {
+    mockRedirect(href);
+    return null;
+  },
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
 }));
@@ -426,7 +431,7 @@ describe('/moment/[id]: not the owner, or not a moment', () => {
 });
 
 describe('/moment/[id]: live', () => {
-  it('opens Moment detail on the owner’s live moment, through its jar', async () => {
+  it('sends the owner’s live moment to the viewer with their actions, through its jar', async () => {
     const live = (id: string, slot: string, caption: string | null) => ({
       id,
       slot,
@@ -441,9 +446,11 @@ describe('/moment/[id]: live', () => {
     });
     mockBackend.jarMoments = [live(LIVE_ID, 'selfie', 'Same suit, new day'), live(CHECKING_ID, 'whereami', null)];
     await renderRoute(LIVE_ID);
-    await waitFor(() => expect(screen.getByTestId('moment-sheet')).toBeTruthy());
-    expect(screen.getByTestId('moment-caption')).toHaveTextContent('Same suit, new day');
-    expect(screen.getByTestId('moment-position')).toHaveTextContent('Moment 2 of 2');
+    await waitFor(() => expect(mockRedirect).toHaveBeenCalled());
+    expect(mockRedirect).toHaveBeenLastCalledWith({
+      pathname: '/moment/preview',
+      params: expect.objectContaining({ slot: 'selfie' }),
+    });
     expect(screen.queryByText('Checking your photo…')).toBeNull();
   });
 });

@@ -59,6 +59,8 @@ export type MomentsFeedViewProps = {
   onOpenComments: (moment: FeedMoment) => void;
   /** The author's profile, from a card's header. */
   onOpenProfile: (moment: FeedMoment) => void;
+  /** A commenter's profile, from their name in a post's comment previews. */
+  onOpenCommenter?: (username: string) => void;
   onFindPeople: () => void;
   onInvite: () => void;
   /** The row the "You're all caught up" line sits above: the first one already there on the last visit. */
@@ -89,6 +91,7 @@ export function MomentsFeedView({
   onToggleLike,
   onOpenComments,
   onOpenProfile,
+  onOpenCommenter,
   onFindPeople,
   onInvite,
   caughtUpBefore = null,
@@ -171,7 +174,6 @@ export function MomentsFeedView({
                 </View>
               ) : null}
               <MomentFeedCard
-                layout="post"
                 moment={item}
                 photoWidth={photoWidth}
                 viewerId={viewerId}
@@ -180,6 +182,7 @@ export function MomentsFeedView({
                 onToggleLike={() => onToggleLike(item)}
                 onOpenComments={() => onOpenComments(item)}
                 onOpenProfile={() => onOpenProfile(item)}
+                onOpenCommenter={onOpenCommenter}
               />
             </View>
           )}

@@ -1,7 +1,7 @@
 import type { JarMoment, JarPageData } from '@/features/jar/jarPage';
 import { buildTodayGrid, type QueuedMoment, type ServerMoment } from '@/features/jar/todayGrid';
 
-import { buildPreviewItems, canSetCover, canShare, previewActions, resolveIndex } from '../momentPreview';
+import { buildPreviewItems, canSetCover, resolveIndex } from '../momentPreview';
 
 const live = (slot: ServerMoment['slot'], over: Partial<ServerMoment> = {}): ServerMoment => ({
   id: `m-${slot}`,
@@ -138,26 +138,6 @@ describe('canSetCover', () => {
     expect(canSetCover({ kind: 'live', isCover: false })).toBe(true);
     expect(canSetCover({ kind: 'live', isCover: true })).toBe(false);
     expect(canSetCover({ kind: 'queued', isCover: false })).toBe(false);
-  });
-});
-
-describe('previewActions', () => {
-  it('a live moment has Edit, Share, Visibility, Set as cover (D-98) and More; a photo on the phone only Edit and Delete', () => {
-    expect(previewActions({ kind: 'live', uploading: false })).toEqual([
-      'edit',
-      'share',
-      'visibility',
-      'cover',
-      'more',
-    ]);
-    expect(previewActions({ kind: 'queued', uploading: false })).toEqual(['edit', 'delete']);
-    expect(previewActions({ kind: 'queued', uploading: true })).toEqual([]);
-  });
-
-  it('only a live moment that is not Only me can be shared', () => {
-    expect(canShare({ kind: 'live', visibility: 'readers' })).toBe(true);
-    expect(canShare({ kind: 'live', visibility: 'only_me' })).toBe(false);
-    expect(canShare({ kind: 'queued', visibility: 'everyone' })).toBe(false);
   });
 });
 
