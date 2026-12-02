@@ -494,6 +494,7 @@ export const sizes = {
   momentProgressCurrent: 5, // the bar of the moment on screen
   momentSheetOverlap: 24, // Moment detail's white sheet tucks this far under the photo
   momentAction: 46, // like, comment and share controls in Moment detail's sheet
+  feedAction: 40, // the like and comment row under a photo in the Moments timeline (44 pt targets via hitSlop)
   overlayOutlineInset: 8, // dashed outline sits this far outside the selected overlay (Stickers)
   overlayOutlineWidth: 1.5,
   overlayDelete: 24, // white delete circle on the outline's top-right corner (Stickers)

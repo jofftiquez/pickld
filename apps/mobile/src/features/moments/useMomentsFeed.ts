@@ -15,10 +15,12 @@ import { refetchFirstPage } from '@/lib/firstPage';
 import { getSupabase } from '@/lib/supabase';
 
 import {
+  commentPreview,
   MOMENTS_PAGE_SIZE,
   momentsFeedRow,
   nextMomentsCursor,
   withMomentLike,
+  type CommentPreview,
   type FeedMoment,
   type MomentsPage,
 } from './momentsModel';
@@ -51,6 +53,18 @@ async function photoUrls(momentIds: string[]): Promise<Map<string, PhotoUrls>> {
   );
 }
 
+/** Each moment's two newest comments, oldest first; a failure leaves the cards without them. */
+async function commentPreviews(momentIds: string[]): Promise<Map<string, CommentPreview[]>> {
+  const byMoment = new Map<string, CommentPreview[]>();
+  if (momentIds.length === 0) return byMoment;
+  const { data, error } = await getSupabase().rpc('moment_comment_previews', { moment_ids: momentIds });
+  const parsed = z.array(commentPreview).safeParse(data);
+  if (error || !parsed.success) return byMoment;
+  for (const c of parsed.data) byMoment.set(c.moment_id, [...(byMoment.get(c.moment_id) ?? []), c]);
+  for (const list of byMoment.values()) list.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return byMoment;
+}
+
 /**
  * One page of moments from the timeline, or from Discover (`discover_moments_page`, 0070), which returns the same
  * rows. A `newer` cursor reads the timeline's rows just above it (`moments_feed_page_newer`, 0140), newest first.
@@ -67,13 +81,19 @@ export async function fetchMomentsPage(
   if (error) throw new Error(error.message);
   const rows = z.array(momentsFeedRow).parse(data);
   if (cursor?.newer) rows.reverse();
-  const urls = await photoUrls(rows.map((r) => r.moment_id));
+  const ids = rows.map((r) => r.moment_id);
+  // Discover's cards show no comments.
+  const [urls, comments] = await Promise.all([
+    photoUrls(ids),
+    rpc === 'moments_feed_page' ? commentPreviews(ids) : null,
+  ]);
   return {
     moments: rows.map((r) => ({
       ...r,
       fullUrl: urls.get(r.moment_id)?.full ?? null,
       mediumUrl: urls.get(r.moment_id)?.medium ?? null,
       thumbUrl: urls.get(r.moment_id)?.thumb ?? null,
+      ...(comments ? { comments: comments.get(r.moment_id) ?? [] } : {}),
     })),
     nextCursor: nextMomentsCursor(rows),
   };

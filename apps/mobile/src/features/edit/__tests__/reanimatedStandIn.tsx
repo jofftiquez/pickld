@@ -1,5 +1,5 @@
 import { createElement, useState, type ComponentType } from 'react';
-import { ScrollView, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 
 // Minimal Reanimated stand-in for the editor's tests (use with jest.mock): shared values are plain boxes
 // and animated styles are computed on render, so the committed placement can be read off the views.
@@ -14,7 +14,7 @@ function createAnimatedComponent<P extends object>(component: ComponentType<P>) 
   };
 }
 
-export default { View, ScrollView, createAnimatedComponent };
+export default { View, ScrollView, FlatList, createAnimatedComponent };
 
 export function useSharedValue<T>(initial: T): Box<T> {
   const [box] = useState(() => {

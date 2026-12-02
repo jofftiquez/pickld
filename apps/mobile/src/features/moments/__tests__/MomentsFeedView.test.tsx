@@ -53,6 +53,16 @@ const authors: FeedAuthor[] = [
   { author_id: 'mika-id', username: 'mika', display_name: 'Mika Reyes', avatar_path: null, has_new: true },
 ];
 
+/** A tap (or double tap) gesture on the photo, by its test id. */
+async function tap(testID: string) {
+  const gesture = createGestureController(testID);
+  await act(() => {
+    gesture.begin();
+    gesture.activate();
+    gesture.end();
+  });
+}
+
 async function setup(props: Partial<MomentsFeedViewProps> = {}) {
   const handlers = {
     onRefresh: jest.fn(),
@@ -61,6 +71,7 @@ async function setup(props: Partial<MomentsFeedViewProps> = {}) {
     onOpenJar: jest.fn(),
     onToggleLike: jest.fn(),
     onOpenComments: jest.fn(),
+    onOpenProfile: jest.fn(),
     onFindPeople: jest.fn(),
     onInvite: jest.fn(),
   };
@@ -120,13 +131,64 @@ describe('MomentsFeedView', () => {
     expect(screen.getByTestId('moments-open-m1').props.accessibilityLabel).not.toMatch(/Only you/);
   });
 
-  it('opens the moment’s thread from the header, the photo and the comment pill (D-94)', async () => {
+  it('the header opens the author’s profile; a tap on the photo opens the moment’s thread (D-94)', async () => {
     const h = await setup();
     await fireEvent.press(screen.getByTestId('moments-open-m1'));
-    await fireEvent.press(screen.getByTestId('moments-photo-m1', { includeHiddenElements: true }));
-    expect(h.onOpenComments).toHaveBeenCalledTimes(2);
+    expect(h.onOpenProfile).toHaveBeenCalledWith(mika);
+    expect(h.onOpenComments).not.toHaveBeenCalled();
+    expect(screen.getByTestId('moments-open-m1').props.accessibilityHint).toBe('Opens their profile');
+    await tap('moments-photo-m1-tap');
     expect(h.onOpenComments).toHaveBeenCalledWith(mika);
-    expect(screen.getByTestId('moments-open-m1').props.accessibilityHint).toBe('Opens the moment’s comments');
+    expect(h.onToggleLike).not.toHaveBeenCalled();
+  });
+
+  it('a double tap on the photo likes the moment and pops a heart, but never takes a like back', async () => {
+    const unliked = moment({ moment_id: 'm3', liked: false, like_count: 1 });
+    const h = await setup({ moments: [mika, unliked] });
+    expect(screen.queryByTestId('moments-like-burst', { includeHiddenElements: true })).toBeNull();
+    await tap('moments-photo-m3-double-tap');
+    expect(h.onToggleLike).toHaveBeenCalledTimes(1);
+    expect(h.onToggleLike).toHaveBeenCalledWith(unliked);
+    expect(screen.getByTestId('moments-like-burst', { includeHiddenElements: true })).toBeTruthy();
+    // Mika's moment is already liked: the heart still pops, the like stays.
+    await tap('moments-photo-m1-double-tap');
+    expect(h.onToggleLike).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByTestId('moments-like-burst', { includeHiddenElements: true })).toHaveLength(2);
+    expect(h.onOpenComments).not.toHaveBeenCalled();
+  });
+
+  it('shows the two newest comments under the caption, oldest first, and how many more there are', async () => {
+    const preview = (comment_id: string, author_display_name: string, body: string, created_at: string) => ({
+      moment_id: 'm1',
+      comment_id,
+      body,
+      created_at,
+      author_username: author_display_name.toLowerCase(),
+      author_display_name,
+    });
+    const withComments = {
+      ...mika,
+      comment_count: 5,
+      comments: [
+        preview('c4', 'Aya', 'so green', '2026-11-09T01:00:00Z'),
+        preview('c5', 'Jun', 'where is this?', '2026-11-09T02:00:00Z'),
+      ],
+    };
+    const allShown = moment({
+      moment_id: 'm3',
+      comment_count: 1,
+      comments: [{ ...preview('c9', 'Lola', 'nice', '2026-11-09T03:00:00Z'), moment_id: 'm3' }],
+    });
+    const h = await setup({ moments: [withComments, allShown, mine] });
+    const block = screen.getByTestId('moments-comment-previews-m1');
+    expect(block).toHaveTextContent(/^View all 5 comments\s*Aya so green\s*Jun where is this\?$/);
+    expect(block.props.accessibilityLabel).toBe('View all 5 comments. Aya: so green. Jun: where is this?');
+    await fireEvent.press(block);
+    expect(h.onOpenComments).toHaveBeenCalledWith(withComments);
+    // Every comment already showing: no "View all".
+    expect(screen.getByTestId('moments-comment-previews-m3')).toHaveTextContent(/^Lola nice$/);
+    // No comments, no row.
+    expect(screen.queryByTestId('moments-comment-previews-m2')).toBeNull();
   });
 
   it('Go to jar opens the moment’s jar, and only when the viewer may open it (D-94)', async () => {

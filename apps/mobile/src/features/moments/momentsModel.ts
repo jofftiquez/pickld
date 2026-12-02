@@ -35,12 +35,25 @@ export const momentsFeedRow = z.object({
 });
 export type MomentsFeedRow = z.infer<typeof momentsFeedRow>;
 
+/** One of a moment's newest comments shown under its photo in the timeline (`moment_comment_previews`, 0186). */
+export const commentPreview = z.object({
+  moment_id: z.string(),
+  comment_id: z.string(),
+  body: z.string(),
+  created_at: z.string(),
+  author_username: z.string(),
+  author_display_name: z.string(),
+});
+export type CommentPreview = z.infer<typeof commentPreview>;
+
 /** A card: the row plus signed photo URLs from `fn:photo-urls` (null when signing failed). */
 export type FeedMoment = MomentsFeedRow & {
   fullUrl: string | null;
   /** The 1080 × 1440 copy the card shows (NFR-PERF-02); absent in a timeline cached before it existed. */
   mediumUrl?: string | null;
   thumbUrl: string | null;
+  /** The timeline's two newest comments, oldest first; absent on Discover and in a timeline cached before them. */
+  comments?: CommentPreview[];
 };
 
 /** `network`: Discover's last row was in the viewer's network (0150); the server pages the network first. */

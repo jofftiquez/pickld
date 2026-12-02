@@ -5,8 +5,8 @@ import { colors } from '@/theme/tokens';
 import glyphs from './iconGlyphs.json';
 import { icons, type IconName } from './icons';
 
-/** The standard icon sizes. */
-export type IconSize = 14 | 16 | 20 | 24 | 32;
+/** The standard icon sizes; 96 is the heart that pops over a double-tapped photo. */
+export type IconSize = 14 | 16 | 20 | 24 | 32 | 96;
 
 export type IconProps = {
   name: IconName;
