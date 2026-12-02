@@ -40,12 +40,13 @@ env:
     timeout: 3000
 - takeScreenshot: Together-added-ios
 # Adding is enough (0191): it is on her Together page straight away.
-- openLink: pickld://u/aya/together
+- openLink: pickld://u/aya
 - runFlow:
     when:
       visible: Open
     commands:
       - tapOn: Open
+- tapOn: Together
 - extendedWaitUntil:
     visible:
       id: together-moment-${MOMENT}
@@ -82,13 +83,7 @@ env:
       visible: Open
     commands:
       - tapOn: Open
-- scrollUntilVisible:
-    element:
-      id: profile-together
-    direction: DOWN
-    timeout: 30000
-- tapOn:
-    id: profile-together
+- tapOn: Together
 - extendedWaitUntil:
     visible:
       id: together-moment-${MOMENT}
@@ -100,7 +95,7 @@ env:
     file: sign-in-email.yaml
     env:
       EMAIL: jun@pickld.test
-- openLink: pickld://u/aya/together
+- openLink: pickld://u/aya
 - runFlow:
     when:
       visible: Open
@@ -108,12 +103,10 @@ env:
       - tapOn: Open
 - extendedWaitUntil:
     visible:
-      id: together-screen
+      id: profile-tabs
     timeout: 20000
-- extendedWaitUntil:
-    notVisible:
-      id: together-loading
-    timeout: 20000
+# Nothing on Aya's Together page is shown to Jun, so her profile has no Together tab for him.
+- assertNotVisible: Together
 - assertNotVisible:
     id: together-moment-${MOMENT}
 - takeScreenshot: Together-page-jun-ios

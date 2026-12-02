@@ -87,6 +87,8 @@ export const icons = {
   eye: 'eye',
   eyeOff: 'eye-slash',
   qr: 'qr-code',
+  // My profile's menu button (Invite friends, Stickers, Settings), as on Instagram.
+  menu: 'list',
 } as const satisfies Record<string, string>;
 
 export type IconName = keyof typeof icons;
