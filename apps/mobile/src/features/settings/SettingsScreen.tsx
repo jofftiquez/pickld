@@ -95,6 +95,7 @@ export function SettingsScreen() {
       invitesLeft={leftToGive(invites)}
       onHowItWorks={() => router.push({ pathname: '/guide', params: { from: 'settings' } })}
       onHelp={() => router.push('/settings/help')}
+      onWhatsNew={() => router.push('/whats-new')}
       onLegal={() => openLegal('terms')}
       onSignOut={() => void signOut()}
       onDelete={() => router.push('/settings/delete')}

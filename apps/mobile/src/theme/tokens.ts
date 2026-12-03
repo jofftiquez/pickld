@@ -250,6 +250,7 @@ export const radius = {
   sheet: 30,
   timeChip: 10, // reminder time chips (Settings)
   settingsIcon: 13, // slot icon wells on the Reminders card (Settings)
+  whatsNewShot: 20, // an app screenshot on What's new, inside its ink phone outline
   pill: 999,
 } as const;
 
@@ -362,6 +363,8 @@ export const sizes = {
   cardPadding: 14, // Settings cards
   avatarSm: 32, // story header, moment options
   avatarMd: 52, // Settings profile row
+  whatsNewShot: 168, // width of an app screenshot on What's new; its height follows the iPhone screen (9:19.5)
+  whatsNewShotBorder: 4, // the ink phone outline around it
   avatarLg: 64, // Block dialog
   avatarXl: 88, // profile header
   avatarEdit: 80, // Edit profile, over the cover

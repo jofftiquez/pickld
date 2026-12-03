@@ -314,6 +314,7 @@ before(async () => {
     APPLE_TEAM_ID: TEAM,
     ANDROID_CERT_SHA256: ` ${CERT.toLowerCase()} `,
     WAITLIST_OPEN: 'true', // the build is open too (see the test script)
+    CHANGELOG_PREVIEW: 'true', // the build lists updates still in TestFlight too (see the test script)
   };
   web = await startWeb(port, webEnv);
   browser = await chromium.launch();
@@ -675,6 +676,38 @@ test('New in Pickld shows two featured screenshots and a handful of features, li
   await page.close();
 });
 
+test('the changelog lists each update from the app’s entries, with its screenshots, linked from the footer', async () => {
+  const { page } = await open('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Changelog' }).click();
+  await page.waitForURL(`${base}/changelog`);
+  assert.equal((await page.locator('h1').innerText()).replace(/\s+/g, ' '), 'What’s new in Pickld');
+  const updates = page.getByRole('list', { name: 'Updates' }).locator(':scope > li');
+  assert.equal(await updates.first().getAttribute('id'), '4.0.3');
+  assert.equal(await updates.first().locator('.mk-pill-new').innerText(), 'VERSION 4.0.3');
+  assert.equal(await updates.first().locator('h2').innerText(), 'A calmer, roomier Pickld.');
+  assert.deepEqual(await updates.first().locator('h3').allTextContents(), [
+    'A fresh look at your moments',
+    'Tagging, made simple',
+    'A cleaner profile',
+    'Stickers',
+    'Also',
+  ]);
+  // Every section but Also has a screenshot, and each one loads and says what it shows.
+  const shots = updates.first().locator('.mk-phone img');
+  assert.equal(await shots.count(), 4);
+  for (const img of await shots.all()) {
+    await img.scrollIntoViewIfNeeded();
+    assert.ok(await img.evaluate((i) => i.complete && i.naturalWidth > 0), await img.getAttribute('src'));
+    assert.ok((await img.getAttribute('alt')).length > 0);
+  }
+  assert.equal(
+    await page.getByRole('link', { name: 'support@pickld.me' }).getAttribute('href'),
+    'mailto:support@pickld.me',
+  );
+  assert.ok(await noSideScroll(page));
+  await page.close();
+});
+
 test('on a phone the header’s Menu reaches every marketing page and closes after a pick', async () => {
   const { page } = await open('/');
   const header = page.getByRole('banner');
@@ -689,6 +722,7 @@ test('on a phone the header’s Menu reaches every marketing page and closes aft
     'Our mission',
     'Stickers',
     'Our story',
+    'Changelog',
     'FAQ',
   ]);
   await items.filter({ hasText: 'Our mission' }).click();
@@ -1173,6 +1207,7 @@ test('the AASA file lets the app open profile, jar and sign-in links but not leg
     '/mission',
     '/moments',
     '/features',
+    '/changelog',
     '/waitlist',
     '/waitlist/*',
     '/.well-known/*',

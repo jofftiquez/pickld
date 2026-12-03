@@ -48,6 +48,14 @@ export const IOS_BUNDLE_ID = 'com.teamops.apps.Pickld';
 export const ANDROID_PACKAGE = 'me.pickld.app';
 
 /**
+ * Changelog preview: when CHANGELOG_PREVIEW is "true", /changelog also lists the updates still in TestFlight (for
+ * tests and previews). Production leaves it unset, so the page describes only what is on the App Store.
+ */
+export function changelogPreview(): boolean {
+  return process.env.CHANGELOG_PREVIEW === 'true';
+}
+
+/**
  * The waitlist switch: open only when WAITLIST_OPEN is "true". Closed, the forms are hidden, the
  * waitlist pages 404 and the server actions refuse. Static pages read it at build time and the actions at
  * request time, so a deploy sets it for both.
