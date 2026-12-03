@@ -53,15 +53,19 @@ async function photoUrls(momentIds: string[]): Promise<Map<string, PhotoUrls>> {
   );
 }
 
+/** Comment previews by moment id. A plain object, not a Map: the viewer caches it, and the saved query cache is JSON,
+ * which turns a Map into `{}` (after a relaunch the viewer then crashed on `previews.get`). */
+export type CommentPreviews = Readonly<Record<string, CommentPreview[]>>;
+
 /** Each moment's two newest comments, oldest first; a failure leaves the cards without them. */
-export async function commentPreviews(momentIds: string[]): Promise<Map<string, CommentPreview[]>> {
-  const byMoment = new Map<string, CommentPreview[]>();
+export async function commentPreviews(momentIds: string[]): Promise<CommentPreviews> {
+  const byMoment: Record<string, CommentPreview[]> = {};
   if (momentIds.length === 0) return byMoment;
   const { data, error } = await getSupabase().rpc('moment_comment_previews', { moment_ids: momentIds });
   const parsed = z.array(commentPreview).safeParse(data);
   if (error || !parsed.success) return byMoment;
-  for (const c of parsed.data) byMoment.set(c.moment_id, [...(byMoment.get(c.moment_id) ?? []), c]);
-  for (const list of byMoment.values()) list.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  for (const c of parsed.data) byMoment[c.moment_id] = [...(byMoment[c.moment_id] ?? []), c];
+  for (const list of Object.values(byMoment)) list.sort((a, b) => a.created_at.localeCompare(b.created_at));
   return byMoment;
 }
 
@@ -93,7 +97,7 @@ export async function fetchMomentsPage(
       fullUrl: urls.get(r.moment_id)?.full ?? null,
       mediumUrl: urls.get(r.moment_id)?.medium ?? null,
       thumbUrl: urls.get(r.moment_id)?.thumb ?? null,
-      ...(comments ? { comments: comments.get(r.moment_id) ?? [] } : {}),
+      ...(comments ? { comments: comments[r.moment_id] ?? [] } : {}),
     })),
     nextCursor: nextMomentsCursor(rows),
   };

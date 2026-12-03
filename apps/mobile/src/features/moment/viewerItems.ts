@@ -3,8 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { buildJarPage, isLiked, type JarPageData } from '@/features/jar/jarPage';
-import type { CommentPreview } from '@/features/moments/momentsModel';
-import { commentPreviews } from '@/features/moments/useMomentsFeed';
+import { commentPreviews, type CommentPreviews } from '@/features/moments/useMomentsFeed';
 import { useAuthStore } from '@/lib/authStore';
 
 import type { PreviewItem } from './momentPreview';
@@ -12,10 +11,7 @@ import type { ViewerItem } from './MomentViewer';
 
 /** The jar's shown moments in slot order (the same list as the Jar page: never another viewer's private or unchecked
  * moment), each with its newest comments when loaded. */
-export function jarViewerItems(
-  data: JarPageData,
-  previews: ReadonlyMap<string, CommentPreview[]> | undefined,
-): ViewerItem[] {
+export function jarViewerItems(data: JarPageData, previews: CommentPreviews | undefined): ViewerItem[] {
   const page = buildJarPage(data);
   return page.moments.map((m) => ({
     key: m.id,
@@ -43,7 +39,7 @@ export function jarViewerItems(
       fullUrl: m.fullUrl,
       mediumUrl: m.mediumUrl ?? null,
       thumbUrl: m.thumbUrl,
-      comments: previews?.get(m.id) ?? [],
+      comments: previews?.[m.id] ?? [],
     },
   }));
 }
@@ -56,7 +52,7 @@ export function ownViewerItems(
   items: readonly PreviewItem[],
   owner: { id: string; username: string; displayName: string },
   jar: { id: string | null; localDate: string; tz: string },
-  previews: ReadonlyMap<string, CommentPreview[]> | undefined,
+  previews: CommentPreviews | undefined,
 ): ViewerItem[] {
   return items.map((item) => ({
     key: item.key,
@@ -85,7 +81,7 @@ export function ownViewerItems(
       fullUrl: item.uri,
       mediumUrl: null,
       thumbUrl: item.uri,
-      comments: previews?.get(item.key) ?? [],
+      comments: previews?.[item.key] ?? [],
     },
   }));
 }

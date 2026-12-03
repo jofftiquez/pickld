@@ -1,15 +1,33 @@
 import 'react-native-gesture-handler/jestSetup';
 
+import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/react-query-persist-client';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 
 import type { JarMoment, JarPageData } from '@/features/jar/jarPage';
 import type { CommentPreview } from '@/features/moments/momentsModel';
+import { commentPreviews, type CommentPreviews } from '@/features/moments/useMomentsFeed';
+import { createQueryClient, persistOptions } from '@/lib/queryClient';
 import { withoutIcons } from '@/components/__tests__/testUtils';
 
 import { MomentTagsPanel, type MomentTagsPanelProps } from '../MomentTagsPanel';
 import { MomentViewer, type MomentViewerProps } from '../MomentViewer';
 import { jarViewerItems } from '../viewerItems';
+
+// The saved query cache (expo-sqlite's key-value store) and the comment previews RPC, for the relaunch test.
+const mockDisk = new Map<string, string>();
+jest.mock('expo-sqlite/kv-store', () => ({
+  __esModule: true,
+  default: {
+    getItem: async (k: string) => mockDisk.get(k) ?? null,
+    setItem: async (k: string, v: string) => void mockDisk.set(k, v),
+    removeItem: async (k: string) => void mockDisk.delete(k),
+  },
+}));
+const mockPreviewRows: CommentPreview[] = [];
+jest.mock('@/lib/supabase', () => ({
+  getSupabase: () => ({ rpc: async () => ({ data: mockPreviewRows, error: null }) }),
+}));
 
 const insets = { top: 0, right: 0, bottom: 0, left: 0 };
 const READER = 'reader-id';
@@ -56,24 +74,20 @@ const jar: JarPageData = {
   liked: { jar: false, moments: [] },
 };
 
-const previews = new Map<string, CommentPreview[]>([
-  [
-    'ootd',
-    [
-      {
-        moment_id: 'ootd',
-        comment_id: 'c1',
-        body: 'love it',
-        created_at: '2026-11-09T01:00:00Z',
-        author_username: 'jun',
-        author_display_name: 'Jun Cruz',
-      },
-    ],
-  ],
-]);
+const loveIt: CommentPreview = {
+  moment_id: 'ootd',
+  comment_id: 'c1',
+  body: 'love it',
+  created_at: '2026-11-09T01:00:00Z',
+  author_username: 'jun',
+  author_display_name: 'Jun Cruz',
+};
+const previews: CommentPreviews = { ootd: [loveIt] };
 
-async function setup(props: Partial<MomentViewerProps> & { data?: JarPageData } = {}) {
-  const { data = jar, ...rest } = props;
+async function setup(
+  props: Partial<MomentViewerProps> & { data?: JarPageData; previews?: CommentPreviews | undefined } = {},
+) {
+  const { data = jar, previews: shown = previews, ...rest } = props;
   const handlers = {
     onBack: jest.fn(),
     onToggleLike: jest.fn(),
@@ -82,7 +96,7 @@ async function setup(props: Partial<MomentViewerProps> & { data?: JarPageData } 
   };
   await render(
     <MomentViewer
-      items={jarViewerItems(data, previews)}
+      items={jarViewerItems(data, shown)}
       startKey="ootd"
       title="Dale’s Monday"
       viewerId={data.viewerId}
@@ -168,6 +182,32 @@ describe('MomentViewer', () => {
     await fireEvent.press(screen.getByTestId('moments-caption-mention-mika', { includeHiddenElements: true }));
     expect(onOpenProfile.mock.calls).toEqual([['dale'], ['jun'], ['mika']]);
     expect(onOpenComments).not.toHaveBeenCalled();
+  });
+
+  it('still opens after a relaunch, with comment previews read back from the saved query cache', async () => {
+    const key = ['commentPreviews', READER, 'ootd'];
+    const relaunch = async (data: unknown) => {
+      const before = createQueryClient();
+      before.setQueryData(key, data);
+      await persistQueryClientSave({ queryClient: before, ...persistOptions });
+      before.clear();
+      const after = createQueryClient();
+      await persistQueryClientRestore({ queryClient: after, ...persistOptions });
+      const restored = after.getQueryData<CommentPreviews>(key);
+      after.clear();
+      return restored;
+    };
+
+    // What the viewer's query caches now, saved and read back.
+    mockPreviewRows.splice(0, mockPreviewRows.length, loveIt);
+    await setup({ previews: await relaunch(await commentPreviews(['ootd'])) });
+    expect(screen.getByTestId('moments-comment-previews-ootd')).toHaveTextContent(/love it/);
+    screen.unmount();
+
+    // A cache 4.0.3 saved, when the previews were a Map: JSON kept it as {}. It opens with no previews until they load.
+    await setup({ previews: await relaunch(new Map([['ootd', [loveIt]]])) });
+    expect(screen.getByTestId('moments-open-ootd')).toBeTruthy();
+    expect(screen.queryByTestId('moments-comment-previews-ootd')).toBeNull();
   });
 
   it('goes back', async () => {
