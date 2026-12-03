@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/Card';
 import { DangerButton } from '@/components/DangerButton';
 import { Icon } from '@/components/Icon';
+import { KeyboardAvoidingView } from '@/components/KeyboardAvoidingView';
 import { PillButton } from '@/components/PillButton';
 import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { TextField } from '@/components/TextField';
@@ -51,11 +52,7 @@ export function DeleteAccountView(props: DeleteAccountViewProps) {
           : t('deleteAccount.export.none');
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.screen}
-      testID="delete-screen"
-    >
+    <KeyboardAvoidingView style={styles.screen} testID="delete-screen">
       <ScreenToolbar
         topInset={insets.top}
         back={{ accessibilityLabel: t('deleteAccount.back'), onPress: props.onBack, testID: 'delete-back' }}

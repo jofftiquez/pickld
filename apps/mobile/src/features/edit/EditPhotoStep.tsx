@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated';
 
 import { SecondaryButton } from '@/components/SecondaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { useAfterKeyboard } from '@/lib/useAfterKeyboard';
 import { textStyle } from '@/theme/text';
 import { colors, space, type Slot } from '@/theme/tokens';
 
@@ -111,6 +112,10 @@ export function EditPhotoStep({
       y: to === 'top' ? panelTop : 0,
       animated: !reduceMotion,
     });
+  // Typing in a panel slides it up over the photo, as the caption does on the next step, so the field and what goes
+  // with it (styles, colors, the people found) sit above the keyboard with the photo's top still in view.
+  const afterKeyboard = useAfterKeyboard();
+  const raisePanel = () => afterKeyboard(() => scrollPanel('top'));
   const selectTool = (next: EditorTool) => {
     onSelectTool(next);
     if (next === 'stickers') scrollPanel('top');
@@ -202,15 +207,17 @@ export function EditPhotoStep({
             selectedId={selectedOverlayId}
             onAdd={onAddOverlay}
             onUpdate={onUpdateOverlay}
+            onFocus={raisePanel}
           />
         ) : tool === 'place' ? (
-          <PlacePanel selected={selectedPlace} onAdd={onAddOverlay} onUpdate={onUpdateOverlay} />
+          <PlacePanel selected={selectedPlace} onAdd={onAddOverlay} onUpdate={onUpdateOverlay} onFocus={raisePanel} />
         ) : tool === 'mention' ? (
           <MentionPanel
             selected={selectedMention}
             taggedIds={overlays.flatMap((o) => (o.type === 'mention' ? [o.userId] : []))}
             onAdd={onAddOverlay}
             onUpdate={onUpdateOverlay}
+            onFocus={raisePanel}
           />
         ) : (
           <TextPanel
@@ -221,6 +228,7 @@ export function EditPhotoStep({
               onUpdateOverlay(id, (o) => (o.type === 'text' ? applyTextChange(o, patch) : o), group)
             }
             onDeselect={() => onSelectOverlay(null)}
+            onFocus={raisePanel}
           />
         )}
         {adjustFailed ? (

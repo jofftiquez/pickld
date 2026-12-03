@@ -30,6 +30,8 @@ export type BubblePanelProps = {
   onUpdate: (id: string, update: (overlay: Overlay) => Overlay, group?: string) => void;
   /** New bubble ids (tests pass a fixed one). */
   newId?: () => string;
+  /** Its field took the keyboard: the editor slides the panel up over the photo, so what goes with the field shows. */
+  onFocus?: () => void;
 };
 
 /** Where a new bubble lands: upper middle of the photo, 60 % of its width, upright. */
@@ -46,7 +48,7 @@ const textGroup = (id: string) => `bubble-text:${id}`;
  * panel edits it; otherwise a style tap, or typing, adds a new bubble with the chosen style, color and
  * tail side (the left until flipped).
  */
-export function BubblePanel({ overlays, selectedId, onAdd, onUpdate, newId = randomId }: BubblePanelProps) {
+export function BubblePanel({ overlays, selectedId, onAdd, onUpdate, newId = randomId, onFocus }: BubblePanelProps) {
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
   const wide = fontScale >= 1.5;
@@ -100,6 +102,7 @@ export function BubblePanel({ overlays, selectedId, onAdd, onUpdate, newId = ran
     <View style={styles.root} testID="editor-panel-bubble">
       <TextField
         label={t('editBubble.text')}
+        onFocus={onFocus}
         value={selected?.text ?? ''}
         onChangeText={changeText}
         maxLength={BUBBLE_TEXT_MAX}

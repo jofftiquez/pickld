@@ -1,16 +1,16 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
@@ -20,6 +20,7 @@ import { JarGraphic } from '@/components/JarGraphic';
 import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { TextField } from '@/components/TextField';
 import { hitSlopFor } from '@/lib/hitSlop';
+import { useAfterKeyboard } from '@/lib/useAfterKeyboard';
 import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, lidColors, radius, sizes, space } from '@/theme/tokens';
 
@@ -76,6 +77,10 @@ export function EditProfileView({
 }: EditProfileViewProps) {
   const { t } = useTranslation();
   const [avatarPressed, setAvatarPressed] = useState(false);
+  // The bio is the last field: writing it brings the whole box, its counter and the lid colors above the keyboard.
+  const scroll = useRef<ScrollViewInstance>(null);
+  const reduceMotion = useReducedMotion();
+  const afterKeyboard = useAfterKeyboard();
   const nameProblem = formProblems(form, 'unchanged').find((p) => p === 'nameEmpty' || p === 'nameTooLong');
   const statusText =
     usernameStatus === 'unchanged'
@@ -83,11 +88,7 @@ export function EditProfileView({
       : t(`editProfile.username.${usernameStatus}`, { username: form.username.trim() });
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      testID="edit-profile"
-    >
+    <View style={styles.screen} testID="edit-profile">
       <ScreenToolbar
         topInset={insets.top}
         back={{
@@ -116,8 +117,11 @@ export function EditProfileView({
         }
       />
       <ScrollView
+        ref={scroll}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
         keyboardShouldPersistTaps="handled"
+        // iOS insets the form by the keyboard and scrolls the line being typed above it.
+        automaticallyAdjustKeyboardInsets
       >
         <View style={styles.cover} testID="edit-profile-cover">
           {coverUri ? (
@@ -217,6 +221,7 @@ export function EditProfileView({
             onChangeText={(bio) => onChange({ bio })}
             maxLength={BIO_MAX}
             multiline
+            onFocus={() => afterKeyboard(() => scroll.current?.scrollToEnd({ animated: !reduceMotion }))}
             testID="edit-profile-bio"
           />
           <View style={styles.lidSection}>
@@ -251,7 +256,7 @@ export function EditProfileView({
           ) : null}
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

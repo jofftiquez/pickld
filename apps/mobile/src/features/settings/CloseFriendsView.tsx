@@ -57,6 +57,7 @@ export function CloseFriendsView({
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
       >
         <Text style={[textStyle('bodySmall'), styles.intro]}>{t('closeFriends.intro')}</Text>

@@ -20,6 +20,8 @@ export type MentionPanelProps = {
   taggedIds: readonly string[];
   onAdd: (overlay: Overlay) => void;
   onUpdate: (id: string, update: (overlay: Overlay) => Overlay) => void;
+  /** Its field took the keyboard: the editor slides the panel up over the photo, so what goes with the field shows. */
+  onFocus?: () => void;
 };
 
 /** Where a new mention lands: a little above the middle, centred, upright. */
@@ -30,7 +32,7 @@ const NEW_MENTION = { x: 0.5, y: 0.4, rotation: 0 } as const;
  * you are listed (the database refuses anyone else). With a mention selected on the photo, picking someone
  * changes who it tags; otherwise it adds one.
  */
-export function MentionPanel({ selected, taggedIds, onAdd, onUpdate }: MentionPanelProps) {
+export function MentionPanel({ selected, taggedIds, onAdd, onUpdate, onFocus }: MentionPanelProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [nextColor, setNextColor] = useState<BubbleColor>('white');
@@ -66,6 +68,7 @@ export function MentionPanel({ selected, taggedIds, onAdd, onUpdate }: MentionPa
     <View style={styles.root} testID="editor-panel-mention">
       <TextField
         label={t('editMention.field')}
+        onFocus={onFocus}
         value={query}
         onChangeText={setQuery}
         placeholder={t('editMention.placeholder')}

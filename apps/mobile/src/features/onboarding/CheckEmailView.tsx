@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
+import { KeyboardAvoidingView } from '@/components/KeyboardAvoidingView';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RoundIconButton } from '@/components/RoundIconButton';
 import { hitSlopFor } from '@/lib/hitSlop';
@@ -51,11 +52,7 @@ export function CheckEmailView({
 }: CheckEmailViewProps) {
   const { t } = useTranslation();
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      testID="check-email-screen"
-    >
+    <KeyboardAvoidingView style={styles.screen} testID="check-email-screen">
       <ScrollView
         contentContainerStyle={[
           styles.content,

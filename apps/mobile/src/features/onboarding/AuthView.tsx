@@ -1,13 +1,16 @@
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
+import { KeyboardAvoidingView } from '@/components/KeyboardAvoidingView';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RoundIconButton } from '@/components/RoundIconButton';
 import { TextField } from '@/components/TextField';
 import { hitSlopFor } from '@/lib/hitSlop';
+import { useAfterKeyboard } from '@/lib/useAfterKeyboard';
 import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, radius, sizes, space } from '@/theme/tokens';
 
@@ -83,13 +86,15 @@ export function AuthView({
   const k = mode === 'signUp' ? 'auth.signUp' : 'auth.signIn';
   const withPassword = mode === 'signIn' && password !== null;
   const canSubmit = !busy && email.trim().length > 0 && (!withPassword || password.length > 0);
+  // Typing the email or password brings the button under it (and the links below) above the keyboard.
+  const scroll = useRef<ScrollViewInstance>(null);
+  const reduceMotion = useReducedMotion();
+  const afterKeyboard = useAfterKeyboard();
+  const showSubmit = () => afterKeyboard(() => scroll.current?.scrollToEnd({ animated: !reduceMotion }));
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      testID={mode === 'signUp' ? 'sign-up-screen' : 'sign-in-screen'}
-    >
+    <KeyboardAvoidingView style={styles.screen} testID={mode === 'signUp' ? 'sign-up-screen' : 'sign-in-screen'}>
       <ScrollView
+        ref={scroll}
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.xxl },
@@ -139,6 +144,7 @@ export function AuthView({
           autoComplete="email"
           keyboardType="email-address"
           autoCorrect={false}
+          onFocus={showSubmit}
           // Send from the keyboard: at large text the button can sit under it.
           returnKeyType={withPassword ? 'next' : 'send'}
           onSubmitEditing={() => {
@@ -155,6 +161,7 @@ export function AuthView({
             autoCapitalize="none"
             autoComplete="current-password"
             autoCorrect={false}
+            onFocus={showSubmit}
             returnKeyType="go"
             onSubmitEditing={() => {
               if (canSubmit) onSubmitEmail();

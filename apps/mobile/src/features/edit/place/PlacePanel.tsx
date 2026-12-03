@@ -24,6 +24,8 @@ export type PlacePanelProps = {
   lookUp?: () => Promise<PlaceLookup>;
   /** The town at the photo's own coordinates, asked only on "Use the photo's location" (tests pass a stand-in). */
   lookUpPhoto?: (coords: Coords) => Promise<PlaceLookup>;
+  /** Its field took the keyboard: the editor slides the panel up over the photo, so what goes with the field shows. */
+  onFocus?: () => void;
 };
 
 // Typing into one place is one Undo step until something else happens.
@@ -45,6 +47,7 @@ export function PlacePanel({
   onUpdate,
   lookUp = lookUpCurrentPlace,
   lookUpPhoto = lookUpPhotoPlace,
+  onFocus,
 }: PlacePanelProps) {
   const { t } = useTranslation();
   const photoCoords = usePhotoPlace();
@@ -109,6 +112,7 @@ export function PlacePanel({
     <View style={styles.root} testID="editor-panel-place">
       <TextField
         label={t('editPlace.field')}
+        onFocus={onFocus}
         value={draft}
         onChangeText={changeText}
         onEndEditing={endEditing}
