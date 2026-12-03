@@ -4,11 +4,13 @@ import { BroadcastForm } from '~/components/BroadcastForm';
 import { Card } from '~/components/Card';
 import { ContinueBroadcastForm } from '~/components/ContinueBroadcastForm';
 import { PageHeader } from '~/components/PageHeader';
+import { WelcomeEmails } from '~/components/WelcomeEmails';
 import { Table } from '~/components/Table';
 import { t } from '~/i18n/t';
 import { when } from '~/lib/audit';
 import { type Broadcast, loadAudiences, loadBroadcasts } from '~/lib/broadcasts';
 import { supabase } from '~/lib/supabase';
+import { loadWelcomeEmails } from '~/lib/welcomeEmails';
 
 const panel = { background: colors.surface, borderRadius: radius.card, padding: 16 } as const;
 
@@ -21,10 +23,14 @@ function progress(b: Broadcast): string {
 
 // Broadcasts (0189): founders email members, the waitlist or themselves, and push a short notice such as "update
 // the app" to members or themselves. Every moderator sees the page and the list; Postgres and fn:broadcast let only
-// founders send. Each send writes an audit row with its counts.
+// founders send. Each send writes an audit row with its counts. Welcome emails (0193) are switched and tested here too.
 export default async function BroadcastPage() {
   const client = await supabase();
-  const [audiences, broadcasts] = await Promise.all([loadAudiences(client), loadBroadcasts(client)]);
+  const [audiences, broadcasts, welcome] = await Promise.all([
+    loadAudiences(client),
+    loadBroadcasts(client),
+    loadWelcomeEmails(client),
+  ]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -43,6 +49,12 @@ export default async function BroadcastPage() {
           channel="email"
           counts={{ members: audiences.email_members, waitlist: audiences.email_waitlist, me: 1 }}
         />
+      </section>
+
+      <section aria-label={t('welcome.title')} style={{ ...panel, display: 'grid', gap: 10 }}>
+        <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>{t('welcome.title')}</h2>
+        <p style={{ margin: 0, color: colors.muted, fontSize: 13, maxWidth: 720 }}>{t('welcome.body')}</p>
+        <WelcomeEmails status={welcome} when={welcome.from ? when(welcome.from) : null} />
       </section>
 
       <section style={{ display: 'grid', gap: 10 }}>

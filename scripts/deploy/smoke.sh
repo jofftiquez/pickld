@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks a deployed environment answers: fn:health, a sticker through the photo Worker (once the R2 keys are
-# set), and that both cron jobs reached their functions. docs/runbooks/staging.md.
+# set), and that the cron jobs reached their functions. docs/runbooks/staging.md.
 #   scripts/deploy/smoke.sh staging
 # shellcheck source=scripts/deploy/lib.sh
 source "$(dirname "$0")/lib.sh"

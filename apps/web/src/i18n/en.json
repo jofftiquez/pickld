@@ -753,5 +753,28 @@
     "version": "Version {{version}}",
     "testflight": "In TestFlight",
     "empty": "Notes for each new version will show here."
+  },
+  "emailStop": {
+    "metaTitle": "Stop welcome emails · Pickld",
+    "ask": {
+      "title": "Stop welcome emails?",
+      "body": "You won’t get any more of Pickld’s welcome emails. Sign-in codes and important account notices still come by email.",
+      "button": "Stop these emails"
+    },
+    "stopped": {
+      "title": "Welcome emails stopped",
+      "body": "You won’t get any more of Pickld’s welcome emails. Sign-in codes and important account notices still come by email."
+    },
+    "invalid": {
+      "title": "This link doesn’t work",
+      "body": "It may be incomplete. Open the link from the email again, or write to us and we’ll stop them for you."
+    },
+    "help": "Questions?",
+    "support": "support@pickld.me"
+  },
+  "openApp": {
+    "metaTitle": "Open Pickld",
+    "title": "Open this on your phone",
+    "body": "This link opens Pickld on the phone where you have the app. Don’t have it there yet? Get it below."
   }
 }

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated 28 November 2026.
+Last updated 3 December 2026.
 
 Pickld is a photo diary made by Team O.P.S. Inc. ("we", "us"). This policy explains what we collect when you use the Pickld app and pickld.me, why, who helps us run it, and the choices you have. Questions go to support@pickld.me.
 
@@ -53,6 +53,7 @@ Pickld is a photo diary made by Team O.P.S. Inc. ("we", "us"). This policy expla
 - To keep people safe: check photos and captions, handle reports and enforce our Community Guidelines.
 - To fix and improve the app, using crash reports and usage events.
 - To email you about your account, such as sign-in codes and important changes. We don't send marketing email without asking.
+- A few welcome emails over about a month, when you're new or when we first start sending them: tips for getting started, then a short story of why we make Pickld. Each one has a link to stop them, and they skip while you're on Take a break.
 
 We don't sell your personal information, show you ads, or use your photos to train AI models. Your feeds are in time order and are never ranked by likes, comments or predicted interest.
 

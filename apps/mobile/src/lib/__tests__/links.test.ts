@@ -23,10 +23,12 @@ describe('incomingLink', () => {
     expect(incomingLink(url)).toEqual({ kind: 'route', href });
   });
 
-  it.each(['https://pickld.me/terms', 'https://pickld.me/privacy', 'https://pickld.me/guidelines'])(
-    '%s stays on the web',
-    (url) => expect(incomingLink(url)).toEqual({ kind: 'web', url }),
-  );
+  it.each([
+    'https://pickld.me/terms',
+    'https://pickld.me/privacy',
+    'https://pickld.me/guidelines',
+    'https://pickld.me/email/stop?t=3b4a1f0e-9c2d-4e5f-8a6b-7c8d9e0f1a2b',
+  ])('%s stays on the web', (url) => expect(incomingLink(url)).toEqual({ kind: 'web', url }));
 
   it.each([
     'https://pickld.me/j/not-a-uuid',
