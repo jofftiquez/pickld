@@ -18,12 +18,16 @@ const Status = z.object({
   from: z.string().nullable(),
   cap: z.number(),
   sent_today: z.number(),
+  existing: z.boolean(),
+  existing_per_day: z.number(),
+  existing_started: z.number(),
+  existing_waiting: z.number(),
   steps: z.record(z.string(), z.object({ sent: z.number(), skipped: z.number() })),
 });
 export type WelcomeStatus = z.infer<typeof Status>;
 
 export type WelcomeResult =
-  | { result: 'on' | 'off' }
+  | { result: 'on' | 'off' | 'existing_on' | 'existing_off' }
   | { result: 'test_sent'; sent: number }
   | { result: 'not_founder' | 'email_not_configured' | 'send_failed' | 'unknown' };
 

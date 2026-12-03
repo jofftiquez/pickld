@@ -202,7 +202,9 @@
       "broadcast_create": "Sent a broadcast",
       "user_invite_sent": "Emailed an invite code",
       "welcome_emails_on": "Turned welcome emails on",
-      "welcome_emails_off": "Turned welcome emails off"
+      "welcome_emails_off": "Turned welcome emails off",
+      "welcome_existing_on": "Included earlier members in welcome emails",
+      "welcome_existing_off": "Stopped adding earlier members to welcome emails"
     },
     "guideline": "Guideline: {{guideline}}",
     "note": "Note: {{note}}",
@@ -1085,13 +1087,13 @@
   },
   "welcome": {
     "title": "Welcome emails",
-    "body": "Five getting-started tips in a new member’s first week, then four short notes on Pickld’s story and mission by day 31, each at 10:00 their time. A tip is skipped when it doesn’t fit (they already posted today, already published, already have 3 readers), and every email is skipped for anyone who stopped them or is on Take a break. They share Resend’s 100 a day with sign-in codes, so no more than the daily cap go out; the rest are dropped, never sent late. Turning them on reaches only members who become active from then on.",
+    "body": "Five getting-started tips in a new member’s first week, then four short notes on Pickld’s story and mission by day 31, each at 10:00 their time. A tip is skipped when it doesn’t fit (they already posted today, already published, already have 3 readers), and every email is skipped for anyone who stopped them or is on Take a break. They share Resend’s 100 a day with sign-in codes, so no more than the daily cap go out; the rest are dropped, never sent late. Turning them on starts the series for members who become active from then on; members from before can join too, below.",
     "off": "Off",
     "onSince": "On for members active since {{when}}",
     "today": "{{sent}} of {{cap}} sent today",
     "turnOn": "Turn on",
     "turnOff": "Turn off",
-    "test": "Send me all 12 as a test",
+    "test": "Send me all 13 as a test",
     "stepsCaption": "What each welcome email did",
     "columns": {
       "email": "Email",
@@ -1145,7 +1147,18 @@
       "not_founder": "Only founders can change or test welcome emails.",
       "email_not_configured": "Email isn’t set up yet (RESEND_API_KEY and EMAIL_FROM).",
       "send_failed": "The email service refused the test, often at the daily limit. Try again later.",
-      "unknown": "Something went wrong. Try again."
+      "unknown": "Something went wrong. Try again.",
+      "existing_on": "Members from before will join a few a day.",
+      "existing_off": "No more members from before will join. Those already in finish their series."
+    },
+    "existing": {
+      "title": "Members from before",
+      "body": "They join the same series a few at a time, {{count}} a day, newest account first, so they never crowd out new members or sign-in codes. Anyone who already has moments skips the first-jar and first-week emails, and the other tips skip as usual, so active members mostly get the story emails. Their footer says they’re getting this because they have a Pickld account.",
+      "off": "Not included · {{waiting}} waiting",
+      "on": "Joining · {{started}} joined, {{waiting}} still to join",
+      "start": "Include members from before",
+      "stop": "Stop adding them",
+      "needsOn": "Turn welcome emails on first."
     }
   }
 }

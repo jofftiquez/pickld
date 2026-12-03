@@ -26,6 +26,7 @@ export interface Due {
   moments: number;
   days: number;
   invites_unlocked: boolean;
+  existing: boolean;
 }
 
 export type WelcomeEmailOut = OutgoingEmail & { reply_to: string; headers: Record<string, string> };
@@ -70,6 +71,7 @@ function samples(name: string): { step: Step; facts: WelcomeFacts }[] {
   return [
     { step: 'first_jar', facts: none },
     { step: 'first_jar', facts: { ...posted, moments: 1, days: 1 } },
+    { step: 'first_jar', facts: { ...none, existing: true } },
     ...STEPS.filter((s) => s !== 'first_jar' && s !== 'first_week').map((step) => ({ step, facts: posted })),
     { step: 'people', facts: { ...none, moments: 1, days: 1 } },
     { step: 'first_week', facts: posted },
@@ -120,7 +122,7 @@ export async function handleWelcomeEmail(req: Request, deps: WelcomeDeps): Promi
       to: [r.email],
       ...welcomeEmail(
         r.step,
-        { name: r.name, moments: r.moments, days: r.days, invitesUnlocked: r.invites_unlocked },
+        { name: r.name, moments: r.moments, days: r.days, invitesUnlocked: r.invites_unlocked, existing: r.existing },
         site,
         r.token,
       ),

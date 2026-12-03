@@ -22,6 +22,8 @@ export interface WelcomeFacts {
   moments: number;
   days: number;
   invitesUnlocked: boolean;
+  /** A member from before the welcome emails began, who joined the series later. */
+  existing?: boolean;
 }
 
 export interface WelcomeEmail {
@@ -34,8 +36,13 @@ export interface WelcomeEmail {
 
 /** Replies and a mail client's mailto unsubscribe go to support (see broadcast/email.ts). */
 export const REPLY_TO = 'support@pickld.me';
-const FOOTER =
-  'You’re getting this because you joined Pickld recently. It’s one of a few welcome emails in your first month.';
+const FOOTER = {
+  fresh:
+    'You’re getting this because you joined Pickld recently. It’s one of a few welcome emails in your first month.',
+  existing:
+    'You’re getting this because you have a Pickld account. It’s one of a few emails, over about a month, with ' +
+    'tips and the story behind Pickld.',
+};
 
 interface Copy {
   subject: string;
@@ -63,7 +70,9 @@ function copy(step: Step, f: WelcomeFacts): Copy {
           subject: 'Your first jar is open',
           preview: 'Eight moments fill it. One is a great start.',
           paragraphs: [
-            `Hi ${name}, welcome to Pickld.`,
+            f.existing
+              ? `Hi ${name}. In case you haven’t had a chance yet, here’s how Pickld works.`
+              : `Hi ${name}, welcome to Pickld.`,
             SLOTS,
             'You don’t need all eight. Open Today and tap the green **Now** tile, the slot that fits the time of day. ' +
             'Whatever’s in front of you counts: your desk, your merienda, your messy room.',
@@ -171,7 +180,9 @@ function copy(step: Step, f: WelcomeFacts): Copy {
         subject: 'Pickld isn’t new',
         preview: 'It started more than ten years ago, with eight moments.',
         paragraphs: [
-          `Hi ${name}. You joined Pickld a little while ago, so here’s where it comes from.`,
+          f.existing
+            ? `Hi ${name}. You’ve been on Pickld a while, so here’s where it comes from.`
+            : `Hi ${name}. You joined Pickld a little while ago, so here’s where it comes from.`,
           'We started Pickld more than ten years ago, right here on pickld.me, around one idea: **eight moments ' +
           'make one real day**. Your days as they really were, not as they were supposed to look.',
           'Its line back then was “The easiest way to tell your story.” In January 2016 we made one of our first ' +
@@ -257,13 +268,14 @@ export function welcomeEmail(step: Step, facts: WelcomeFacts, site: string, toke
   const c = copy(step, facts);
   const stop = stopUrl(site, token);
   const link = `${site}${c.path}`;
+  const footer = FOOTER[facts.existing ? 'existing' : 'fresh'];
   const text = [
     c.subject,
     '',
     ...c.paragraphs.flatMap((p) => [p.replace(/\*\*/g, ''), '']),
     `${c.cta}: ${link}`,
     '',
-    `${FOOTER} Stop these emails: ${stop}`,
+    `${footer} Stop these emails: ${stop}`,
     '',
     'Pickld · Eight moments. One real day.',
   ].join('\n');
@@ -301,7 +313,7 @@ ${
 </tr></table>
 </td></tr>
 <tr><td style="padding:20px 12px 0; text-align:center; font-size:13px; line-height:1.5; font-weight:500; color:#565e50;">${
-    escape(FOOTER)
+    escape(footer)
   } <a href="${escape(stop)}" style="color:#3c4336; font-weight:700;">Stop these emails</a></td></tr>
 <tr><td style="padding:12px 12px 0; text-align:center; font-size:12px; line-height:1.5; font-weight:600; color:#565e50;">Pickld · Eight moments. One real day.</td></tr>
 </table>

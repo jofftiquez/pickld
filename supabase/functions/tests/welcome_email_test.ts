@@ -26,6 +26,7 @@ function due(i: number, step: Due['step'] = 'first_jar'): Due {
     moments: 0,
     days: 0,
     invites_unlocked: false,
+    existing: false,
   };
 }
 
@@ -130,7 +131,7 @@ Deno.test('a refused batch is released for the next run and the run stops', asyn
 Deno.test('a founder can send every email and variant to themselves, recording nothing', async () => {
   const s = setup();
   const r = await post(s.deps, { jwt: 'jwt', body: { test: true } });
-  assertEquals([r.status, r.json.data.sent], [200, 12]);
+  assertEquals([r.status, r.json.data.sent], [200, 13]);
   assertEquals(s.calls.takes, 0, 'nothing is claimed');
   const emails = s.calls.batches[0].emails;
   assert(emails.every((e) => e.to[0] === 'joff@example.com'));
@@ -192,4 +193,19 @@ Deno.test('names are escaped, and every email has a stop link and one-click unsu
   assertEquals(e.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
   assertEquals(e.reply_to, 'support@pickld.me');
   assertStringIncludes(e.text, '#whereami: the view from where you’re standing.\n#mebusywith', 'line breaks kept');
+});
+
+Deno.test('a member from before the emails began is greeted as one, with their own footer', () => {
+  const facts = { name: 'Mika', moments: 0, days: 0, invitesUnlocked: false };
+  const fresh = welcomeEmail('first_jar', facts, SITE, TOKEN);
+  const existing = welcomeEmail('first_jar', { ...facts, existing: true }, SITE, TOKEN);
+  assertStringIncludes(fresh.text, 'welcome to Pickld');
+  assertStringIncludes(fresh.text, 'because you joined Pickld recently');
+  assertStringIncludes(existing.text, 'In case you haven’t had a chance yet');
+  assertStringIncludes(existing.text, 'because you have a Pickld account');
+  assert(!existing.text.includes('joined Pickld recently'));
+  assertStringIncludes(
+    welcomeEmail('story_start', { ...facts, existing: true }, SITE, TOKEN).text,
+    'You’ve been on Pickld a while',
+  );
 });

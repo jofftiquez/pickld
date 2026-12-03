@@ -1,5 +1,5 @@
 -- 0192 — Welcome emails: a few getting-started tips in a new member's first week, then a short story of Pickld over
--- the next three weeks. Additive: two tables, three columns and new functions; nothing is dropped, renamed or
+-- the next three weeks. Additive: three tables, five columns and new functions; nothing is dropped, renamed or
 -- rewritten.
 --
 -- The series (step, when, in the member's home_tz). Day N is N days after the local date they became active:
@@ -17,14 +17,21 @@
 -- break (0180), or the day's cap is used up. A step that can't go within 6 hours of its time is dropped, never sent
 -- late, so nobody gets "a fresh jar started at midnight" in the evening or a pile after a break.
 --
--- Only members who became active after app_settings.welcome_emails_from get the series, so nobody who joined
--- before the privacy policy mentioned it is emailed. Null (the default) keeps it off. Accounts that are waiting,
--- suspended or deleted are not considered at all, so a waiting account starts its series when it is let in.
+-- Members who become active after app_settings.welcome_emails_from start the series then. Null (the default) keeps
+-- it off. Accounts that are waiting, suspended or deleted are not considered at all, so a waiting account starts its
+-- series when it is let in.
+--
+-- Members from before then join too once a founder includes them (app_settings.welcome_existing): a few a day
+-- (welcome_existing_per_day), newest account first, so they never crowd out new members or sign-in codes on the
+-- email plan. Joining sets their start (welcome_starts); from there the days count as for a new member. A member
+-- who already has moments skips first_jar and first_week ('existing'): those talk about a first jar and a first
+-- week, which aren't theirs. The rest skip as above, so someone who posts and publishes gets only the story.
 --
 --   welcome_email_take(limit)        service role (fn:welcome-email): settles skips, claims what is due now
 --   welcome_email_release(users, steps)  service role: claims the email service didn't take become due again
 --   welcome_email_stop(token)        anyone with the token from an email (pickld.me/email/stop): stops them
 --   welcome_emails_set(on)           founders: turns the series on from now, or off
+--   welcome_existing_set(on)         founders: includes members from before the start, or stops adding them
 --   mod_welcome_emails()             moderators: on or off, the cap and what each step did
 
 alter table public.notification_prefs add column welcome_email boolean not null default true;
@@ -37,8 +44,15 @@ alter table public.app_settings add column welcome_email_daily_cap int not null 
   check (welcome_email_daily_cap between 0 and 10000);
 comment on column public.app_settings.welcome_emails_from is
   'Welcome emails (0192) go to members who became active after this. Null: off.';
+alter table public.app_settings add column welcome_existing boolean not null default false;
+alter table public.app_settings add column welcome_existing_per_day int not null default 5
+  check (welcome_existing_per_day between 0 and 1000);
 comment on column public.app_settings.welcome_email_daily_cap is
   'Welcome emails (0192) sent per UTC day at most, so sign-in codes keep room on the email plan.';
+comment on column public.app_settings.welcome_existing is
+  'Welcome emails (0192): whether members from before welcome_emails_from join the series too, a few a day.';
+comment on column public.app_settings.welcome_existing_per_day is
+  'Welcome emails (0192): how many members from before the start join the series per UTC day, newest first.';
 
 create table public.welcome_emails (
   user_id uuid not null references public.profiles (id) on delete cascade,
@@ -46,7 +60,7 @@ create table public.welcome_emails (
                                      'story_start', 'story_back', 'story_why', 'story_mission')),
   result text not null check (result in ('sent', 'skipped')),
   reason text check (reason in ('stopped', 'on_break', 'missed', 'cap', 'posted_today', 'settled',
-                                'no_moments', 'published', 'has_readers')),
+                                'no_moments', 'published', 'has_readers', 'existing')),
   done_at timestamptz not null default now(),
   primary key (user_id, step),
   check ((result = 'skipped') = (reason is not null))
@@ -62,10 +76,22 @@ create table public.welcome_email_tokens (
 comment on table public.welcome_email_tokens is
   'The secret in each member''s stop link (0192). Made with their first welcome email. Functions only.';
 
+create table public.welcome_starts (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  started_at timestamptz not null default now(),
+  joined_at timestamptz not null default now()
+);
+comment on table public.welcome_starts is
+  'A member from before the welcome emails began, and when they joined the series (0192). started_at is where their
+   days count from; joined_at counts the day''s joins. Functions only.';
+create index welcome_starts_joined_idx on public.welcome_starts (joined_at);
+
 alter table public.welcome_emails enable row level security;
 alter table public.welcome_email_tokens enable row level security;
-revoke all on public.welcome_emails, public.welcome_email_tokens from public, anon, authenticated;
-grant select, insert, update, delete on public.welcome_emails, public.welcome_email_tokens to service_role;
+alter table public.welcome_starts enable row level security;
+revoke all on public.welcome_emails, public.welcome_email_tokens, public.welcome_starts from public, anon, authenticated;
+grant select, insert, update, delete on public.welcome_emails, public.welcome_email_tokens, public.welcome_starts
+  to service_role;
 
 -- When a profile became active: its creation, or being let in from waiting (the admitted notification, 0131) or
 -- with an invite code (0132), whichever is latest.
@@ -81,27 +107,48 @@ grant execute on function public.welcome_active_since(public.profiles) to servic
 -- ---------------------------------------------------------------- fn:welcome-email
 create or replace function public.welcome_email_take(p_limit int default 100)
 returns table (user_id uuid, step text, email text, name text, token uuid,
-               moments int, days int, invites_unlocked boolean)
+               moments int, days int, invites_unlocked boolean, existing boolean)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare
   room int;
 begin
+  -- Members from before the start join, newest account first, up to today's number (UTC days). Anyone who
+  -- stopped the emails is left out.
+  insert into welcome_starts (user_id)
+  select p.id
+  from app_settings s, profiles p
+  join auth.users u on u.id = p.id
+  cross join lateral (select welcome_active_since(p) as active_since) a
+  left join notification_prefs np on np.user_id = p.id
+  where s.id and s.welcome_emails_from is not null and s.welcome_existing
+    and p.status = 'active' and coalesce(u.email, '') <> '' and coalesce(np.welcome_email, true)
+    and a.active_since < s.welcome_emails_from
+    and not exists (select 1 from welcome_starts w where w.user_id = p.id)
+  order by a.active_since desc, p.id
+  limit greatest((select welcome_existing_per_day from app_settings where id)
+                 - (select count(*) from welcome_starts where joined_at >= date_trunc('day', now())), 0)
+  on conflict do nothing;
+
   drop table if exists pg_temp.welcome_due, pg_temp.welcome_facts;
   create temp table welcome_due on commit drop as
-  with s as (select welcome_emails_from as since, welcome_email_daily_cap as cap from app_settings where id),
+  with s as (select welcome_emails_from as since from app_settings where id),
   members as (
-    select p.id, p.home_tz as tz, p.display_name, p.reader_count, a.active_since, u.email::text as email
+    select p.id, p.home_tz as tz, p.display_name, p.reader_count, u.email::text as email,
+           coalesce(ws.started_at, a.active_since) as active_since, ws.user_id is not null as existing
     from s, profiles p
     join auth.users u on u.id = p.id
     cross join lateral (select welcome_active_since(p) as active_since) a
+    left join welcome_starts ws on ws.user_id = p.id
     where s.since is not null and p.status = 'active' and coalesce(u.email, '') <> ''
-      and a.active_since >= s.since and a.active_since > now() - interval '40 days'
+      and (a.active_since >= s.since or ws.user_id is not null)
+      and coalesce(ws.started_at, a.active_since) > now() - interval '40 days'
   ),
   steps(step, day_no, ord) as (values
     ('first_jar', null::int, 1), ('fresh_jar', 1, 2), ('publish', 3, 3), ('people', 5, 4), ('first_week', 7, 5),
     ('story_start', 10, 6), ('story_back', 17, 7), ('story_why', 24, 8), ('story_mission', 31, 9))
-  select m.id as user_id, st.step, st.ord, d.due_at, m.email, m.display_name as name, m.tz, m.reader_count
+  select m.id as user_id, st.step, st.ord, d.due_at, m.email, m.display_name as name, m.tz, m.reader_count,
+         m.existing
   from members m
   cross join steps st
   cross join lateral (select case when st.day_no is null then m.active_since + interval '1 hour'
@@ -134,6 +181,7 @@ begin
     when not f.wanted then 'stopped'
     when f.on_break then 'on_break'
     when w.due_at < now() - interval '6 hours' then 'missed'
+    when w.existing and w.step in ('first_jar', 'first_week') and f.moments > 0 then 'existing'
     when w.step = 'fresh_jar' and f.today then 'posted_today'
     when w.step = 'fresh_jar' and f.days >= 3 then 'settled'
     when w.step = 'publish' and f.moments = 0 then 'no_moments'
@@ -169,7 +217,7 @@ begin
     on conflict (user_id) do update set token = welcome_email_tokens.token
     returning welcome_email_tokens.user_id, welcome_email_tokens.token
   )
-  select c.user_id, c.step, w.email, w.name, t.token, f.moments, f.days, f.unlocked
+  select c.user_id, c.step, w.email, w.name, t.token, f.moments, f.days, f.unlocked, w.existing
   from claimed c
   join welcome_due w on w.user_id = c.user_id and w.step = c.step
   join welcome_facts f on f.user_id = c.user_id
@@ -237,6 +285,21 @@ comment on function public.welcome_emails_set(boolean) is
 revoke execute on function public.welcome_emails_set(boolean) from public, anon;
 grant execute on function public.welcome_emails_set(boolean) to authenticated;
 
+create or replace function public.welcome_existing_set(p_on boolean) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  actor uuid := invite_founder();
+begin
+  update app_settings set welcome_existing = p_on, updated_at = now() where id;
+  insert into audit_log (actor_id, action, data)
+  values (actor, case when p_on then 'welcome_existing_on' else 'welcome_existing_off' end, '{}'::jsonb);
+  return p_on;
+end $$;
+comment on function public.welcome_existing_set(boolean) is
+  'Founders: whether members from before the start join the welcome emails, a few a day (0192). Off stops adding them.';
+revoke execute on function public.welcome_existing_set(boolean) from public, anon;
+grant execute on function public.welcome_existing_set(boolean) to authenticated;
+
 create or replace function public.mod_welcome_emails() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -245,6 +308,17 @@ begin
     'from', (select welcome_emails_from from app_settings where id),
     'cap', (select welcome_email_daily_cap from app_settings where id),
     'sent_today', (select count(*) from welcome_emails where result = 'sent' and done_at >= date_trunc('day', now())),
+    'existing', (select welcome_existing from app_settings where id),
+    'existing_per_day', (select welcome_existing_per_day from app_settings where id),
+    'existing_started', (select count(*) from welcome_starts),
+    -- Members from before the start who haven't joined yet and haven't stopped the emails.
+    'existing_waiting', (select count(*) from app_settings s, profiles p
+                         join auth.users u on u.id = p.id
+                         left join notification_prefs np on np.user_id = p.id
+                         where s.id and p.status = 'active' and coalesce(u.email, '') <> ''
+                           and coalesce(np.welcome_email, true)
+                           and welcome_active_since(p) < coalesce(s.welcome_emails_from, now())
+                           and not exists (select 1 from welcome_starts w where w.user_id = p.id)),
     'steps', coalesce((select jsonb_object_agg(step, jsonb_build_object('sent', sent, 'skipped', skipped))
                        from (select step, count(*) filter (where result = 'sent') as sent,
                                     count(*) filter (where result = 'skipped') as skipped

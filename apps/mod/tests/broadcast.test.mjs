@@ -165,6 +165,15 @@ test('a founder turns welcome emails on and off; a moderator who isn’t a found
     await welcome.getByRole('status').filter({ hasText: 'Welcome emails are on.' }).waitFor();
     await welcome.getByText(/^On for members active since/).waitFor();
     assert.ok(Math.abs(Date.parse(await setting()) - Date.now()) < 60_000, 'from now, not earlier');
+    const existing = async () =>
+      must(await admin.from('app_settings').select('welcome_existing').eq('id', true).single()).welcome_existing;
+    await welcome.getByRole('button', { name: 'Include members from before' }).click();
+    await welcome.getByRole('status').filter({ hasText: 'Members from before will join a few a day.' }).waitFor();
+    await welcome.getByText(/^Joining · \d+ joined, \d+ still to join$/).waitFor();
+    assert.equal(await existing(), true);
+    await welcome.getByRole('button', { name: 'Stop adding them' }).click();
+    await welcome.getByRole('status').filter({ hasText: 'No more members from before will join.' }).waitFor();
+    assert.equal(await existing(), false);
     await welcome.getByRole('button', { name: 'Turn off' }).click();
     await welcome.getByRole('status').filter({ hasText: 'Welcome emails are off.' }).waitFor();
     assert.equal(await setting(), null);
@@ -176,6 +185,6 @@ test('a founder turns welcome emails on and off; a moderator who isn’t a found
     await theirs.getByRole('alert').filter({ hasText: 'Only founders can change or test welcome emails.' }).waitFor();
     assert.equal(await setting(), null);
   } finally {
-    await admin.from('app_settings').update({ welcome_emails_from: null }).eq('id', true);
+    await admin.from('app_settings').update({ welcome_emails_from: null, welcome_existing: false }).eq('id', true);
   }
 });

@@ -15,6 +15,15 @@ export async function setWelcomeEmails(_prev: WelcomeResult | null, form: FormDa
   return { result: on ? 'on' : 'off' };
 }
 
+/** Lets members from before the start join a few a day, or stops adding them (welcome_existing_set, 0192). */
+export async function setWelcomeExisting(_prev: WelcomeResult | null, form: FormData): Promise<WelcomeResult> {
+  const on = form.get('on') === 'true';
+  const { error } = await (await freshSupabase()).rpc('welcome_existing_set', { p_on: on });
+  revalidatePath('/broadcast');
+  if (error) return { result: error.code === '42501' ? 'not_founder' : 'unknown' };
+  return { result: on ? 'existing_on' : 'existing_off' };
+}
+
 /** Sends every welcome email and variant to the founder, with sample numbers (fn:welcome-email { test: true }). */
 export async function testWelcomeEmails(): Promise<WelcomeResult> {
   const { data, error } = await (await freshSupabase()).functions.invoke('welcome-email', { body: { test: true } });

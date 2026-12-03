@@ -5,7 +5,7 @@
 -- tables. The local database has real accounts, so their steps are marked done first and checks name test users.
 begin;
 \ir _helpers.psql
-select plan(37);
+select plan(55);
 
 select tests.world();
 select tests.create_user('founder', 'moderator');
@@ -17,7 +17,10 @@ from public.profiles p
 cross join unnest(array['first_jar', 'fresh_jar', 'publish', 'people', 'first_week', 'story_start', 'story_back',
                         'story_why', 'story_mission']) as s(step)
 where p.id not in (select id from tests.users);
-update public.app_settings set welcome_emails_from = null, welcome_email_daily_cap = 1000;
+insert into public.welcome_starts (user_id, started_at, joined_at)
+select p.id, now() - interval '100 days', now() - interval '100 days' from public.profiles p where p.id not in (select id from tests.users);
+update public.app_settings set welcome_emails_from = null, welcome_email_daily_cap = 1000, welcome_existing = false,
+  welcome_existing_per_day = 3;
 
 -- An IANA Etc/GMT zone where the local time an hour ago was 10:xx, so a step "on day N at 10:00" is due now and
 -- an hour or two old, whatever time the test runs.
@@ -45,7 +48,7 @@ create function tests.step(p_name text, p_step text) returns text language sql s
 $$;
 
 create table tests.took (user_id uuid, step text, email text, name text, token uuid, moments int, days int,
-                         invites_unlocked boolean);
+                         invites_unlocked boolean, existing boolean);
 grant all on tests.took to service_role;
 create function tests.take() returns int language plpgsql as $$
 declare n int;
@@ -67,10 +70,21 @@ select tests.create_user('breaker');                     -- the same, but on Tak
 select tests.create_user('late');                        -- joined 8 hours ago: first_jar is 7 hours old
 select tests.create_user('waiter');                      -- the same as fresh, but still waiting for a code
 select tests.create_user('before');                      -- joined before the emails were turned on
+select tests.create_user('vet_new');                     -- also before, 41 days ago, no moments
+select tests.create_user('vet_poster');                  -- before, 50 days ago, posted on 3 days and published
+select tests.create_user('vet_old');                     -- before, 60 days ago
+select tests.create_user('vet_stopped');                 -- before, 42 days ago, stopped the emails
 update public.profiles set created_at = now() - interval '2 hours'
   where id in (tests.id('fresh'), tests.id('stopper'), tests.id('breaker'), tests.id('waiter'));
 update public.profiles set created_at = now() - interval '8 hours' where id = tests.id('late');
 update public.profiles set created_at = now() - interval '45 days' where id = tests.id('before');
+update public.profiles set created_at = now() - interval '41 days' where id = tests.id('vet_new');
+update public.profiles set created_at = now() - interval '50 days' where id = tests.id('vet_poster');
+update public.profiles set created_at = now() - interval '60 days' where id = tests.id('vet_old');
+update public.profiles set created_at = now() - interval '42 days' where id = tests.id('vet_stopped');
+update public.notification_prefs set welcome_email = false where user_id = tests.id('vet_stopped');
+select tests.make_moment(tests.make_jar('vet_poster', published => true, p_days_ago => d), 'selfie', 'live')
+  from generate_series(1, 3) d;
 update public.profiles set status = 'waiting' where id = tests.id('waiter');
 update public.notification_prefs set welcome_email = false where user_id = tests.id('stopper');
 update public.notification_prefs set break_until = now() + interval '2 days' where user_id = tests.id('breaker');
@@ -142,11 +156,61 @@ select is((select row(moments, days)::text from tests.took where user_id = tests
           '(2,2)', 'first_week counts moments and days, leaving out removed ones');
 select ok(tests.took('storied', 'story_mission'), 'the last story email goes on day 31');
 
--- ---------------------------------------------------------------- once only, release, cap
+-- ---------------------------------------------------------------- once only, release
 delete from tests.took;
 select is(tests.take(), 0, 'a second run takes nothing again');
 select public.welcome_email_release(array[tests.id('nudge')], array['fresh_jar']);
 select is(tests.take(), 1, 'a released step is taken again');
+
+-- ---------------------------------------------------------------- members from before the start
+create function tests.started(p_name text) returns boolean language sql stable as $$
+  select exists (select 1 from public.welcome_starts where user_id = tests.id(p_name))
+$$;
+select ok(not tests.started('before'), 'members from before the start are left out until a founder includes them');
+select tests.act_as('moderator');
+select throws_ok($$ select public.welcome_existing_set(true) $$, '42501', 'founders only',
+                 'a moderator who is not a founder cannot include them');
+select set_config('role', 'authenticated', true), set_config('request.jwt.claims', jsonb_build_object(
+  'sub', tests.id('founder'), 'role', 'authenticated', 'aud', 'authenticated',
+  'app_metadata', jsonb_build_object('provider', 'email', 'role', 'moderator', 'founder', true))::text, true);
+select is(public.welcome_existing_set(true), true, 'a founder includes them');
+select tests.reset_role();
+delete from tests.took;
+select is(tests.take(), 0, 'joining sends nothing at once: first_jar is an hour later');
+select is((select array_agg(n order by n) from tests.users u join public.welcome_starts w on w.user_id = u.id
+           cross join lateral (select u.name as n) x), array['before', 'vet_new', 'vet_poster'],
+          'three join today, newest account first, leaving out anyone who stopped the emails');
+select ok(not tests.started('vet_old'), 'the oldest waits for another day');
+select is(tests.take(), 0, 'a second run the same day adds no one');
+select ok(not tests.started('vet_old'), 'still waiting');
+
+update public.welcome_starts set started_at = now() - interval '2 hours'
+  where user_id in (tests.id('before'), tests.id('vet_new'), tests.id('vet_poster'));
+select is(tests.take(), 2, 'an hour after joining, first_jar is due');
+select is((select existing from tests.took where user_id = tests.id('vet_new') and step = 'first_jar'), true,
+          'marked as an existing member, for the footer');
+select ok(tests.took('before', 'first_jar'), 'to each one without moments');
+select is(tests.step('vet_poster', 'first_jar'), 'existing', 'but not to someone who already has moments');
+
+-- Day 7 for vet_poster: the first-week recap isn't theirs either.
+update public.welcome_starts set started_at = now() - interval '7 days' where user_id = tests.id('vet_poster');
+select tests.take();
+select is(tests.step('vet_poster', 'first_week'), 'existing', 'nor is the first-week recap');
+select is(tests.step('vet_poster', 'publish'), 'missed', 'steps from before their start date drop');
+select ok(not tests.started('vet_old'), 'nobody else joined today');
+
+select set_config('role', 'authenticated', true), set_config('request.jwt.claims', jsonb_build_object(
+  'sub', tests.id('founder'), 'role', 'authenticated', 'aud', 'authenticated',
+  'app_metadata', jsonb_build_object('provider', 'email', 'role', 'moderator', 'founder', true))::text, true);
+select public.welcome_existing_set(false);
+select tests.reset_role();
+delete from public.welcome_starts where user_id = tests.id('before');
+select tests.take();
+select ok(not tests.started('vet_old') and not tests.started('before'), 'turned off, nobody joins');
+select ok(exists (select 1 from public.audit_log where action = 'welcome_existing_on' and actor_id = tests.id('founder'))
+          and exists (select 1 from public.audit_log where action = 'welcome_existing_off'), 'both are audited');
+
+-- ---------------------------------------------------------------- cap
 
 select tests.create_user('capped');
 update public.profiles set created_at = now() - interval '2 hours' where id = tests.id('capped');
@@ -171,6 +235,7 @@ select throws_ok($$ select * from public.welcome_email_take(1) $$, '42501', null
 select tests.act_as('moderator');
 select is((public.mod_welcome_emails() -> 'steps' -> 'first_jar' ->> 'sent')::int >= 1, true,
           'moderators see what each step did');
+select ok((public.mod_welcome_emails() ->> 'existing_waiting')::int >= 2, 'and how many earlier members still wait');
 
 select * from finish();
 rollback;

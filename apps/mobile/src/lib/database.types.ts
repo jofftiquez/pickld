@@ -70,6 +70,8 @@ export type Database = {
           updated_at: string;
           welcome_email_daily_cap: number;
           welcome_emails_from: string | null;
+          welcome_existing: boolean;
+          welcome_existing_per_day: number;
         };
         ComputedFields: never;
         Insert: {
@@ -79,6 +81,8 @@ export type Database = {
           updated_at?: string;
           welcome_email_daily_cap?: number;
           welcome_emails_from?: string | null;
+          welcome_existing?: boolean;
+          welcome_existing_per_day?: number;
         };
         Update: {
           id?: boolean;
@@ -87,6 +91,8 @@ export type Database = {
           updated_at?: string;
           welcome_email_daily_cap?: number;
           welcome_emails_from?: string | null;
+          welcome_existing?: boolean;
+          welcome_existing_per_day?: number;
         };
         Relationships: [];
       };
@@ -2390,6 +2396,40 @@ export type Database = {
           },
         ];
       };
+      welcome_starts: {
+        Row: {
+          joined_at: string;
+          started_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          joined_at?: string;
+          started_at?: string;
+          user_id: string;
+        };
+        Update: {
+          joined_at?: string;
+          started_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'welcome_starts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'welcome_starts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
       public_profiles: {
@@ -3598,6 +3638,7 @@ export type Database = {
         Returns: {
           days: number;
           email: string;
+          existing: boolean;
           invites_unlocked: boolean;
           moments: number;
           name: string;
@@ -3607,6 +3648,7 @@ export type Database = {
         }[];
       };
       welcome_emails_set: { Args: { p_on: boolean }; Returns: string };
+      welcome_existing_set: { Args: { p_on: boolean }; Returns: boolean };
     };
     Enums: {
       account_job_kind: 'export' | 'delete';
