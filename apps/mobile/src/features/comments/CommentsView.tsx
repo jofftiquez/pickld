@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   message: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingHorizontal: space.xxl },
   center: { textAlign: 'center' },
-  list: { paddingHorizontal: space.xl, paddingBottom: space.lg },
+  list: { paddingTop: space.md, paddingHorizontal: space.xl, paddingBottom: space.lg },
   empty: { color: colors.muted, marginTop: space.xxl },
   card: {
     backgroundColor: colors.surface,

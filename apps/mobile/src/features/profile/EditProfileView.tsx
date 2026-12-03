@@ -118,7 +118,7 @@ export function EditProfileView({
       />
       <ScrollView
         ref={scroll}
-        contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
+        contentContainerStyle={{ paddingTop: space.md, paddingBottom: insets.bottom + space.xxl }}
         keyboardShouldPersistTaps="handled"
         // iOS insets the form by the keyboard and scrolls the line being typed above it.
         automaticallyAdjustKeyboardInsets

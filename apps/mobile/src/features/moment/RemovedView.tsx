@@ -159,7 +159,7 @@ export function RemovedView({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { flexGrow: 1, paddingTop: space.sm, paddingHorizontal: space.xxl, gap: space.md },
+  content: { flexGrow: 1, paddingTop: space.md, paddingHorizontal: space.xxl, gap: space.md },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   thumb: {
     width: sizes.noticeThumb,
