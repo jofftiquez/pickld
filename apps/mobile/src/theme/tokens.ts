@@ -78,6 +78,13 @@ export const colors = {
   notifyDot: '#d4451f', // unread dot on the bell (Feed)
   unreadDot: '#e5262c', // red dot on a tab with something new (Moments, Jars, Discover); 4.5:1 on white (D-157)
   cropGrid: 'rgba(255,255,255,0.4)', // rule-of-thirds lines inside the crop frame
+  // The calm streak's jar (0194): a sprout grows out of a Pickld jar with a face, then flowers.
+  streakLeaf: '#5f9a2a', // stem and the darker leaves; brandLayer is the lighter ones
+  streakSeed: '#b07a3c', // the seed of a fresh start
+  streakPetal: '#f6c445', // the first flower and the sparkles
+  streakPetalPink: '#f29fb7', // the bud and the second flower
+  streakFlowerCenter: '#f08a24',
+  streakBlush: '#f4a7a0', // the jar's cheeks
   // Centre snap guides (SnapGuides, D-158): pickle green darkened to clear 3:1 on both a white frame (3.4:1) and a
   // black one (6.1:1), with a soft dark shadow so the line still reads over a busy or green photo.
   snapGuide: '#5f9a1f',
@@ -200,6 +207,7 @@ export const type = {
   profileName: { size: 22, weight: '800', letterSpacing: -0.44 }, // name on a profile header (Profile)
   momentCaption: { size: 18, weight: '700', letterSpacing: -0.18 }, // caption in Moment detail's sheet (Moment)
   onboardTitle: { size: 30, weight: '800', letterSpacing: -0.9 }, // Welcome, How it works, Sign up (-0.03em)
+  streakCount: { size: 56, weight: '800', letterSpacing: -1.68 }, // the day count on the streak page (0194)
 } as const;
 
 export const radius = {
@@ -217,6 +225,7 @@ export const radius = {
   guideTip: 16, // first-time guide tip card (FR-ONB-10)
   mentionList: 16, // the @ list over the caption field (0191)
   tagCard: 18, // Arvin tagged you card on a moment (0191)
+  streakRules: 18, // How it works box on the streak page (0194)
   zoneIcon: 13, // icon well on that banner
   notifyIcon: 13, // icon wells on Notifications (the reminder card, Full jar rows)
   reminderCard: 22, // pinned reminder card on Notifications
@@ -358,6 +367,10 @@ export const sizes = {
   toggleThumb: 24,
   roundButton: 44,
   dayStepper: 36, // the Previous day / Next day pill on Today and the day page; hitSlop brings each arrow to 44
+  streakArt: 180, // the streak page's jar illustration, wide (0194)
+  streakBadge: 52, // a milestone badge on the streak page
+  streakDay: 40, // a day circle on the streak page's week (0194)
+  streakLegendDot: 12, // the dots in that sheet's legend
   snapGuideWidth: 1.5, // centre snap guides (SnapGuides, D-158)
   snapThreshold: 6, // how close (points on screen) a dragged centre must come to snap to the photo's centre (D-158)
   cardPadding: 14, // Settings cards

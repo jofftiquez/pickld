@@ -262,6 +262,43 @@ export type Database = {
           },
         ];
       };
+      break_periods: {
+        Row: {
+          ends_at: string;
+          id: number;
+          starts_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ends_at: string;
+          id?: never;
+          starts_at?: string;
+          user_id: string;
+        };
+        Update: {
+          ends_at?: string;
+          id?: never;
+          starts_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'break_periods_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'break_periods_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       broadcast_recipients: {
         Row: {
           broadcast_id: string;
@@ -1432,6 +1469,8 @@ export type Database = {
           quiet_start: string;
           removed: boolean;
           reply: boolean;
+          show_streak: boolean;
+          streak_notes: boolean;
           tag: boolean;
           together: boolean;
           updated_at: string;
@@ -1452,6 +1491,8 @@ export type Database = {
           quiet_start?: string;
           removed?: boolean;
           reply?: boolean;
+          show_streak?: boolean;
+          streak_notes?: boolean;
           tag?: boolean;
           together?: boolean;
           updated_at?: string;
@@ -1471,6 +1512,8 @@ export type Database = {
           quiet_start?: string;
           removed?: boolean;
           reply?: boolean;
+          show_streak?: boolean;
+          streak_notes?: boolean;
           tag?: boolean;
           together?: boolean;
           updated_at?: string;

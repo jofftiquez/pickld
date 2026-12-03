@@ -106,6 +106,8 @@ jest.mock('@/lib/supabase', () => ({
               quiet_start: '22:00:00',
               quiet_end: '07:00:00',
               break_until: null,
+              show_streak: true,
+              streak_notes: false,
             };
       const select = () => {
         const q = {
@@ -237,6 +239,14 @@ describe('Settings', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('Show my streak is saved to the account and refreshes Today’s streak (0194)', async () => {
+    const { invalidate } = await renderScreen();
+    expect(props().prefs?.show_streak).toBe(true);
+    await act(async () => props().onPref('show_streak', false));
+    await waitFor(() => expect(mockDb.writes).toContainEqual(['notification_prefs', 'update', { show_streak: false }]));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['streak', 'u-1'] }));
   });
 
   it('Hide like counts is off by default and kept on this phone for this account only', async () => {

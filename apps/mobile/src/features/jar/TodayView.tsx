@@ -111,6 +111,8 @@ export type TodayViewProps = {
   guideTip?: ReactNode;
   /** The owner's line for the day (0175; `DayLine`), under the jar card; left out until the jar exists. */
   dayLine?: ReactNode;
+  /** The calm streak's button (0194) in Today's header, between My days and the avatar; never on a past day. */
+  streak?: ReactNode;
 };
 
 const COLUMNS = 3;
@@ -171,6 +173,7 @@ export function TodayView({
   step = null,
   guideTip = null,
   dayLine = null,
+  streak = null,
 }: TodayViewProps) {
   const { t } = useTranslation();
   const count = momentCount(tiles);
@@ -248,6 +251,7 @@ export function TodayView({
               onOpenProfile={onOpenProfile}
               zoneTag={zoneTag}
               stepper={stepper}
+              streak={streak}
             />
           )}
           {suspension ? <View style={styles.banner}>{suspension}</View> : null}

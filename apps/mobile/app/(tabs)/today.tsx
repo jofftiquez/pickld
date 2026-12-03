@@ -27,6 +27,9 @@ import { phoneTimeZone, todayQueryKeys, useToday } from '@/features/jar/useToday
 import { FirstMomentTip } from '@/features/onboarding/FirstMomentTip';
 import { useUnreadNotifications } from '@/features/notifications/useNotifications';
 import { useFirstMomentTip } from '@/features/onboarding/useFirstMomentTip';
+import { StreakButton } from '@/features/streak/StreakButton';
+import { streakQueryKeys } from '@/features/streak/streak';
+import { streakView, useStreak, useStreakSync } from '@/features/streak/useStreak';
 import { usePendingUploads } from '@/features/pending/usePendingUploads';
 import { JarVisibilitySheet } from '@/features/publish/JarVisibilitySheet';
 import { usePublishCelebration } from '@/features/publish/publishCelebration';
@@ -88,6 +91,7 @@ export default function TodayScreen() {
       unread.refresh();
       void queryClient.invalidateQueries({ queryKey: todayQueryKeys.queue(userId) });
       void queryClient.invalidateQueries({ queryKey: ['jar', userId] });
+      void queryClient.invalidateQueries({ queryKey: streakQueryKeys.all(userId) });
       // eslint-disable-next-line react-hooks/exhaustive-deps -- unread.refresh is a new function each render
     }, [queryClient, userId]),
   );
@@ -146,15 +150,21 @@ export default function TodayScreen() {
   const shownDate = jar?.jar?.localDate ?? localDate;
   const queued = openJar ? undefined : queue.find((item) => item.localDate === shownDate && item.draft !== true);
   const lineTarget = queued?.tz ? { localDate: queued.localDate, tz: queued.tz } : null;
+  const holdsMoment = tiles.some(holdsSlot);
   const published =
     openJar?.publishedAt && openJar.visibility
       ? { visibility: openJar.visibility, publishedAt: openJar.publishedAt, likeCount: openJar.likeCount ?? 0 }
       : null;
 
+  // The calm streak (0194): a button in the header for its owner only, unless Settings → Calm turned it off. A
+  // photo still in the queue counts for today at once. Today also keeps its opt-in notes and widget in step.
+  const streakData = useStreak();
+  const streak = streakView({ data: streakData.data, today: todayDate, todayHeld: holdsMoment, now, tz });
+  useStreakSync({ data: streakData.data, today: todayDate, todayHeld: holdsMoment, tz });
+
   // First-time guide tips (FR-ONB-10), one per visit: the eight slots once the first moment is in (the First
   // moment sheet covers the empty first day), then Publish while today's jar can be published. Never over a
   // sheet or the Publish celebration.
-  const holdsMoment = tiles.some(holdsSlot);
   const calm = !tip.visible && !visibilityOpen && !celebratePublish;
   const guide = useGuideTip(
     [
@@ -233,6 +243,7 @@ export default function TodayScreen() {
             />
           ) : null
         }
+        streak={streak ? <StreakButton view={streak} onPress={() => router.push('/streak')} /> : null}
         guideTip={
           guide.tip === 'today' || guide.tip === 'publish' ? (
             <GuideTip

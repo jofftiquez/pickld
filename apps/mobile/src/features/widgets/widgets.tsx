@@ -1,5 +1,6 @@
-// The two home screen widgets (M6-10; FR-WID-01, design: Widgets): Today (medium) with the jar, its count, what's
-// next and a capture button, and Friend (small) with the latest moment from someone the user reads. Today also
+// The home screen widgets (M6-10; FR-WID-01, design: Widgets): Today (medium) with the jar, its count, what's
+// next and a capture button, Friend (small) with the latest moment from someone the user reads, and Streak (small,
+// 0194) with the calm streak's count. Today also
 // comes small (for StandBy) and in the three Lock Screen sizes; Friend shows in StandBy as it is.
 // Each 'widget' function is turned into source text and runs in the widget extension on its own: it can use
 // only its props and the @expo/ui SwiftUI components and modifiers (globals there, so keep their names), never
@@ -42,6 +43,8 @@ import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import i18n from '@/i18n';
 import { colors } from '@/theme/tokens';
 
+import type { StreakWidgetProps } from '@/features/streak/streakWidget';
+
 import type { FriendWidgetProps, TodayWidgetProps } from './widgetPayload';
 
 export type WidgetColors = {
@@ -55,8 +58,10 @@ export type WidgetColors = {
   surface: string;
   glass: string;
   placeholder: string;
+  tint: string;
 };
 
+export type StreakProps = StreakWidgetProps & { colors: WidgetColors };
 export type TodayProps = TodayWidgetProps & { colors: WidgetColors };
 export type FriendProps = FriendWidgetProps & { placeholder: string; colors: WidgetColors };
 /** expo-widgets also passes WidgetKit's showsWidgetContainerBackground, which its type leaves out. */
@@ -277,6 +282,79 @@ function FriendLayout(props: FriendProps) {
   );
 }
 
+function StreakLayout(props: StreakProps, env: WidgetEnvironment) {
+  'widget';
+  const c = props.colors;
+  const family = env.widgetFamily;
+  const sprout = props.kept ? c.brand : c.muted;
+
+  if (family === 'accessoryInline') {
+    return (
+      <HStack modifiers={[containerBackground('clear', 'widget'), widgetURL(props.url)]}>
+        <Image systemName="leaf.fill" />
+        <Text>{props.inline}</Text>
+      </HStack>
+    );
+  }
+  if (family === 'accessoryCircular') {
+    return (
+      <ZStack
+        modifiers={[
+          accessibilityElement('ignore'),
+          accessibilityLabel(props.label),
+          containerBackground('clear', 'widget'),
+          widgetURL(props.url),
+        ]}
+      >
+        <Circle modifiers={[foregroundStyle({ type: 'hierarchical', style: 'quaternary' })]} />
+        <VStack spacing={0}>
+          <Image systemName="leaf.fill" size={13} />
+          <Text modifiers={[font({ size: 20, weight: 'bold' }), minimumScaleFactor(0.6)]}>{props.count}</Text>
+        </VStack>
+      </ZStack>
+    );
+  }
+  // Small: the sprout in a green well, the count large, and a line about today, like the jar card's words.
+  return (
+    <VStack
+      alignment="leading"
+      spacing={0}
+      modifiers={[
+        frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }),
+        accessibilityElement('ignore'),
+        accessibilityLabel(props.label),
+        background(c.surface),
+        containerBackground(c.surface, 'widget'),
+        widgetURL(props.url),
+      ]}
+    >
+      <ZStack modifiers={[frame({ width: 40, height: 40 })]}>
+        <Circle modifiers={[foregroundStyle(props.kept ? c.tint : c.placeholder)]} />
+        <Image systemName="leaf.fill" size={20} color={sprout} />
+      </ZStack>
+      <Spacer />
+      {props.count === '' ? null : (
+        <Text modifiers={[font({ size: 40, weight: 'heavy' }), foregroundStyle(c.ink), lineLimit(1), minimumScaleFactor(0.6)]}>
+          {props.count}
+        </Text>
+      )}
+      {props.unit === '' ? null : (
+        <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle(c.ink), lineLimit(1)]}>{props.unit}</Text>
+      )}
+      <Text
+        modifiers={[
+          font({ size: 12 }),
+          foregroundStyle(props.kept ? c.brandText : c.muted),
+          lineLimit(2),
+          minimumScaleFactor(0.8),
+        ]}
+      >
+        {props.subline}
+      </Text>
+    </VStack>
+  );
+}
+
 export const widgetColors: WidgetColors = {
   brand: colors.brand,
   brandLayer: colors.brandLayer,
@@ -288,6 +366,7 @@ export const widgetColors: WidgetColors = {
   surface: colors.surface,
   glass: colors.badge,
   placeholder: colors.photoPlaceholder,
+  tint: colors.brandTint,
 };
 
 // What each widget shows before the app first writes its data (a fresh install, the widget gallery):
@@ -309,5 +388,16 @@ export const FriendWidget = createWidget<FriendProps>('FriendMoment', FriendLayo
   imageUri: '',
   url: 'pickld://jars',
   placeholder: i18n.t('widgets.friendEmpty'),
+  colors: widgetColors,
+});
+// Before the app first writes its data: an empty streak, as on a first day.
+export const StreakWidget = createWidget<StreakProps>('Streak', StreakLayout, {
+  count: '0',
+  unit: i18n.t('streak.widget.unit', { count: 0 }),
+  subline: i18n.t('streak.widget.fresh'),
+  inline: i18n.t('streak.widget.inline', { count: 0 }),
+  label: i18n.t('streak.widget.fresh'),
+  kept: false,
+  url: 'pickld://streak',
   colors: widgetColors,
 });

@@ -3,6 +3,8 @@
 // under its stable id, which replaces any earlier copy. Other local notifications are left alone.
 import * as Notifications from 'expo-notifications';
 
+import { STREAK_NOTE_PREFIX } from '@/features/streak/streak';
+
 import { REMINDER_ID_PREFIX, type PlannedReminder } from './reminderPlan';
 
 export type ReminderContent = { title: string; body: string };
@@ -30,9 +32,10 @@ export async function syncReminders(
   }
 }
 
-/** Cancels every scheduled reminder (sign-out). */
+/** Cancels every scheduled reminder and streak note (sign-out). */
 export async function cancelAllReminders(api: ReminderApi): Promise<void> {
-  for (const id of await api.scheduledIds()) if (id.startsWith(REMINDER_ID_PREFIX)) await api.cancel(id);
+  for (const id of await api.scheduledIds())
+    if (id.startsWith(REMINDER_ID_PREFIX) || id.startsWith(STREAK_NOTE_PREFIX)) await api.cancel(id);
 }
 
 export const expoReminderApi: ReminderApi = {

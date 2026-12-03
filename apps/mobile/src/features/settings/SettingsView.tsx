@@ -261,6 +261,42 @@ export function SettingsView(props: SettingsViewProps) {
                 testID="settings-hide-likes"
               />
             </View>
+            {prefs ? (
+              <View style={[styles.switchRow, styles.divider]}>
+                <View
+                  style={styles.rowLabel}
+                  importantForAccessibility="no-hide-descendants"
+                  accessibilityElementsHidden
+                >
+                  <Text style={[textStyle('body', '600'), { color: colors.ink }]}>{t('settings.showStreak')}</Text>
+                  <Text style={[textStyle('bodySmall'), { color: colors.muted }]}>{t('settings.showStreakBody')}</Text>
+                </View>
+                <Toggle
+                  value={prefs.show_streak}
+                  onValueChange={(v) => props.onPref('show_streak', v)}
+                  accessibilityLabel={`${t('settings.showStreak')}. ${t('settings.showStreakBody')}`}
+                  testID="settings-show-streak"
+                />
+              </View>
+            ) : null}
+            {prefs?.show_streak ? (
+              <View style={[styles.switchRow, styles.divider]}>
+                <View
+                  style={styles.rowLabel}
+                  importantForAccessibility="no-hide-descendants"
+                  accessibilityElementsHidden
+                >
+                  <Text style={[textStyle('body', '600'), { color: colors.ink }]}>{t('settings.streakNotes')}</Text>
+                  <Text style={[textStyle('bodySmall'), { color: colors.muted }]}>{t('settings.streakNotesBody')}</Text>
+                </View>
+                <Toggle
+                  value={prefs.streak_notes}
+                  onValueChange={(v) => props.onPref('streak_notes', v)}
+                  accessibilityLabel={`${t('settings.streakNotes')}. ${t('settings.streakNotesBody')}`}
+                  testID="settings-streak-notes"
+                />
+              </View>
+            ) : null}
             <ListRow
               label={t('settings.takeBreak')}
               value={breakLastDay ? t('settings.breakUntil', { date: breakLastDay }) : t('settings.breakOff')}

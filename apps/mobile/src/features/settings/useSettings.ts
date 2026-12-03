@@ -5,6 +5,8 @@
 // roll back if the write fails. A reminder change invalidates ['reminders', userId], which Today's
 // useReminderSync watches, so the phone's scheduled reminders follow (FR-NOT-01). Take a break
 // (notification_prefs.break_until, 0180) invalidates it too: Today leaves out reminders before the break ends.
+// Show my streak and Streak notes (notification_prefs.show_streak, streak_notes; 0194) and a break all refresh
+// Today's calm streak.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
@@ -14,6 +16,7 @@ import { fetchReminderSettings, reminderQueryKeys } from '@/features/reminders/u
 import type { ReminderSetting } from '@/features/reminders/reminderPlan';
 import type { Visibility } from '@/features/publish/publishJar';
 import { todayQueryKeys } from '@/features/jar/useToday';
+import { streakQueryKeys } from '@/features/streak/streak';
 import { addDays, localDateIn, localTimeToInstant, type DaySlot } from '@/lib/jars';
 import { getSupabase } from '@/lib/supabase';
 
@@ -43,9 +46,11 @@ const prefsRow = z.object({
   quiet_start: z.string(),
   quiet_end: z.string(),
   break_until: z.string().nullable(),
+  show_streak: z.boolean(),
+  streak_notes: z.boolean(),
 });
 export type NotificationPrefs = z.infer<typeof prefsRow>;
-export type PrefKey = PushType | 'quiet_hours';
+export type PrefKey = PushType | 'quiet_hours' | 'show_streak' | 'streak_notes';
 
 /** Take a break lengths, in days: today, 3 days, a week, 2 weeks. */
 export const BREAK_DAYS = [1, 3, 7, 14] as const;
@@ -124,7 +129,7 @@ async function fetchPrefs(userId: string): Promise<NotificationPrefs> {
   const { data, error } = await getSupabase()
     .from('notification_prefs')
     .select(
-      'new_reader, like, comment, reply, full_jar, friend_joined, tag, together, quiet_hours, quiet_start, quiet_end, break_until',
+      'new_reader, like, comment, reply, full_jar, friend_joined, tag, together, quiet_hours, quiet_start, quiet_end, break_until, show_streak, streak_notes',
     )
     .eq('user_id', userId)
     .single();
@@ -208,6 +213,7 @@ export function useSettings(userId: string) {
         .eq('user_id', userId);
       if (error) throw new Error(error.message);
     },
+    () => void queryClient.invalidateQueries({ queryKey: streakQueryKeys.all(userId) }),
   );
 
   /** Take a break: when it ends (ISO), or null to end it now. */
@@ -221,8 +227,11 @@ export function useSettings(userId: string) {
         .eq('user_id', userId);
       if (error) throw new Error(error.message);
     },
-    // Today's useReminderSync re-plans the phone's reminders from the new end.
-    () => void queryClient.invalidateQueries({ queryKey: reminderQueryKeys.settings(userId) }),
+    // Today's useReminderSync re-plans the phone's reminders from the new end, and the streak pauses or carries on.
+    () => {
+      void queryClient.invalidateQueries({ queryKey: reminderQueryKeys.settings(userId) });
+      void queryClient.invalidateQueries({ queryKey: streakQueryKeys.all(userId) });
+    },
   );
 
   const saveVisibility = useOptimistic<SettingsAccount, Visibility>(

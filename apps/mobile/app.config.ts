@@ -19,7 +19,14 @@ const en = JSON.parse(readFileSync(join(__dirname, 'src/i18n/en.json'), 'utf8'))
   contacts: { permissionDescription: string };
   mediaLibrary: { savePermissionDescription: string };
   location: { permissionDescription: string };
-  widgets: { todayName: string; todayDescription: string; friendName: string; friendDescription: string };
+  widgets: {
+    todayName: string;
+    todayDescription: string;
+    friendName: string;
+    friendDescription: string;
+    streakName: string;
+    streakDescription: string;
+  };
 };
 
 // `PICKLD_IOS_VARIANT=local npx expo prebuild` makes a second install that sits beside the store app on one
@@ -152,6 +159,13 @@ const config: ExpoConfig = {
             displayName: en.widgets.friendName,
             description: en.widgets.friendDescription,
             ios: { supportedFamilies: ['systemSmall'], contentMarginsDisabled: true },
+          },
+          // The calm streak (0194): the count, small on the home screen and on the Lock Screen.
+          {
+            name: 'Streak',
+            displayName: en.widgets.streakName,
+            description: en.widgets.streakDescription,
+            ios: { supportedFamilies: ['systemSmall', 'accessoryCircular', 'accessoryInline'] },
           },
         ],
       },
