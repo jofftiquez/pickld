@@ -192,7 +192,9 @@ select is((select existing from tests.took where user_id = tests.id('vet_new') a
 select ok(tests.took('before', 'first_jar'), 'to each one without moments');
 select is(tests.step('vet_poster', 'first_jar'), 'existing', 'but not to someone who already has moments');
 
--- Day 7 for vet_poster: the first-week recap isn't theirs either.
+-- Day 7 for vet_poster: the first-week recap isn't theirs either. In the ten zone, so day 7's 10:00 has just passed
+-- whatever the time of day (in Manila it was more than 6 hours ago for most of the day, making the step 'missed').
+update public.profiles set home_tz = tests.ten_zone() where id = tests.id('vet_poster');
 update public.welcome_starts set started_at = now() - interval '7 days' where user_id = tests.id('vet_poster');
 select tests.take();
 select is(tests.step('vet_poster', 'first_week'), 'existing', 'nor is the first-week recap');

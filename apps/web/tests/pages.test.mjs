@@ -692,6 +692,8 @@ test('the changelog lists each update from the app’s entries, with its screens
   const updates = page.getByRole('list', { name: 'Updates' }).locator(':scope > li');
   assert.equal(await updates.first().getAttribute('id'), '4.0.3');
   assert.equal(await updates.first().locator('.mk-pill-new').innerText(), 'VERSION 4.0.3');
+  // The App Store date, read as a calendar day: not a day early in a zone west of UTC.
+  assert.equal(await updates.first().locator('.mk-cl-date').innerText(), 'December 3, 2026');
   assert.equal(await updates.first().locator('h2').innerText(), 'A calmer, roomier Pickld.');
   assert.deepEqual(await updates.first().locator('h3').allTextContents(), [
     'A fresh look at your moments',

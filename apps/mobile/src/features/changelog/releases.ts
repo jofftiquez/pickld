@@ -36,7 +36,7 @@ export type Release = {
 export const releases: Release[] = [
   {
     version: '4.0.3',
-    released: null,
+    released: '2026-12-03',
     title: 'A calmer, roomier Pickld.',
     sections: [
       {
