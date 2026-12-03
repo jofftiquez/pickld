@@ -14,8 +14,9 @@ insert into t values ('readers', tests.make_moment((select id from t where k = '
 insert into t values ('everyone', tests.make_moment((select id from t where k = 'open_jar'), 'afternoon', 'live', p_visibility => 'everyone'));
 insert into t values ('only_me', tests.make_moment((select id from t where k = 'open_jar'), 'evening', 'live', p_visibility => 'only_me'));
 insert into t values ('checking', tests.make_moment((select id from t where k = 'open_jar'), 'selfie', 'checking', p_visibility => 'readers'));
--- Yesterday's jar, published.
-insert into t values ('old_jar', tests.make_jar('owner', 'readers', published => true, p_days_ago => 1));
+-- Yesterday's jar, published, in the same zone: one in Manila would share New York's date for half of each day,
+-- and the owner can hold only one jar per date.
+insert into t values ('old_jar', tests.make_jar('owner', 'readers', published => true, p_days_ago => 1, p_tz => 'America/New_York'));
 insert into t values ('published', tests.make_moment((select id from t where k = 'old_jar'), 'ootd', 'live', p_visibility => 'readers'));
 
 -- The keys of the moments `who` gets on the owner's profile, sorted.
