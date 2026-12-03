@@ -1,4 +1,4 @@
-// fn:welcome-email (0192). Called every 15 minutes by a Supabase Cron job with the x-welcome-secret header
+// fn:welcome-email (0193). Called every 15 minutes by a Supabase Cron job with the x-welcome-secret header
 // (WELCOME_EMAIL_SECRET). welcome_email_take() settles the steps to skip and claims up to 100 that are due now
 // within the day's cap; they go to Resend as one batch with an idempotency key made from the members and steps,
 // so a retried batch isn't sent twice. If Resend refuses a batch, welcome_email_release() makes those steps due
@@ -43,7 +43,7 @@ export interface WelcomeDeps {
 }
 
 export const BATCH = 100;
-/** Batches per run; the daily cap (0192) keeps real runs far below this. */
+/** Batches per run; the daily cap (0193) keeps real runs far below this. */
 export const MAX_BATCHES = 5;
 /** The stop link in a test email: a token that belongs to nobody. */
 export const TEST_TOKEN = '00000000-0000-0000-0000-000000000000';

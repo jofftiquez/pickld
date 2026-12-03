@@ -1,6 +1,6 @@
 import { stopToken, stopWelcomeEmails } from '~/lib/welcomeStop';
 
-// The List-Unsubscribe address in welcome emails (0192). Mail apps that support one-click unsubscribe (RFC 8058)
+// The List-Unsubscribe address in welcome emails (0193). Mail apps that support one-click unsubscribe (RFC 8058)
 // POST here and expect a plain 200; anything that opens it as a page is sent to the page that asks first, so a
 // link scanner fetching it stops nothing.
 

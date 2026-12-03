@@ -23,7 +23,7 @@ function progress(b: Broadcast): string {
 
 // Broadcasts (0189): founders email members, the waitlist or themselves, and push a short notice such as "update
 // the app" to members or themselves. Every moderator sees the page and the list; Postgres and fn:broadcast let only
-// founders send. Each send writes an audit row with its counts. Welcome emails (0192) are switched and tested here too.
+// founders send. Each send writes an audit row with its counts. Welcome emails (0193) are switched and tested here too.
 export default async function BroadcastPage() {
   const client = await supabase();
   const [audiences, broadcasts, welcome] = await Promise.all([

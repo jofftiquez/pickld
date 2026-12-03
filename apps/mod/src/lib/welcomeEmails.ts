@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-/** The welcome email steps (0192), in the order they go out. */
+/** The welcome email steps (0193), in the order they go out. */
 export const WELCOME_STEPS = [
   'first_jar',
   'fresh_jar',
@@ -31,7 +31,7 @@ export type WelcomeResult =
   | { result: 'test_sent'; sent: number }
   | { result: 'not_founder' | 'email_not_configured' | 'send_failed' | 'unknown' };
 
-/** Whether welcome emails are on, the daily cap and what each step did (mod_welcome_emails, 0192; moderators). */
+/** Whether welcome emails are on, the daily cap and what each step did (mod_welcome_emails, 0193; moderators). */
 export async function loadWelcomeEmails(client: SupabaseClient): Promise<WelcomeStatus> {
   const { data, error } = await client.rpc('mod_welcome_emails');
   if (error) throw new Error(error.message);

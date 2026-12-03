@@ -1,4 +1,4 @@
--- 0192: welcome emails. Off until a founder turns them on; each step is claimed once when it is due, or skipped
+-- 0193: welcome emails. Off until a founder turns them on; each step is claimed once when it is due, or skipped
 -- for the right reason (stopped, on a break, missed by 6 hours, posted today, settled in, no moments, already
 -- published, already read by 3); waiting accounts and members from before the start are left alone; a released
 -- claim comes back; the daily cap drops the rest; the stop link works for its token only; clients can't read the

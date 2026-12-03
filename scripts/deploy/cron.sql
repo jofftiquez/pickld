@@ -31,7 +31,7 @@ select cron.schedule('account-jobs', '*/2 * * * *', $job$
     timeout_milliseconds := 60000)
 $job$);
 
--- fn:welcome-email every 15 minutes (0192): the welcome emails due now. Sends nothing until a founder turns them
+-- fn:welcome-email every 15 minutes (0193): the welcome emails due now. Sends nothing until a founder turns them
 -- on in the console.
 select cron.schedule('welcome-email', '*/15 * * * *', $job$
   select net.http_post(

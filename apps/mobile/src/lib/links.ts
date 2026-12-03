@@ -40,7 +40,7 @@ export function inviteTokenFromUrl(raw: string, { appScheme = false } = {}): str
   if (parts.length !== 2 || parts[0] !== 'i') return null;
   return normalizeInviteToken(decodeURIComponent(parts[1]!));
 }
-/** Pages that stay on the web even when the app is installed (FR-PRV-04), and the welcome email stop page (0192). */
+/** Pages that stay on the web even when the app is installed (FR-PRV-04), and the welcome email stop page (0193). */
 export const WEB_ONLY_PATHS = ['/terms', '/privacy', '/guidelines', '/email/stop'] as const;
 
 export type IncomingLink =

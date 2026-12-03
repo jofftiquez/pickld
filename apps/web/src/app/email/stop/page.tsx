@@ -12,7 +12,7 @@ import { stopToken } from '~/lib/welcomeStop';
 
 import { stopEmails } from './actions';
 
-// pickld.me/email/stop?t=<token>: the Stop these emails link in every welcome email (0192). Opening it only asks;
+// pickld.me/email/stop?t=<token>: the Stop these emails link in every welcome email (0193). Opening it only asks;
 // the button stops them, so a mail scanner that follows links changes nothing. Kept on the web, never opened in
 // the app (apple-app-site-association).
 

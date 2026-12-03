@@ -1,5 +1,5 @@
-// fn:welcome-email (0192) with stub database calls and a stub email service. Who is due and which steps are skipped
-// is pinned in pgTAP 192; this file covers who may call it, batches and their idempotency keys, releasing a refused
+// fn:welcome-email (0193) with stub database calls and a stub email service. Who is due and which steps are skipped
+// is pinned in pgTAP 193; this file covers who may call it, batches and their idempotency keys, releasing a refused
 // batch, the founder's test, and the emails themselves: the right variant for what the member did, escaping, the stop
 // link and the one-click headers.
 import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';

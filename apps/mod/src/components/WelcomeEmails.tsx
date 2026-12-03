@@ -23,7 +23,7 @@ function note(state: WelcomeResult) {
 }
 
 /**
- * Welcome emails (0192): on or off, a test of every email to yourself, and what each step did. Every moderator
+ * Welcome emails (0193): on or off, a test of every email to yourself, and what each step did. Every moderator
  * sees it; Postgres and fn:welcome-email let only founders change or test it.
  */
 export function WelcomeEmails({ status, when }: { status: WelcomeStatus; when: string | null }) {

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { env } from './env';
 
-// Stopping the welcome emails (0192) from the link in one: welcome_email_stop(token) with the anon key. The token
+// Stopping the welcome emails (0193) from the link in one: welcome_email_stop(token) with the anon key. The token
 // is the secret; it belongs to one member and does nothing else.
 
 const token = z.uuid();

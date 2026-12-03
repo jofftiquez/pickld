@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { WelcomeResult } from '~/lib/welcomeEmails';
 import { freshSupabase } from '~/lib/supabase';
 
-/** Turns welcome emails on for members who become active from now, or off (welcome_emails_set, 0192; founders). */
+/** Turns welcome emails on for members who become active from now, or off (welcome_emails_set, 0193; founders). */
 export async function setWelcomeEmails(_prev: WelcomeResult | null, form: FormData): Promise<WelcomeResult> {
   const on = form.get('on') === 'true';
   const { error } = await (await freshSupabase()).rpc('welcome_emails_set', { p_on: on });
@@ -15,7 +15,7 @@ export async function setWelcomeEmails(_prev: WelcomeResult | null, form: FormDa
   return { result: on ? 'on' : 'off' };
 }
 
-/** Lets members from before the start join a few a day, or stops adding them (welcome_existing_set, 0192). */
+/** Lets members from before the start join a few a day, or stops adding them (welcome_existing_set, 0193). */
 export async function setWelcomeExisting(_prev: WelcomeResult | null, form: FormData): Promise<WelcomeResult> {
   const on = form.get('on') === 'true';
   const { error } = await (await freshSupabase()).rpc('welcome_existing_set', { p_on: on });

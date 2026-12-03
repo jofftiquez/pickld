@@ -57,7 +57,7 @@ window.turnstile = {
   remove() {} };`;
 const CERT = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, '0').toUpperCase()).join(':');
 const FORWARD_SECRET = 'stub-forward-secret-0123456789abcdef';
-/** The welcome email stop link's token (0192) that welcome_email_stop knows, and every token it was called with. */
+/** The welcome email stop link's token (0193) that welcome_email_stop knows, and every token it was called with. */
 const STOP_TOKEN = '3b4a1f0e-9c2d-4e5f-8a6b-7c8d9e0f1a2b';
 const stops = [];
 /** What fn:invite answers per token (INV-05); anything else is unavailable. */

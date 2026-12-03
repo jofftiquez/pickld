@@ -1,4 +1,4 @@
--- 0192 — Welcome emails: a few getting-started tips in a new member's first week, then a short story of Pickld over
+-- 0193 — Welcome emails: a few getting-started tips in a new member's first week, then a short story of Pickld over
 -- the next three weeks. Additive: three tables, five columns and new functions; nothing is dropped, renamed or
 -- rewritten.
 --
@@ -36,23 +36,23 @@
 
 alter table public.notification_prefs add column welcome_email boolean not null default true;
 comment on column public.notification_prefs.welcome_email is
-  'Welcome emails (0192): false once the member stops them from an email. Owner-only like the rest of the row.';
+  'Welcome emails (0193): false once the member stops them from an email. Owner-only like the rest of the row.';
 grant update (welcome_email) on public.notification_prefs to authenticated;
 
 alter table public.app_settings add column welcome_emails_from timestamptz;
 alter table public.app_settings add column welcome_email_daily_cap int not null default 40
   check (welcome_email_daily_cap between 0 and 10000);
 comment on column public.app_settings.welcome_emails_from is
-  'Welcome emails (0192) go to members who became active after this. Null: off.';
+  'Welcome emails (0193) go to members who became active after this. Null: off.';
 alter table public.app_settings add column welcome_existing boolean not null default false;
 alter table public.app_settings add column welcome_existing_per_day int not null default 5
   check (welcome_existing_per_day between 0 and 1000);
 comment on column public.app_settings.welcome_email_daily_cap is
-  'Welcome emails (0192) sent per UTC day at most, so sign-in codes keep room on the email plan.';
+  'Welcome emails (0193) sent per UTC day at most, so sign-in codes keep room on the email plan.';
 comment on column public.app_settings.welcome_existing is
-  'Welcome emails (0192): whether members from before welcome_emails_from join the series too, a few a day.';
+  'Welcome emails (0193): whether members from before welcome_emails_from join the series too, a few a day.';
 comment on column public.app_settings.welcome_existing_per_day is
-  'Welcome emails (0192): how many members from before the start join the series per UTC day, newest first.';
+  'Welcome emails (0193): how many members from before the start join the series per UTC day, newest first.';
 
 create table public.welcome_emails (
   user_id uuid not null references public.profiles (id) on delete cascade,
@@ -66,7 +66,7 @@ create table public.welcome_emails (
   check ((result = 'skipped') = (reason is not null))
 );
 comment on table public.welcome_emails is
-  'Each welcome email step a member got or skipped, and why (0192). Functions only.';
+  'Each welcome email step a member got or skipped, and why (0193). Functions only.';
 create index welcome_emails_sent_idx on public.welcome_emails (done_at) where result = 'sent';
 
 create table public.welcome_email_tokens (
@@ -74,7 +74,7 @@ create table public.welcome_email_tokens (
   token uuid not null unique default gen_random_uuid()
 );
 comment on table public.welcome_email_tokens is
-  'The secret in each member''s stop link (0192). Made with their first welcome email. Functions only.';
+  'The secret in each member''s stop link (0193). Made with their first welcome email. Functions only.';
 
 create table public.welcome_starts (
   user_id uuid primary key references public.profiles (id) on delete cascade,
@@ -82,7 +82,7 @@ create table public.welcome_starts (
   joined_at timestamptz not null default now()
 );
 comment on table public.welcome_starts is
-  'A member from before the welcome emails began, and when they joined the series (0192). started_at is where their
+  'A member from before the welcome emails began, and when they joined the series (0193). started_at is where their
    days count from; joined_at counts the day''s joins. Functions only.';
 create index welcome_starts_joined_idx on public.welcome_starts (joined_at);
 
@@ -232,7 +232,7 @@ begin
   end if;
 end $$;
 comment on function public.welcome_email_take(int) is
-  'fn:welcome-email (0192): settles skipped steps and claims up to 100 welcome emails due now, within the day''s cap.';
+  'fn:welcome-email (0193): settles skipped steps and claims up to 100 welcome emails due now, within the day''s cap.';
 revoke execute on function public.welcome_email_take(int) from public, anon, authenticated;
 grant execute on function public.welcome_email_take(int) to service_role;
 
@@ -261,7 +261,7 @@ begin
   return true;
 end $$;
 comment on function public.welcome_email_stop(uuid) is
-  'Stops a member''s welcome emails (0192), for the secret token in their stop link. Anyone may call it.';
+  'Stops a member''s welcome emails (0193), for the secret token in their stop link. Anyone may call it.';
 revoke execute on function public.welcome_email_stop(uuid) from public;
 grant execute on function public.welcome_email_stop(uuid) to anon, authenticated, service_role;
 
@@ -281,7 +281,7 @@ begin
   return since;
 end $$;
 comment on function public.welcome_emails_set(boolean) is
-  'Founders: turns welcome emails on for members who become active from now (kept if already on), or off (0192).';
+  'Founders: turns welcome emails on for members who become active from now (kept if already on), or off (0193).';
 revoke execute on function public.welcome_emails_set(boolean) from public, anon;
 grant execute on function public.welcome_emails_set(boolean) to authenticated;
 
@@ -296,7 +296,7 @@ begin
   return p_on;
 end $$;
 comment on function public.welcome_existing_set(boolean) is
-  'Founders: whether members from before the start join the welcome emails, a few a day (0192). Off stops adding them.';
+  'Founders: whether members from before the start join the welcome emails, a few a day (0193). Off stops adding them.';
 revoke execute on function public.welcome_existing_set(boolean) from public, anon;
 grant execute on function public.welcome_existing_set(boolean) to authenticated;
 
@@ -326,6 +326,6 @@ begin
   );
 end $$;
 comment on function public.mod_welcome_emails() is
-  'Moderators: whether welcome emails are on, the daily cap, and how many of each step went or were skipped (0192).';
+  'Moderators: whether welcome emails are on, the daily cap, and how many of each step went or were skipped (0193).';
 revoke execute on function public.mod_welcome_emails() from public, anon;
 grant execute on function public.mod_welcome_emails() to authenticated;

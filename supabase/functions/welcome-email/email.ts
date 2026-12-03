@@ -1,4 +1,4 @@
-// The welcome emails (0192), in the style of the broadcast and invite emails (broadcast/email.ts,
+// The welcome emails (0193), in the style of the broadcast and invite emails (broadcast/email.ts,
 // waitlist-send/email.ts): the green wordmark, a white card, one green button. Five getting-started tips in the
 // first week, then four short notes on Pickld's story and mission from pickld.me/story, /why and /mission. The copy
 // describes only what the app does today; nothing here promotes anything paid.
