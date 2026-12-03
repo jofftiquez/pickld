@@ -20,7 +20,7 @@ Pickld helps people keep up with each other instead of competing for their atten
 - **Discover goes through your network.** It lists public posts from people your authors read first ("Read by @name"), then a labeled "Beyond your network" section, newest first. No engagement or popularity scoring, no randomness, no behavioral profiling.
 - **We are not "algorithm-free".** Search relevance, spam and abuse detection, moderation and safety checks are fine. What we refuse is ranking people's social lives by engagement.
 - **People control what they see and where they appear.** Read, unread, mute and block are always one tap away; anyone can leave Discover and suggestions; accounts under 18 start on Readers and stay out of Discover.
-- **Calm by default.** No streaks, artificial urgency, guilt copy or notifications meant only to pull people back. Reminders are ones the user set.
+- **Calm by default.** No artificial urgency, guilt copy or notifications meant only to pull people back. Reminders are ones the user set. The one streak is the calm streak (0194): only its owner sees it, rest days and breaks never end it, its notes are off until the owner turns them on (one at most a day, never in quiet hours or on a break, no guilt copy), and Settings → Calm turns it off.
 - **Honest copy.** The app and pickld.me describe only behavior that ships today. Never claim "no algorithm", "addiction-free" or endorsement by researchers or institutions.
 - **Changes to feed order, Discover, visibility defaults or notifications need the owner's approval.** Note the conflict instead of quietly shipping it.
 

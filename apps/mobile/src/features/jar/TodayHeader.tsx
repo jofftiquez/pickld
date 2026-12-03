@@ -33,6 +33,8 @@ export type TodayHeaderProps = {
   zoneTag?: string | null;
   /** Previous day / Next day (`DayStepper`), at the end of the date line. */
   stepper?: ReactNode;
+  /** The calm streak's button (0194; `StreakButton`), between My days and the avatar; missing when it is off. */
+  streak?: ReactNode;
 };
 
 /** Date, greeting and the "Today" title, with the Stickers and My days shortcuts and avatar (Main). */
@@ -50,6 +52,7 @@ export function TodayHeader({
   onOpenProfile,
   zoneTag = null,
   stepper = null,
+  streak = null,
 }: TodayHeaderProps) {
   const { t } = useTranslation();
   // Main greets by first name ("Good afternoon, Dale"), which keeps the line short.
@@ -58,6 +61,8 @@ export function TodayHeader({
     ? t(`today.greeting.${greeting}`, { name: firstName })
     : t(`today.greetingNoName.${greeting}`);
   const showsPending = onOpenPending !== undefined && pendingCount > 0;
+  // Five buttons and the streak pill close up so "Today" keeps its size on a 393 pt phone.
+  const tight = showsPending || streak !== null;
   return (
     // The date and greeting run the full width above the title row, so the round buttons sit beside "Today"
     // alone and the line wraps only at large text sizes.
@@ -88,8 +93,7 @@ export function TodayHeader({
         >
           {t('today.title')}
         </Text>
-        {/* With Pending showing there are five; they close up so "Today" keeps its size on a 393 pt phone. */}
-        <View style={[styles.actions, showsPending && styles.actionsTight]}>
+        <View style={[styles.actions, tight && styles.actionsTight]}>
           {showsPending ? (
             <View>
               <RoundIconButton
@@ -137,6 +141,7 @@ export function TodayHeader({
               testID="today-my-days"
             />
           ) : null}
+          {streak}
           {displayName && onOpenProfile ? (
             <Pressable
               accessibilityRole="button"

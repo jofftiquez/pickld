@@ -1574,12 +1574,6 @@
     "logo": "Pickld"
   },
   "intro": {
-    "back": "Back",
-    "skip": "Skip",
-    "skipA11y": "Skip the introduction",
-    "next": "Next",
-    "create": "Create my account",
-    "page": "Page {{page}} of {{count}}",
     "1": {
       "title": "Eight moments a day",
       "body": "Where you are, what keeps you busy, who you’re with, your outfit, a selfie, and your morning, afternoon and evening. Even the ordinary parts count."
@@ -1597,7 +1591,13 @@
       "noFilters": "No beauty filters",
       "private": "Private moments",
       "youPick": "You pick who reads"
-    }
+    },
+    "back": "Back",
+    "skip": "Skip",
+    "skipA11y": "Skip the introduction",
+    "next": "Next",
+    "create": "Create my account",
+    "page": "Page {{page}} of {{count}}"
   },
   "auth": {
     "back": "Back",
@@ -2013,6 +2013,8 @@
     "calm": "Calm",
     "hideLikes": "Hide like counts",
     "hideLikesBody": "No like numbers on posts, yours included. You can still like things.",
+    "showStreak": "Show my streak",
+    "showStreakBody": "A quiet count of days you added a moment. Only you see it. Off hides it everywhere, the widget too.",
     "takeBreak": "Take a break",
     "takeBreakHint": "Pauses your reminders and pushes for a while",
     "breakOff": "Off",
@@ -2068,7 +2070,9 @@
     "retry": "Try again",
     "myStickers": "My stickers",
     "whatsNew": "What’s new",
-    "howItWorks": "How Pickld works"
+    "howItWorks": "How Pickld works",
+    "streakNotes": "Streak notes",
+    "streakNotesBody": "A gentle note for milestones, rest days and coming back. Never in quiet hours."
   },
   "help": {
     "title": "Help & feedback",
@@ -2230,7 +2234,9 @@
     "inlineNext": "{{short}} · Next {{tag}}",
     "inlineFull": "{{short}} · Jar full",
     "capture": "Capture a moment",
-    "friendEmpty": "No moments from people you read yet."
+    "friendEmpty": "No moments from people you read yet.",
+    "streakName": "Your streak",
+    "streakDescription": "Your calm streak and whether today is in."
   },
   "visibility": {
     "readers": "Readers",
@@ -2401,5 +2407,176 @@
     "thisVersion": "Version {{version}} · This version",
     "version": "Version {{version}}",
     "email": "Email {{email}}"
+  },
+  "streak": {
+    "freshTitle": "A fresh start",
+    "freshBody_one": "Your last run was {{count}} day, and that jar is still in My days. Your next moment starts a new run.",
+    "freshBody_other": "Your last run was {{count}} days, and every one of those jars is still in My days. Your next moment starts a new run.",
+    "pausedTitle": "Paused while you’re away",
+    "pausedBody_one": "Your {{count}} day is kept as it is. It carries on after your break, which runs through {{date}}.",
+    "pausedBody_other": "Your {{count}} days are kept as they are. It carries on after your break, which runs through {{date}}.",
+    "week": "This week",
+    "state": {
+      "kept": "Added a moment",
+      "rest": "Rest day",
+      "break": "On a break",
+      "empty": "No moment",
+      "today": "Today, still open",
+      "future": "Still to come"
+    },
+    "dayLabel": "{{day}}: {{state}}",
+    "rulesTitle": "How it works",
+    "rules": {
+      "day": "A day counts when its jar has at least one moment. Private ones count too. You don’t have to publish.",
+      "rest": "Missed a day? Two rest days a week cover it on their own. Nothing to buy, nothing to tap.",
+      "break": "Take a break pauses it. Those days never count against you.",
+      "notes": "Streak notes are off unless you turn them on: one gentle note at most a day, never in quiet hours or on a break.",
+      "private": "Only you can see it. Readers never do."
+    },
+    "hide": "Hide my streak",
+    "hideHint": "Turns your streak off. Settings can turn it back on.",
+    "buttonKept_one": "Your streak: {{count}} day, today’s in",
+    "buttonKept_other": "Your streak: {{count}} days, today’s in",
+    "buttonOpen_one": "Your streak: {{count}} day, today still open",
+    "buttonOpen_other": "Your streak: {{count}} days, today still open",
+    "buttonPaused_one": "Your streak: {{count}} day, paused for your break",
+    "buttonPaused_other": "Your streak: {{count}} days, paused for your break",
+    "buttonFresh": "Your streak: a fresh start",
+    "buttonHint": "Opens your streak",
+    "page": {
+      "title": "Your streak",
+      "back": "Back",
+      "loading": "Loading your streak…",
+      "failed": "Couldn’t load your streak.",
+      "retry": "Try again",
+      "unit_one": "day in a row",
+      "unit_other": "days in a row",
+      "countLabel_one": "{{count}} day in a row",
+      "countLabel_other": "{{count}} days in a row",
+      "keptTitle": "Today’s in",
+      "keptBody": "Your jar has a moment today. See you tomorrow, whenever suits you.",
+      "openTitle": "Today is still open",
+      "openBody": "Today counts once you add a moment, whenever you like. No deadline.",
+      "longest_one": "longest run, in days",
+      "longest_other": "longest run, in days",
+      "restLeft_one": "rest day left this week",
+      "restLeft_other": "rest days left this week",
+      "milestones": "Milestones",
+      "toNext_one": "{{count}} more day to {{next}}",
+      "toNext_other": "{{count}} more days to {{next}}",
+      "badgeEarned_one": "{{count}} day milestone, reached",
+      "badgeEarned_other": "{{count}} day milestone, reached",
+      "badgeAhead_one": "{{count}} day milestone, still ahead",
+      "badgeAhead_other": "{{count}} day milestone, still ahead",
+      "notes": "Streak notes",
+      "notesBody": "A gentle note for milestones, rest days and coming back. Off by default; quiet hours and breaks still apply.",
+      "noneTitle": "Your streak starts with a moment",
+      "noneBody": "Add a moment to any day and the seed in this jar starts to grow.",
+      "offTitle": "Your streak is off",
+      "offBody": "Turn it on to see a quiet count of the days you added a moment. Only you see it.",
+      "turnOn": "Show my streak"
+    },
+    "notes": {
+      "milestone": {
+        "0": {
+          "title": "{{count}} days of moments 🌱",
+          "body": "Your jar’s plant grew a little. Nothing to do, just a nice thing to know."
+        },
+        "1": {
+          "title": "A little milestone",
+          "body": "{{count}} days in a row of little moments. That’s a lot of days remembered."
+        },
+        "2": {
+          "title": "{{count}} days, look at that",
+          "body": "Your streak reached {{count}}. Have a peek at your jar when you like."
+        },
+        "3": {
+          "title": "Your jar is blooming",
+          "body": "{{count}} days of moments. Thanks for keeping your days."
+        },
+        "4": {
+          "title": "{{count}} days kept",
+          "body": "A small cheer for {{count}} days of moments. Carry on at your own pace."
+        }
+      },
+      "rest": {
+        "0": {
+          "title": "Yesterday was a rest day",
+          "body": "Your {{count}}-day streak is right where you left it. No catching up needed."
+        },
+        "1": {
+          "title": "Rest days are part of it",
+          "body": "Yesterday used a rest day, so your streak of {{count}} is safe."
+        },
+        "2": {
+          "title": "Your streak waited for you",
+          "body": "A rest day covered yesterday. Still {{count}} days, whenever you’re ready."
+        },
+        "3": {
+          "title": "All good from yesterday",
+          "body": "A rest day kept your {{count}} days going. Today is yours, no pressure."
+        },
+        "4": {
+          "title": "A quiet day is fine",
+          "body": "Yesterday rested your streak at {{count}} days. Nothing to fix."
+        }
+      },
+      "lastCall": {
+        "0": {
+          "title": "A moment from today?",
+          "body": "If something caught your eye, it would keep your {{count}} days going. If not, that’s fine too."
+        },
+        "1": {
+          "title": "Still time for one moment",
+          "body": "One photo keeps your {{count}}-day streak growing. Or rest, whatever today needs."
+        },
+        "2": {
+          "title": "How was today?",
+          "body": "A moment of the evening would carry your {{count}} days on. No worries if not."
+        },
+        "3": {
+          "title": "Your jar is listening",
+          "body": "Your {{count}}-day streak would love one moment from today, only if you feel like it."
+        },
+        "4": {
+          "title": "A gentle nudge",
+          "body": "Today is still open for your {{count}}-day streak. Skip it if you’d rather."
+        }
+      },
+      "welcomeBack": {
+        "0": {
+          "title": "Welcome back",
+          "body": "Your streak of {{count}} days waited through your break. Pick up whenever you like."
+        },
+        "1": {
+          "title": "Your jar kept your place",
+          "body": "Still {{count}} days, just as you left them. Hope the break was good."
+        },
+        "2": {
+          "title": "Nice to see you",
+          "body": "Your break is over and your {{count}}-day streak is right here."
+        },
+        "3": {
+          "title": "Back from your break",
+          "body": "Nothing was lost while you were away. {{count}} days, ready when you are."
+        },
+        "4": {
+          "title": "Your streak napped too",
+          "body": "It woke up at {{count}} days. Take your time getting back into it."
+        }
+      }
+    },
+    "widget": {
+      "unit_one": "day in a row",
+      "unit_other": "days in a row",
+      "keptToday": "Today’s in",
+      "openToday": "Today is open",
+      "paused": "On a break",
+      "fresh": "Fresh start",
+      "hidden": "Streak is off",
+      "inline_one": "{{count}}-day streak",
+      "inline_other": "{{count}}-day streak",
+      "label": "Your streak: {{count}}, {{subline}}"
+    }
   }
 }

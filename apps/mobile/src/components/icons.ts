@@ -89,6 +89,9 @@ export const icons = {
   qr: 'qr-code',
   // My profile's menu button (Invite friends, Stickers, Settings), as on Instagram.
   menu: 'list',
+  // The calm streak (0194): a sprout, never a flame; a paused streak during Take a break.
+  streak: 'plant',
+  pause: 'pause',
 } as const satisfies Record<string, string>;
 
 export type IconName = keyof typeof icons;
