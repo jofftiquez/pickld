@@ -278,6 +278,7 @@ export function DiscoverView({
           onScroll={onScroll}
           scrollEventThrottle={scrollEventThrottle}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={{ paddingTop: insets.top, paddingBottom: bottomPadding }}
           data={items}
           onViewableItemsChanged={onViewableItemsChanged}

@@ -65,6 +65,25 @@ describe('NotificationsView', () => {
     expect(props.onOpen).toHaveBeenCalledWith({ pathname: '/u/[username]', params: { username: 'mika' } });
   });
 
+  it('counts the people who liked, not the likes: one alone has no "and 0 others"', async () => {
+    const moment = { jar_id: 'j1', moment_id: 'mo1', jar: { local_date: '2026-11-08' } };
+    const jar2 = { jar_id: 'j2', jar: { local_date: '2026-11-09' } };
+    await setup(
+      {},
+      {
+        rows: [
+          row({ id: '1', type: 'like', actor: aya, ...moment }),
+          row({ id: '2', type: 'like', actor: aya, ...moment }),
+          row({ id: '3', type: 'like', actor: aya, ...jar2 }),
+          row({ id: '4', type: 'like', actor: jun, ...jar2 }),
+          row({ id: '5', type: 'like', actor: mika, ...jar2 }),
+        ],
+      },
+    );
+    expect(screen.getByLabelText('Unread, Aya liked your moment, 12m')).toBeTruthy();
+    expect(screen.getByLabelText('Unread, Aya and 2 others liked your Monday, 12m')).toBeTruthy();
+  });
+
   it('offers Read back to a new reader the viewer does not read yet, and not once they do', async () => {
     const props = await setup();
     await fireEvent.press(screen.getByTestId('notification-follow'));

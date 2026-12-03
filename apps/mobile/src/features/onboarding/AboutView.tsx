@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
+import { KeyboardAvoidingView } from '@/components/KeyboardAvoidingView';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RoundIconButton } from '@/components/RoundIconButton';
 import { SelectField, type SelectOption } from '@/components/SelectField';
@@ -77,11 +78,7 @@ export function AboutView({
         : t(`editProfile.username.${usernameStatus === 'unchanged' ? 'invalid' : usernameStatus}`, { username });
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      testID="about-screen"
-    >
+    <KeyboardAvoidingView style={styles.screen} testID="about-screen">
       <ScrollView
         contentContainerStyle={[
           styles.content,

@@ -41,6 +41,7 @@ type SentenceKey =
   | 'notifications.friendJoined'
   | 'notifications.like'
   | 'notifications.likeTwo'
+  | 'notifications.likeMany'
   | 'notifications.comment'
   | 'notifications.commentPlain'
   | 'notifications.commentMoment'
@@ -78,11 +79,14 @@ function sentence(
         : weekday
           ? t('notifications.yourJar', { weekday })
           : t('notifications.yourJarPlain');
-      const others = entry.ids.length - 1;
-      if (others === 1 && entry.actors[1]) {
-        return { key: 'notifications.likeTwo', values: { name, other: entry.actors[1].display_name, what } };
+      // People, not likes: someone who liked twice is still one person. One alone is just "Aya liked …"
+      // (English plurals read 0 as "others", which said "Aya and 0 others").
+      const second = entry.actors[1];
+      if (!second) return { key: 'notifications.like', values: { name, what } };
+      if (entry.actors.length === 2) {
+        return { key: 'notifications.likeTwo', values: { name, other: second.display_name, what } };
       }
-      return { key: 'notifications.like', values: { name, what, count: others } };
+      return { key: 'notifications.likeMany', values: { name, what, count: entry.actors.length - 1 } };
     }
     case 'comment':
     case 'reply': {

@@ -228,6 +228,7 @@ export function TodayView({
           testID={day ? 'day-scroll' : 'today-scroll'}
           // The line for the day's Save and Cancel work on the first tap while the keyboard is up.
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
         >
           {day ? (
             <DayHeader

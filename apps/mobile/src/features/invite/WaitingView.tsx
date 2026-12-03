@@ -1,17 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { JarGraphic } from '@/components/JarGraphic';
+import { KeyboardAvoidingView } from '@/components/KeyboardAvoidingView';
 import { PillButton } from '@/components/PillButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RoundIconButton } from '@/components/RoundIconButton';
@@ -68,7 +61,7 @@ export function WaitingView({
     if (full) scroll.current?.scrollToEnd({ animated: true });
   }, [full]);
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} testID="waiting">
+    <KeyboardAvoidingView style={styles.root} testID="waiting">
       <ScrollView
         ref={scroll}
         contentContainerStyle={[

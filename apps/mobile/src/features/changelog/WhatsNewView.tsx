@@ -116,7 +116,7 @@ export function WhatsNewView({ insets, mode, releases, installed, onClose, onEma
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.xxl },
+  content: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.xxl },
   release: { gap: space.md },
   pill: {
     alignSelf: 'flex-start',

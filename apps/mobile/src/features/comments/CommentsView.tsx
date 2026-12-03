@@ -2,8 +2,6 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,6 +18,7 @@ import { DISABLED_OPACITY } from '@/components/BaseButton';
 import { DangerButton } from '@/components/DangerButton';
 import { Dialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
+import { KeyboardAvoidingView } from '@/components/KeyboardAvoidingView';
 import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
 import type { AvatarUrls } from '@/lib/avatars';
@@ -133,11 +132,7 @@ export function CommentsView({
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      testID="comments"
-    >
+    <KeyboardAvoidingView style={styles.screen} testID="comments">
       <ScreenToolbar
         topInset={insets.top}
         back={{ accessibilityLabel: t('comments.back'), onPress: onBack, testID: 'comments-back' }}
@@ -276,7 +271,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   message: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, paddingHorizontal: space.xxl },
   center: { textAlign: 'center' },
-  list: { paddingHorizontal: space.xl, paddingBottom: space.lg },
+  list: { paddingTop: space.md, paddingHorizontal: space.xl, paddingBottom: space.lg },
   empty: { color: colors.muted, marginTop: space.xxl },
   card: {
     backgroundColor: colors.surface,

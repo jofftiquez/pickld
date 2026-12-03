@@ -40,6 +40,8 @@ export type TextPanelProps = {
   onChange: (id: string, patch: TextPatch, group?: string) => void;
   /** Lets go of the selected text, to write a new one. */
   onDeselect: () => void;
+  /** Its field took the keyboard: the editor slides the panel up over the photo, so what goes with the field shows. */
+  onFocus?: () => void;
 };
 
 const typingGroup = (id: string) => `text-typing:${id}`;
@@ -51,7 +53,7 @@ const typingGroup = (id: string) => `text-typing:${id}`;
  * left or center alignment. With a text selected every control edits it; otherwise they set up the next
  * one. There is no size control: a text is sized on the photo with a pinch, like a sticker.
  */
-export function TextPanel({ selected, textCount, onAdd, onChange, onDeselect }: TextPanelProps) {
+export function TextPanel({ selected, textCount, onAdd, onChange, onDeselect, onFocus }: TextPanelProps) {
   const { t } = useTranslation();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [nextStyle, setNextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE);
@@ -117,7 +119,10 @@ export function TextPanel({ selected, textCount, onAdd, onChange, onDeselect }: 
         value={draft}
         onChangeText={changeText}
         onEndEditing={endEditing}
-        onFocus={() => setTyping(true)}
+        onFocus={() => {
+          setTyping(true);
+          onFocus?.();
+        }}
         maxLength={TEXT_MAX}
         multiline
         placeholder={t('editText.placeholder')}

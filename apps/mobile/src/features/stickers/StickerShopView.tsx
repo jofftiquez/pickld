@@ -54,6 +54,7 @@ export function StickerShopView({
     <View style={styles.screen} testID="sticker-shop">
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
       >
         <View style={styles.search}>
