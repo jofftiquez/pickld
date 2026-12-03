@@ -107,7 +107,8 @@
       "mission": "Our mission",
       "moments": "The eight moments",
       "menu": "Menu",
-      "features": "New in Pickld"
+      "features": "New in Pickld",
+      "changelog": "Changelog"
     },
     "hero": {
       "eyebrow": "Now in early access",
@@ -740,5 +741,17 @@
     "momentsLink": "See the eight moments",
     "finalTitle": "Be among the first.",
     "finalBody": "Pickld is on iPhone now."
+  },
+  "changelog": {
+    "metaTitle": "What’s new · Pickld",
+    "metaDescription": "What changed in each Pickld update, with screenshots. Newest first.",
+    "eyebrow": "Changelog",
+    "title1": "What’s new",
+    "title2": "in Pickld",
+    "lead": "What changed in each update, with screenshots. Newest first.",
+    "listLabel": "Updates",
+    "version": "Version {{version}}",
+    "testflight": "In TestFlight",
+    "empty": "Notes for each new version will show here."
   }
 }

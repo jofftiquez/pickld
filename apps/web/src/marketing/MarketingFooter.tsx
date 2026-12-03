@@ -15,6 +15,7 @@ export function MarketingFooter() {
         { href: '/moments', label: t('marketing.nav.moments') },
         { href: '/features', label: t('marketing.nav.features') },
         { href: '/stickers', label: t('marketing.nav.stickers') },
+        { href: '/changelog', label: t('marketing.nav.changelog') },
         { href: '/#faq', label: t('marketing.nav.faq') },
         ...(waitlistOpen() ? [{ href: '/waitlist', label: t('marketing.nav.join') }] : []),
       ],

@@ -72,6 +72,8 @@ export type SettingsViewProps = {
   invitesLeft?: number;
   onHelp: () => void;
   onHowItWorks: () => void;
+  /** What's new: every update's notes and screenshots. */
+  onWhatsNew: () => void;
   onLegal: () => void;
   onSignOut: () => void;
   onDelete: () => void;
@@ -374,6 +376,7 @@ export function SettingsView(props: SettingsViewProps) {
             {t('settings.accountSection')}
           </Text>
           <Card style={styles.listCard}>
+            <ListRow label={t('settings.whatsNew')} onPress={props.onWhatsNew} testID="settings-whats-new" />
             <ListRow label={t('settings.howItWorks')} onPress={props.onHowItWorks} testID="settings-guide" />
             <ListRow label={t('settings.help')} onPress={props.onHelp} testID="settings-help" />
             <ListRow label={t('settings.legal')} onPress={props.onLegal} testID="settings-legal" />

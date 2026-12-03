@@ -11,6 +11,7 @@ import { LogBox } from 'react-native';
 
 import { SplashOverlay } from '@/components/SplashOverlay';
 import { ToastHost } from '@/components/ToastHost';
+import { useWhatsNewOnce } from '@/features/changelog/useWhatsNewOnce';
 import { usePushTaps } from '@/features/notifications/usePushTaps';
 import { startAuth } from '@/lib/authBootstrap';
 import { useAuthStore } from '@/lib/authStore';
@@ -52,6 +53,8 @@ export default function RootLayout() {
   useEffect(() => startUploadRunner(getSupabase, { network: deviceNetwork }), []);
   // After the stack has mounted (fonts loaded) and only signed in.
   usePushTaps(loaded && signedIn);
+  // Once after an update, when the splash has gone.
+  useWhatsNewOnce(loaded && signedIn && !splashVisible);
 
   if (!loaded) return null;
   return (
@@ -97,6 +100,15 @@ export default function RootLayout() {
         <Stack.Screen
           name="guide"
           options={{ presentation: 'fullScreenModal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
+        />
+        {/* What's new: a sheet when it opens by itself after an update (swiped down, it's closed), pushed from Settings. */}
+        <Stack.Screen
+          name="whats-new"
+          options={({ route }) =>
+            (route.params as { from?: string } | undefined)?.from === 'update'
+              ? { presentation: 'modal', animation: reduceMotion ? 'none' : 'default' }
+              : { animation: reduceMotion ? 'none' : 'default' }
+          }
         />
         {/* A sheet over the moment it is about (the moment viewer): swiped down, the moment is still there. */}
         <Stack.Screen

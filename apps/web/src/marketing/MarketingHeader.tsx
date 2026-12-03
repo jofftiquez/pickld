@@ -51,6 +51,7 @@ export function MarketingHeader() {
               { href: '/mission', label: t('marketing.nav.mission') },
               { href: '/stickers', label: t('marketing.nav.stickers') },
               { href: '/story', label: t('marketing.nav.story') },
+              { href: '/changelog', label: t('marketing.nav.changelog') },
               { href: '/#faq', label: t('marketing.nav.faq') },
             ]}
           />

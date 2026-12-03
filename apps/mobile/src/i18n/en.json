@@ -2067,6 +2067,7 @@
     "failed": "Couldn’t load your settings.",
     "retry": "Try again",
     "myStickers": "My stickers",
+    "whatsNew": "What’s new",
     "howItWorks": "How Pickld works"
   },
   "help": {
@@ -2390,5 +2391,15 @@
   },
   "location": {
     "permissionDescription": "Pickld uses your location only when you tap Use where I am, to fill in your town on a place sticker. Your location is never saved."
+  },
+  "whatsNew": {
+    "title": "What’s new",
+    "back": "Back",
+    "close": "Close",
+    "gotIt": "Got it",
+    "newIn": "New in {{version}}",
+    "thisVersion": "Version {{version}} · This version",
+    "version": "Version {{version}}",
+    "email": "Email {{email}}"
   }
 }

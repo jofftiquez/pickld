@@ -176,6 +176,20 @@ export const css = `
 .mk-play::after{content:'';position:absolute;left:25px;top:19px;border-style:solid;border-width:13px 0 13px 20px;border-color:transparent transparent transparent ${colors.surface}}
 .mk-status{padding:56px 0 72px;max-width:620px}
 .mk-status p{margin-top:12px}
+.mk-cl-hero{padding:40px 0 28px}
+.mk-cl-hero .mk-lead{margin-top:14px}
+.mk .mk-cl-empty{padding:8px 0 80px}
+.mk-cl-list{list-style:none;margin:0;padding:0 0 72px;display:flex;flex-direction:column;gap:56px}
+.mk-cl-release{display:grid;gap:16px;border-top:1px solid ${colors.border};padding-top:28px;scroll-margin-top:16px}
+.mk-cl-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.mk .mk-cl-date{color:${colors.muted};font-size:14px;font-weight:700}
+.mk-cl-section{display:grid;gap:24px;justify-items:center;background:${colors.surface};border-radius:${radius.card}px;padding:22px;margin-top:16px}
+.mk-cl-section>div{justify-self:stretch}
+.mk-cl-section .mk-points{margin-top:14px}
+.mk .mk-cl-section h3{font-size:22px}
+.mk-phone.mk-cl-phone{width:220px;border-width:6px;border-radius:32px}
+.mk .mk-cl-thanks{margin-top:22px}
+.mk .mk-cl-thanks a{color:${colors.brandLink};font-weight:700}
 @media (min-width:720px){
   .mk-chips{grid-template-columns:repeat(4,minmax(0,1fr))}
   .mk-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -206,6 +220,12 @@ export const css = `
   .mk-float-a{left:calc(50% - 215px)}
   .mk-float-b{right:calc(50% - 215px)}
   .mk-olivia{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mk-cl-hero{padding:64px 0 36px}
+  .mk-cl-release{grid-template-columns:200px 1fr;gap:40px}
+  .mk-cl-meta{position:sticky;top:20px;align-self:start;flex-direction:column;align-items:flex-start}
+  .mk-cl-section{grid-template-columns:1fr 190px;gap:32px;align-items:start;padding:26px 28px}
+  .mk-cl-section.mk-cl-noshot{grid-template-columns:1fr}
+  .mk-phone.mk-cl-phone{width:190px}
 }
 @media (prefers-reduced-motion:no-preference){
   html{scroll-behavior:smooth}
