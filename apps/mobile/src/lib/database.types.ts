@@ -68,6 +68,8 @@ export type Database = {
           invite_period_ends_at: string | null;
           packs_free: boolean;
           updated_at: string;
+          welcome_email_daily_cap: number;
+          welcome_emails_from: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -75,12 +77,16 @@ export type Database = {
           invite_period_ends_at?: string | null;
           packs_free?: boolean;
           updated_at?: string;
+          welcome_email_daily_cap?: number;
+          welcome_emails_from?: string | null;
         };
         Update: {
           id?: boolean;
           invite_period_ends_at?: string | null;
           packs_free?: boolean;
           updated_at?: string;
+          welcome_email_daily_cap?: number;
+          welcome_emails_from?: string | null;
         };
         Relationships: [];
       };
@@ -1424,6 +1430,7 @@ export type Database = {
           together: boolean;
           updated_at: string;
           user_id: string;
+          welcome_email: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -1443,6 +1450,7 @@ export type Database = {
           together?: boolean;
           updated_at?: string;
           user_id: string;
+          welcome_email?: boolean;
         };
         Update: {
           appeal_decided?: boolean;
@@ -1461,6 +1469,7 @@ export type Database = {
           together?: boolean;
           updated_at?: string;
           user_id?: string;
+          welcome_email?: boolean;
         };
         Relationships: [
           {
@@ -1764,8 +1773,9 @@ export type Database = {
           status: Database['public']['Enums']['profile_status'];
           suspended_until: string | null;
           username: string;
+          welcome_active_since: string | null;
         };
-        ComputedFields: never;
+        ComputedFields: 'welcome_active_since';
         Insert: {
           author_count?: number;
           avatar_path?: string | null;
@@ -2306,6 +2316,77 @@ export type Database = {
             isOneToOne: true;
             referencedRelation: 'invite_codes';
             referencedColumns: ['code'];
+          },
+        ];
+      };
+      welcome_email_tokens: {
+        Row: {
+          token: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          token?: string;
+          user_id: string;
+        };
+        Update: {
+          token?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'welcome_email_tokens_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'welcome_email_tokens_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      welcome_emails: {
+        Row: {
+          done_at: string;
+          reason: string | null;
+          result: string;
+          step: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          done_at?: string;
+          reason?: string | null;
+          result: string;
+          step: string;
+          user_id: string;
+        };
+        Update: {
+          done_at?: string;
+          reason?: string | null;
+          result?: string;
+          step?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'welcome_emails_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'welcome_emails_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'public_profiles';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -3077,6 +3158,7 @@ export type Database = {
       mod_waitlist_remove: { Args: { p_email: string; p_note: string }; Returns: Json };
       mod_waitlist_state: { Args: { p_admitted: string; p_user: string }; Returns: string };
       mod_waitlist_summary: { Args: Record<PropertyKey, never>; Returns: Json };
+      mod_welcome_emails: { Args: Record<PropertyKey, never>; Returns: Json };
       moderation_apply: {
         Args: {
           p_decision: string;
@@ -3500,6 +3582,31 @@ export type Database = {
           expires_at: string;
         }[];
       };
+      welcome_active_since: {
+        Args: {
+          p: Omit<
+            Database['public']['Tables']['profiles']['Row'],
+            Database['public']['Tables']['profiles']['ComputedFields']
+          >;
+        };
+        Returns: string;
+      };
+      welcome_email_release: { Args: { p_steps: string[]; p_users: string[] }; Returns: undefined };
+      welcome_email_stop: { Args: { p_token: string }; Returns: boolean };
+      welcome_email_take: {
+        Args: { p_limit?: number };
+        Returns: {
+          days: number;
+          email: string;
+          invites_unlocked: boolean;
+          moments: number;
+          name: string;
+          step: string;
+          token: string;
+          user_id: string;
+        }[];
+      };
+      welcome_emails_set: { Args: { p_on: boolean }; Returns: string };
     };
     Enums: {
       account_job_kind: 'export' | 'delete';

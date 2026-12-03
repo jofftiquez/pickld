@@ -200,7 +200,9 @@
       "invite_code_off": "Switched an invite code off",
       "invite_code_on": "Switched an invite code on",
       "broadcast_create": "Sent a broadcast",
-      "user_invite_sent": "Emailed an invite code"
+      "user_invite_sent": "Emailed an invite code",
+      "welcome_emails_on": "Turned welcome emails on",
+      "welcome_emails_off": "Turned welcome emails off"
     },
     "guideline": "Guideline: {{guideline}}",
     "note": "Note: {{note}}",
@@ -1080,5 +1082,70 @@
     "sidebar": "Navigation",
     "sidebarDescription": "The console sections.",
     "toggleSidebar": "Show or hide the navigation"
+  },
+  "welcome": {
+    "title": "Welcome emails",
+    "body": "Five getting-started tips in a new member’s first week, then four short notes on Pickld’s story and mission by day 31, each at 10:00 their time. A tip is skipped when it doesn’t fit (they already posted today, already published, already have 3 readers), and every email is skipped for anyone who stopped them or is on Take a break. They share Resend’s 100 a day with sign-in codes, so no more than the daily cap go out; the rest are dropped, never sent late. Turning them on reaches only members who become active from then on.",
+    "off": "Off",
+    "onSince": "On for members active since {{when}}",
+    "today": "{{sent}} of {{cap}} sent today",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "test": "Send me all 12 as a test",
+    "stepsCaption": "What each welcome email did",
+    "columns": {
+      "email": "Email",
+      "when": "When",
+      "sent": "Sent",
+      "skipped": "Skipped"
+    },
+    "steps": {
+      "first_jar": {
+        "subject": "Your first jar is open",
+        "when": "1 hour after joining"
+      },
+      "fresh_jar": {
+        "subject": "A fresh jar started at midnight",
+        "when": "Day 1"
+      },
+      "publish": {
+        "subject": "Publish when you’re ready",
+        "when": "Day 3"
+      },
+      "people": {
+        "subject": "Pickld is better with your people",
+        "when": "Day 5"
+      },
+      "first_week": {
+        "subject": "Your first week in jars",
+        "when": "Day 7"
+      },
+      "story_start": {
+        "subject": "Pickld isn’t new",
+        "when": "Day 10"
+      },
+      "story_back": {
+        "subject": "Why we set Pickld down, and came back",
+        "when": "Day 17"
+      },
+      "story_why": {
+        "subject": "Your people. In order.",
+        "when": "Day 24"
+      },
+      "story_mission": {
+        "subject": "What we hold ourselves to",
+        "when": "Day 31"
+      }
+    },
+    "results": {
+      "on": "Welcome emails are on.",
+      "off": "Welcome emails are off.",
+      "test_sent_one": "Sent {{count}} test email to you.",
+      "test_sent_other": "Sent {{count}} test emails to you.",
+      "not_founder": "Only founders can change or test welcome emails.",
+      "email_not_configured": "Email isn’t set up yet (RESEND_API_KEY and EMAIL_FROM).",
+      "send_failed": "The email service refused the test, often at the daily limit. Try again later.",
+      "unknown": "Something went wrong. Try again."
+    }
   }
 }

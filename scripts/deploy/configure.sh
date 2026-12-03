@@ -79,7 +79,7 @@ if ! has CONTACT_HASH_SECRET "$fn_secrets"; then
   add_secret CONTACT_HASH_SECRET "$secret"
 fi
 # The cron jobs send these headers, so each lives as a function secret and in Vault with the same value.
-for pair in PUSH_CRON_SECRET:push_cron_secret ACCOUNT_JOBS_SECRET:account_jobs_secret; do
+for pair in PUSH_CRON_SECRET:push_cron_secret ACCOUNT_JOBS_SECRET:account_jobs_secret WELCOME_EMAIL_SECRET:welcome_email_secret; do
   name="${pair%%:*}" vault_name="${pair##*:}"
   if ! has "$name" "$fn_secrets" || ! has "$vault_name" "$vault_names"; then
     echo "new $name"

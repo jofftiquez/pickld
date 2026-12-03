@@ -151,3 +151,31 @@ test('a moderator who isn’t a founder can’t send', async () => {
   await push.getByRole('alert').filter({ hasText: 'Only founders can send broadcasts.' }).waitFor();
   assert.equal(must(await admin.from('broadcasts').select('id').eq('subject', title)).length, 0);
 });
+
+test('a founder turns welcome emails on and off; a moderator who isn’t a founder can’t', async () => {
+  const setting = async () =>
+    must(await admin.from('app_settings').select('welcome_emails_from').eq('id', true).single()).welcome_emails_from;
+  assert.equal(await setting(), null, 'welcome emails start off locally');
+  try {
+    const page = await signedIn(FOUNDER_EMAIL);
+    await page.goto(`${base}/broadcast`);
+    const welcome = page.getByRole('region', { name: 'Welcome emails' });
+    await welcome.getByRole('row', { name: /What we hold ourselves to Day 31/ }).waitFor();
+    await welcome.getByRole('button', { name: 'Turn on' }).click();
+    await welcome.getByRole('status').filter({ hasText: 'Welcome emails are on.' }).waitFor();
+    await welcome.getByText(/^On for members active since/).waitFor();
+    assert.ok(Math.abs(Date.parse(await setting()) - Date.now()) < 60_000, 'from now, not earlier');
+    await welcome.getByRole('button', { name: 'Turn off' }).click();
+    await welcome.getByRole('status').filter({ hasText: 'Welcome emails are off.' }).waitFor();
+    assert.equal(await setting(), null);
+
+    const mod = await signedIn(MOD_EMAIL);
+    await mod.goto(`${base}/broadcast`);
+    const theirs = mod.getByRole('region', { name: 'Welcome emails' });
+    await theirs.getByRole('button', { name: 'Turn on' }).click();
+    await theirs.getByRole('alert').filter({ hasText: 'Only founders can change or test welcome emails.' }).waitFor();
+    assert.equal(await setting(), null);
+  } finally {
+    await admin.from('app_settings').update({ welcome_emails_from: null }).eq('id', true);
+  }
+});

@@ -75,6 +75,11 @@ export function accountJobsSecret(): string {
   return required('ACCOUNT_JOBS_SECRET');
 }
 
+/** The header value the Supabase Cron job sends to fn:welcome-email (at least 32 characters). */
+export function welcomeEmailSecret(): string {
+  return required('WELCOME_EMAIL_SECRET');
+}
+
 /** The x-waitlist-secret header pickld.me's server sends to fn:waitlist-join (at least 32 characters). */
 export function waitlistSecret(): string {
   return required('WAITLIST_SECRET');

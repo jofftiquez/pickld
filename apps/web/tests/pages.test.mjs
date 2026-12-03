@@ -57,6 +57,9 @@ window.turnstile = {
   remove() {} };`;
 const CERT = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, '0').toUpperCase()).join(':');
 const FORWARD_SECRET = 'stub-forward-secret-0123456789abcdef';
+/** The welcome email stop link's token (0192) that welcome_email_stop knows, and every token it was called with. */
+const STOP_TOKEN = '3b4a1f0e-9c2d-4e5f-8a6b-7c8d9e0f1a2b';
+const stops = [];
 /** What fn:invite answers per token (INV-05); anything else is unavailable. */
 const dale = (url) => ({ username: 'dale', display_name: 'Dale', avatar: `${url}/img/av_dale.jpg` });
 const INVITES = {
@@ -280,6 +283,11 @@ before(async () => {
               : json(403, { code: 'otp_expired', msg: 'Token has expired or is invalid' }),
           waitlist.slow,
         );
+      }
+      if (req.url === '/rest/v1/rpc/welcome_email_stop') {
+        const { p_token } = JSON.parse(body);
+        stops.push(p_token);
+        return json(200, p_token === STOP_TOKEN);
       }
       if (req.url === '/functions/v1/invite') {
         const { token } = JSON.parse(body);
@@ -1210,6 +1218,7 @@ test('the AASA file lets the app open profile, jar and sign-in links but not leg
     '/changelog',
     '/waitlist',
     '/waitlist/*',
+    '/email/*',
     '/.well-known/*',
   ]);
   // iOS takes the first matching component, so the exclusions must come before the catch-all.
@@ -1227,4 +1236,32 @@ test('assetlinks.json names the app and its normalised signing certificate', asy
     package_name: 'me.pickld.app',
     sha256_cert_fingerprints: [CERT],
   });
+});
+
+test("the welcome email stop link asks first; the button and a mail app's one-click POST stop them", async () => {
+  stops.length = 0;
+  // A link scanner fetching either address stops nothing.
+  assert.equal((await fetch(`${base}/email/stop?t=${STOP_TOKEN}`)).status, 200);
+  const scanned = await fetch(`${base}/email/stop/one-click?t=${STOP_TOKEN}`, { redirect: 'manual' });
+  assert.equal(scanned.status, 303);
+  assert.equal(new URL(scanned.headers.get('location')).pathname, '/email/stop');
+  assert.deepEqual(stops, []);
+
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(`${base}/email/stop?t=${STOP_TOKEN}`);
+  await page.getByRole('heading', { name: 'Stop welcome emails?' }).waitFor();
+  await page.getByRole('button', { name: 'Stop these emails' }).click();
+  await page.getByRole('heading', { name: 'Welcome emails stopped' }).waitFor();
+  assert.deepEqual(stops, [STOP_TOKEN]);
+  await page.goto(`${base}/email/stop?t=not-a-token`);
+  await page.getByRole('heading', { name: 'This link doesn’t work' }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Stop these emails' }).count(), 0);
+  await page.close();
+  assert.deepEqual(stops, [STOP_TOKEN], 'a malformed token never reaches the database');
+
+  const oneClick = (t) =>
+    fetch(`${base}/email/stop/one-click?t=${t}`, { method: 'POST', body: 'List-Unsubscribe=One-Click' });
+  assert.equal((await oneClick(STOP_TOKEN)).status, 200);
+  assert.equal((await oneClick('00000000-0000-4000-8000-000000000000')).status, 404);
+  assert.deepEqual(stops, [STOP_TOKEN, STOP_TOKEN, '00000000-0000-4000-8000-000000000000']);
 });
