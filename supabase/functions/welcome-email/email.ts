@@ -54,8 +54,8 @@ interface Copy {
   path: string;
 }
 
-const SLOTS = 'Every day you get a fresh jar with eight slots: **#whereami**, **#mebusywith**, **#whoamiwith**, ' +
-  '**#ootd**, **#selfie**, and your **#morning**, **#afternoon** and **#evening**.';
+const SLOTS = 'Every day you get a fresh jar with eight slots, one photo each: where you are, what keeps you busy, ' +
+  'who you’re with, your outfit, a selfie, and your morning, afternoon and evening.';
 
 function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
@@ -185,8 +185,8 @@ function copy(step: Step, f: WelcomeFacts): Copy {
             : `Hi ${name}. You joined Pickld a little while ago, so here’s where it comes from.`,
           'We started Pickld more than ten years ago, right here on pickld.me, around one idea: **eight moments ' +
           'make one real day**. Your days as they really were, not as they were supposed to look.',
-          'Its line back then was “The easiest way to tell your story.” In January 2016 we made one of our first ' +
-          'videos, “You Deserve to Be You!”. Both lines are still on Pickld’s welcome screen.',
+          'That line, and “You Deserve to Be You!” from one of our first videos in January 2016, are still on ' +
+          'Pickld’s welcome screen.',
           'Over the next few weeks we’ll send a few short notes about where Pickld comes from and what it stands ' +
           'for. That’s all.',
         ],
@@ -237,12 +237,236 @@ function copy(step: Step, f: WelcomeFacts): Copy {
           'friends’ days.',
           'Private moments never leave you. Location stays out of your photos, and photos and captions stay out of ' +
           'our analytics. When we change how a list works, we’ll say so.',
-          'Follow who matters. See what they share. Discover who connects you.',
           `That’s the last of our welcome emails. Thanks for being here, ${name}.`,
         ],
         cta: 'Read our mission',
         path: '/mission',
       };
+  }
+}
+
+// ---------------------------------------------------------------- the look
+// Each email opens with a coloured band in the app's own colours: the tips use the slot colours of the invite cards
+// (tokens.ts invite.slotColors), the story uses a past day's warm paper. In the band: a small label, the subject, the
+// preview line and a picture: real moment photos, an app screenshot, a sticker, or the story drawn in type. Images
+// live at pickld.me/email/img (apps/web/public/email/img) with alt text, so the email still reads with images off.
+
+interface Theme {
+  band: string;
+  ink: string;
+  soft: string;
+  label: string;
+}
+const GREEN: Theme = { band: '#2c470a', ink: '#ffffff', soft: '#e6f1d3', label: '#e6f1d3' };
+const AMBER: Theme = { band: '#8a5a00', ink: '#ffffff', soft: '#f3ecdc', label: '#f3ecdc' };
+const BLUE: Theme = { band: '#2f74a8', ink: '#ffffff', soft: '#dbe8f3', label: '#dbe8f3' };
+const PURPLE: Theme = { band: '#6f4fae', ink: '#ffffff', soft: '#efe8fb', label: '#efe8fb' };
+const INK: Theme = { band: '#11140d', ink: '#ffffff', soft: '#c9cec2', label: '#94c04a' };
+const PAPER: Theme = { band: '#f3ecdc', ink: '#11140d', soft: '#3c4336', label: '#5b4516' };
+
+const SLOT_COLORS = {
+  whereami: '#2f74a8',
+  mebusywith: '#c4521c',
+  whoamiwith: '#6f4fae',
+  ootd: '#a01d14',
+  selfie: '#3f6510',
+  morning: '#8a5a00',
+  afternoon: '#1d3a52',
+  evening: '#11140d',
+} as const;
+type Slot = keyof typeof SLOT_COLORS;
+const ALL_SLOTS = Object.keys(SLOT_COLORS) as Slot[];
+const SLOT_ALT: Record<Slot, string> = {
+  whereami: 'A street at night',
+  mebusywith: 'A laptop on a desk',
+  whoamiwith: 'A dog',
+  ootd: 'An outfit',
+  selfie: 'A selfie',
+  morning: 'Morning coffee',
+  afternoon: 'An afternoon drink',
+  evening: 'An evening view',
+};
+
+type Hero =
+  | { kind: 'slots' }
+  | { kind: 'easy' }
+  | { kind: 'image'; src: string; alt: string; width: number; height: number; href?: string }
+  | { kind: 'stats'; moments: number; days: number }
+  | { kind: 'quote' }
+  | { kind: 'timeline' }
+  | { kind: 'rules' }
+  | { kind: 'promise' };
+
+interface Look {
+  theme: Theme;
+  label: string;
+  hero: Hero;
+}
+
+function look(step: Step, f: WelcomeFacts): Look {
+  switch (step) {
+    case 'first_jar':
+      return { theme: GREEN, label: f.existing ? 'How Pickld works' : 'Welcome to Pickld', hero: { kind: 'slots' } };
+    case 'fresh_jar':
+      return { theme: AMBER, label: 'Today’s jar', hero: { kind: 'easy' } };
+    case 'publish':
+      return {
+        theme: BLUE,
+        label: 'Publishing',
+        hero: { kind: 'image', src: 'screen-jar.jpg', alt: 'A published jar in Pickld', width: 300, height: 380 },
+      };
+    case 'people':
+      return {
+        theme: PURPLE,
+        label: 'Your people',
+        hero: {
+          kind: 'image',
+          src: 'best-buds.png',
+          alt: 'A Best buds sticker: two bears hugging',
+          width: 140,
+          height: 140,
+        },
+      };
+    case 'first_week':
+      return f.moments === 0
+        ? {
+          theme: INK,
+          label: 'Week one',
+          hero: { kind: 'image', src: 'moon.png', alt: 'A sleepy moon sticker', width: 100, height: 100 },
+        }
+        : { theme: INK, label: 'Week one', hero: { kind: 'stats', moments: f.moments, days: f.days } };
+    case 'story_start':
+      return { theme: PAPER, label: 'Our story · Part 1', hero: { kind: 'quote' } };
+    case 'story_back':
+      return { theme: PAPER, label: 'Our story · Part 2', hero: { kind: 'timeline' } };
+    case 'story_why':
+      return { theme: PAPER, label: 'Our story · Part 3', hero: { kind: 'rules' } };
+    case 'story_mission':
+      return { theme: PAPER, label: 'Our story · Part 4', hero: { kind: 'promise' } };
+  }
+}
+
+const FONT = `font-family:'Plus Jakarta Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;`;
+
+function img(site: string, src: string, alt: string, width: number, height: number, color: string): string {
+  return `<img src="${escape(`${site}/email/img/${src}`)}" width="${width}" height="${height}" alt="${
+    escape(alt)
+  }" style="display:block; width:100%; max-width:${width}px; height:auto; margin:0 auto; border:0; outline:none; color:${color}; font-size:13px; font-weight:700;">`;
+}
+
+function chip(slot: Slot): string {
+  return `<span style="display:inline-block; background:#ffffff; border-radius:999px; padding:3px 7px; font-size:11px; line-height:1.3; font-weight:800; color:${
+    SLOT_COLORS[slot]
+  }; white-space:nowrap;">#${slot}</span>`;
+}
+
+function tiles(
+  site: string,
+  slots: Slot[],
+  prefix: string,
+  w: number,
+  h: number,
+  chips: boolean,
+  color: string,
+): string {
+  const share = Math.floor(100 / slots.length);
+  const cells = slots.map((s, i) =>
+    `<td valign="top" align="center" width="${share}%" style="padding:0 ${i < slots.length - 1 ? 4 : 0}px 0 ${
+      i ? 4 : 0
+    }px;">${img(site, `${prefix}-${s}.jpg`, SLOT_ALT[s], w, h, color)}${
+      chips ? `<div style="padding-top:8px;">${chip(s)}</div>` : ''
+    }</td>`
+  ).join('');
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;"><tr>${cells}</tr></table>`;
+}
+
+function heroHtml(hero: Hero, t: Theme, site: string, link: string): string {
+  switch (hero.kind) {
+    case 'slots':
+      return tiles(site, ALL_SLOTS.slice(0, 4), 'slot', 102, 136, false, t.ink) +
+        `<div style="height:8px; line-height:8px;">&nbsp;</div>` +
+        tiles(site, ALL_SLOTS.slice(4), 'slot', 102, 136, false, t.ink) +
+        `<div style="padding-top:14px; line-height:2.1;">${ALL_SLOTS.map(chip).join(' ')}</div>`;
+    case 'easy':
+      return tiles(site, ['whereami', 'mebusywith', 'ootd'], 'easy', 136, 181, true, t.ink);
+    case 'image': {
+      const picture = img(site, hero.src, hero.alt, hero.width, hero.height, t.ink);
+      return `<div style="text-align:center;">${
+        hero.href ? `<a href="${escape(hero.href)}" style="display:inline-block;">${picture}</a>` : picture
+      }</div>`;
+    }
+    case 'stats': {
+      const stat = (n: number, word: string) =>
+        `<td align="center" width="50%" style="padding:6px 0;"><div style="font-size:52px; line-height:1; font-weight:800; letter-spacing:-2px; color:#94c04a;">${n}</div><div style="padding-top:6px; font-size:13px; font-weight:700; color:${t.soft};">${
+          escape(word)
+        }</div></td>`;
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${
+        stat(hero.moments, hero.moments === 1 ? 'moment' : 'moments')
+      }${stat(hero.days, hero.days === 1 ? 'day' : 'days')}</tr></table>
+<div style="height:20px; line-height:20px;">&nbsp;</div><div style="text-align:center;">${
+        img(site, 'screen-memories.jpg', 'Memories in Pickld', 300, 350, t.ink)
+      }</div>`;
+    }
+    case 'quote':
+      return `<p style="margin:0; font-size:26px; line-height:1.2; font-weight:800; letter-spacing:-0.8px; color:${t.ink};">“The easiest way to tell your story.”</p>
+<p style="margin:8px 0 20px; font-size:13px; font-weight:600; color:${t.label};">The first Pickld’s line, more than ten years ago</p>
+<a href="${escape(link)}" style="display:block;">${
+        img(site, 'video-2016.jpg', 'Play “You Deserve to Be You!”, the first Pickld video from 2016', 424, 239, t.ink)
+      }</a>
+<p style="margin:8px 0 0; font-size:12px; font-weight:600; color:${t.soft};">“You Deserve to Be You!”, January 2016</p>`;
+    case 'timeline': {
+      const steps: [string, string, string][] = [
+        ['More than ten years ago', 'The first Pickld', SLOT_COLORS.whereami],
+        ['Then', 'A bigger calling', SLOT_COLORS.mebusywith],
+        ['All those years', 'A promise', SLOT_COLORS.whoamiwith],
+        ['Now', 'Pickld, again', '#7fad33'],
+      ];
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${
+        steps.map(([when, title, color], i) =>
+          `<tr><td width="28" valign="top" style="padding-top:4px;"><div style="width:14px; height:14px; border-radius:7px; background:${color};"></div>${
+            i < steps.length - 1
+              ? `<div style="width:2px; height:34px; margin:4px 0 0 6px; background:#d8cba8;"></div>`
+              : ''
+          }</td><td valign="top" style="padding-bottom:${
+            i < steps.length - 1 ? 10 : 0
+          }px;"><div style="font-size:11px; font-weight:800; letter-spacing:0.9px; text-transform:uppercase; color:${t.label};">${
+            escape(when)
+          }</div><div style="padding-top:2px; font-size:18px; font-weight:800; letter-spacing:-0.4px; color:${t.ink};">${
+            escape(title)
+          }</div></td></tr>`
+        ).join('')
+      }</table>`;
+    }
+    case 'rules': {
+      const rules: [string, string, string][] = [
+        ['Moments', 'The people you read, newest first.', '#7fad33'],
+        ['Jars', 'A jar moves up only when someone adds a moment.', SLOT_COLORS.whereami],
+        ['Discover', 'People your people read come first.', SLOT_COLORS.whoamiwith],
+      ];
+      return rules.map(([title, line, color], i) =>
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:${
+          i ? 8 : 0
+        }px;"><tr><td width="6" bgcolor="${color}" style="background:${color}; border-radius:6px 0 0 6px;">&nbsp;</td><td bgcolor="#ffffff" style="background:#ffffff; border-radius:0 14px 14px 0; padding:12px 14px;"><div style="font-size:15px; font-weight:800; color:#11140d;">${
+          escape(title)
+        }</div><div style="padding-top:2px; font-size:13px; line-height:1.45; font-weight:500; color:#3c4336;">${
+          escape(line)
+        }</div></td></tr></table>`
+      ).join('\n') +
+        `<p style="margin:12px 0 0; font-size:13px; font-weight:700; color:${t.label};">Likes and reader counts never change the order.</p>`;
+    }
+    case 'promise': {
+      const lines: [string, string][] = [
+        ['Follow who matters.', '#3f6510'],
+        ['See what they share.', SLOT_COLORS.whereami],
+        ['Discover who connects you.', SLOT_COLORS.whoamiwith],
+      ];
+      return lines.map(([line, color]) =>
+        `<p style="margin:0 0 4px; font-size:26px; line-height:1.2; font-weight:800; letter-spacing:-0.8px; color:${color};">${
+          escape(line)
+        }</p>`
+      ).join('\n') +
+        `<div style="padding-top:16px;">${img(site, 'real-day.png', 'A Real day stamp sticker', 200, 78, t.ink)}</div>`;
+    }
   }
 }
 
@@ -266,6 +490,7 @@ export function oneClickUrl(site: string, token: string): string {
 
 export function welcomeEmail(step: Step, facts: WelcomeFacts, site: string, token: string): WelcomeEmail {
   const c = copy(step, facts);
+  const l = look(step, facts);
   const stop = stopUrl(site, token);
   const link = `${site}${c.path}`;
   const footer = FOOTER[facts.existing ? 'existing' : 'fresh'];
@@ -292,24 +517,37 @@ export function welcomeEmail(step: Step, facts: WelcomeFacts, site: string, toke
 <body style="margin:0; padding:0; background:#f4f5f0;">
 <div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">${escape(c.preview)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f5f0" style="background:#f4f5f0;">
-<tr><td align="center" style="padding:32px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px; font-family:'Plus Jakarta Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#11140d;">
-<tr><td align="center" style="padding:0 0 20px; font-size:28px; font-weight:800; letter-spacing:-0.84px; color:#7fad33;">Pickld</td></tr>
-<tr><td bgcolor="#ffffff" style="background:#ffffff; border-radius:24px; padding:32px 28px;">
-<h1 style="margin:0 0 16px; font-size:24px; line-height:1.25; font-weight:800; letter-spacing:-0.72px; color:#11140d;">${
+<tr><td align="center" style="padding:28px 16px 32px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px; ${FONT} color:#11140d;">
+<tr><td align="center" style="padding:0 0 18px;"><a href="${
+    escape(site)
+  }" style="text-decoration:none; font-size:24px; font-weight:800; color:#7fad33;"><img src="${
+    escape(`${site}/email/img/logo.png`)
+  }" width="77" height="32" alt="Pickld" style="display:block; border:0; color:#7fad33; font-size:20px; line-height:32px; font-weight:800;"></a></td></tr>
+<tr><td bgcolor="${l.theme.band}" style="background:${l.theme.band}; border-radius:24px 24px 0 0; padding:28px 28px 30px;">
+<p style="margin:0; font-size:12px; font-weight:800; letter-spacing:0.96px; text-transform:uppercase; color:${l.theme.label};">${
+    escape(l.label)
+  }</p>
+<h1 style="margin:8px 0 8px; font-size:30px; line-height:1.15; font-weight:800; letter-spacing:-0.9px; color:${l.theme.ink};">${
     escape(c.subject)
   }</h1>
+<p style="margin:0 0 24px; font-size:15px; line-height:1.45; font-weight:600; color:${l.theme.soft};">${
+    escape(c.preview)
+  }</p>
+${heroHtml(l.hero, l.theme, site, link)}
+</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#ffffff; border-radius:0 0 24px 24px; padding:28px 28px 30px;">
 ${
     c.paragraphs.map((p) =>
-      `<p style="margin:0 0 14px; font-size:15px; line-height:1.55; font-weight:500; color:#3c4336;">${inline(p)}</p>`
+      `<p style="margin:0 0 14px; font-size:15px; line-height:1.6; font-weight:500; color:#3c4336;">${inline(p)}</p>`
     ).join('\n')
   }
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 4px;"><tr>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0;"><tr>
 <td bgcolor="#7fad33" style="background:#7fad33; border-radius:999px;"><a href="${
     escape(link)
-  }" style="display:inline-block; padding:14px 28px; font-size:16px; font-weight:800; color:#ffffff; text-decoration:none;">${
+  }" style="display:inline-block; padding:15px 30px; font-size:16px; font-weight:800; color:#ffffff; text-decoration:none;">${
     escape(c.cta)
-  }</a></td>
+  } &rarr;</a></td>
 </tr></table>
 </td></tr>
 <tr><td style="padding:20px 12px 0; text-align:center; font-size:13px; line-height:1.5; font-weight:500; color:#565e50;">${
