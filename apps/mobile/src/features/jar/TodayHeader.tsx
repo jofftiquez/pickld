@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, flexShrink: 1 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   actionsTight: { gap: space.xs },
-  // The unread dot on the bell, as it was on the Jars and Moments headers (Feed).
+  // The unread dot on the bell: a quiet grey dot, not a red alert.
   dot: {
     position: 'absolute',
     top: 10,

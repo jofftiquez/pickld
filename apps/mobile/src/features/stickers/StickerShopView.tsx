@@ -204,8 +204,8 @@ function SeasonalBanner({
       testID={`sticker-shop-seasonal-${pack.slug}`}
     >
       <View style={styles.bannerText}>
-        <Text style={[textStyle('caption', '800'), styles.eyebrow]} numberOfLines={1}>
-          {until === null ? t('stickerShop.limited') : t('stickerShop.limitedUntil', { date: until })}
+        <Text style={[textStyle('caption', '600'), styles.bannerWhen]} numberOfLines={1}>
+          {until === null ? t('stickerShop.seasonal') : t('stickerShop.seasonalUntil', { date: until })}
         </Text>
         <Text style={[textStyle('noticeTitle'), styles.bannerTitle]} numberOfLines={1}>
           {pack.name}
@@ -220,20 +220,18 @@ function SeasonalBanner({
       <PackArt samples={pack.stickers} layouts={BANNER_LAYOUTS} />
       {pack.free ? (
         <View style={styles.bannerCost}>
-          <View style={styles.bannerPrice}>
-            <Text style={[textStyle('label', '800'), { color: stickerShop.seasonal }]}>
-              {t('stickerShop.freeForNow')}
-            </Text>
+          <View style={styles.price}>
+            <Text style={[textStyle('label', '800'), { color: colors.surface }]}>{t('stickerShop.freeForNow')}</Text>
           </View>
           {price ? (
-            <Text style={[textStyle('label', '700'), styles.bannerWas]} testID="sticker-shop-was">
+            <Text style={[textStyle('label', '600'), styles.was]} testID="sticker-shop-was">
               {price}
             </Text>
           ) : null}
         </View>
       ) : price ? (
-        <View style={[styles.bannerCost, styles.bannerPrice]}>
-          <Text style={[textStyle('label', '800'), { color: stickerShop.seasonal }]}>{price}</Text>
+        <View style={[styles.bannerCost, styles.price]}>
+          <Text style={[textStyle('label', '800'), { color: colors.surface }]}>{price}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -352,24 +350,19 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, color: colors.ink, paddingVertical: space.sm },
   message: { gap: space.md, paddingVertical: space.xxl },
   center: { textAlign: 'center', color: colors.muted },
+  // A seasonal pack is an ordinary card on white, its last day in plain words (calm by default: no sale colours).
   banner: {
     height: stickerShop.bannerHeight,
     borderRadius: stickerShop.bannerRadius,
-    backgroundColor: stickerShop.seasonal,
+    backgroundColor: colors.surface,
     overflow: 'hidden',
+    ...shadow.card,
   },
   bannerText: { position: 'absolute', left: 18, top: 16, right: 18, gap: 2 },
-  eyebrow: { color: stickerShop.seasonalEyebrow, letterSpacing: 0.88, textTransform: 'uppercase' },
-  bannerTitle: { color: colors.surface },
-  bannerBlurb: { color: stickerShop.seasonalText },
+  bannerWhen: { color: colors.muted },
+  bannerTitle: { color: colors.ink },
+  bannerBlurb: { color: colors.muted },
   bannerCost: { position: 'absolute', left: 18, bottom: 16, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  bannerWas: { color: stickerShop.seasonalText, textDecorationLine: 'line-through' },
-  bannerPrice: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
   section: { gap: space.md },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
   reason: { color: colors.muted, flexShrink: 1 },

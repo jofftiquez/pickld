@@ -44,17 +44,6 @@
     "firstJarTitle": "Your first jar",
     "firstJarBody": "Eight moments fill it up. Start with whatever’s in front of you right now.",
     "grid": "Today’s moments",
-    "packTile": {
-      "seePack": "See pack",
-      "label": "{{name}} sticker pack",
-      "hint": "Opens the pack in the sticker shop"
-    },
-    "stickersTile": {
-      "title": "My stickers",
-      "seeAll": "See all",
-      "label": "My stickers",
-      "hint": "Opens your sticker collection"
-    },
     "offline": {
       "title": "You’re offline.",
       "body_one": "{{count}} moment is saved on your phone and will upload when you’re back.",
@@ -907,8 +896,8 @@
     "failed": "Packs need a connection. Try again when you’re online.",
     "retry": "Try again",
     "noResults": "No packs match “{{query}}”.",
-    "limited": "Limited",
-    "limitedUntil": "Limited · until {{date}}",
+    "seasonal": "Seasonal pack",
+    "seasonalUntil": "In the shop through {{date}}",
     "forYou": "For you",
     "because1": "Because you picked {{a}}",
     "because2": "Because you picked {{a}} and {{b}}",
