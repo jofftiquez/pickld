@@ -51,7 +51,7 @@ export function FeedJarCard({
         date: formatDate(new Date(`${jar.local_date}T12:00:00Z`), 'UTC', locale),
       })
     : updatedAgo;
-  const label = t(hideLikes ? 'feed.cardLabelNoLikes' : 'feed.cardLabel', {
+  const label = t(hideLikes || jar.like_count === 0 ? 'feed.cardLabelNoLikes' : 'feed.cardLabel', {
     name: jar.author_display_name,
     count: jar.visible_count,
     max: MAX_LAYERS,
@@ -86,16 +86,19 @@ export function FeedJarCard({
       </View>
       <FeedMosaic mosaic={buildMosaic(jar)} />
       <View style={styles.footer}>
-        {hideLikes ? null : (
+        {/* A stat shows once it's more than 0: a row of zeros reads like a scoreboard. */}
+        {hideLikes || jar.like_count === 0 ? null : (
           <View style={styles.stat} testID="feed-jar-likes">
             <Icon name="heart" color="muted" size={16} />
             <Text style={[textStyle('bodySmall', '500'), { color: colors.muted }]}>{jar.like_count}</Text>
           </View>
         )}
-        <View style={styles.stat}>
-          <Icon name="comment" color="muted" size={16} />
-          <Text style={[textStyle('bodySmall', '500'), { color: colors.muted }]}>{jar.comment_count}</Text>
-        </View>
+        {jar.comment_count === 0 ? null : (
+          <View style={styles.stat} testID="feed-jar-comments">
+            <Icon name="comment" color="muted" size={16} />
+            <Text style={[textStyle('bodySmall', '500'), { color: colors.muted }]}>{jar.comment_count}</Text>
+          </View>
+        )}
         {jar.last_caption ? (
           <Text style={[textStyle('label', '500'), styles.caption]} numberOfLines={1}>
             {t('feed.caption', { caption: jar.last_caption })}

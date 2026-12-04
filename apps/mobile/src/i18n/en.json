@@ -242,6 +242,7 @@
     "like": "Like",
     "likes_one": "{{count}} like",
     "likes_other": "{{count}} likes",
+    "comment": "Comment",
     "comments_one": "{{count}} comment",
     "comments_other": "{{count}} comments",
     "share": "Share jar",
