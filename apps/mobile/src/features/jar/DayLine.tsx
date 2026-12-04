@@ -16,6 +16,10 @@ export type DayLineProps = {
   line: string | null;
   /** Saves the line (an empty one clears it); rejects when it couldn't be saved. */
   onSave: (line: string) => Promise<unknown>;
+  /** Opens with the field showing: the editor above the grid that the line's tile opens (DayLineTile). */
+  startEditing?: boolean;
+  /** Runs after Save or Cancel closes the field, so the tile can take the line back. */
+  onDone?: () => void;
 };
 
 /**
@@ -23,9 +27,9 @@ export type DayLineProps = {
  * then the line itself; either opens the field in place, with Cancel and Save. Whoever may open the jar sees
  * the line on its Jar page.
  */
-export function DayLine({ line, onSave }: DayLineProps) {
+export function DayLine({ line, onSave, startEditing = false, onDone }: DayLineProps) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(startEditing ? (line ?? '') : null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   // Plain style array, not a style function: NativeWind's Pressable wrapper drops function styles on device.
@@ -38,6 +42,7 @@ export function DayLine({ line, onSave }: DayLineProps) {
     try {
       await onSave(draft);
       setDraft(null);
+      onDone?.();
     } catch {
       setFailed(true);
     } finally {
@@ -94,7 +99,10 @@ export function DayLine({ line, onSave }: DayLineProps) {
         <PillButton
           variant="subtle"
           label={t('dayLine.cancel')}
-          onPress={() => setDraft(null)}
+          onPress={() => {
+            setDraft(null);
+            onDone?.();
+          }}
           disabled={saving}
           testID="day-line-cancel"
         />

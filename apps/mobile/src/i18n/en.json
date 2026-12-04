@@ -224,6 +224,7 @@
     "quoted": "“{{line}}”",
     "label": "Line for the day: {{line}}",
     "editHint": "Write one line that sums up the day. Whoever can see this jar sees it.",
+    "needsMoment": "Add a moment first",
     "cancel": "Cancel",
     "save": "Save",
     "failed": "Couldn’t save your line. Check your connection and try again."

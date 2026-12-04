@@ -6,7 +6,6 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConflictReplacePrompt } from '@/features/capture/ConflictReplacePrompt';
-import { DayLine } from '@/features/jar/DayLine';
 import { ensureLineJar, useSaveJarLine } from '@/features/jar/jarLine';
 import { SuspensionBanner } from '@/features/jar/SuspensionBanner';
 import { TimeZoneBanner } from '@/features/jar/TimeZoneBanner';
@@ -222,18 +221,18 @@ export default function TodayScreen() {
           onStep: (date) => router.push({ pathname: '/day/[date]', params: { date, via: 'step' } }),
         }}
         dayLine={
-          openJar || lineTarget ? (
-            <DayLine
-              // By date, not jar id: the jar arriving mid-edit keeps the field open.
-              key={shownDate}
-              line={openJar?.line ?? null}
-              onSave={async (line) => {
-                const jarId = openJar?.id ?? (lineTarget ? await ensureLineJar(getSupabase(), lineTarget) : null);
-                if (jarId === null) throw new Error('no jar for the line');
-                return saveLine.mutateAsync({ jarId, line });
-              }}
-            />
-          ) : null
+          openJar || lineTarget
+            ? {
+                // By date, not jar id: the jar arriving mid-edit keeps the field open.
+                id: shownDate,
+                line: openJar?.line ?? null,
+                onSave: async (line) => {
+                  const jarId = openJar?.id ?? (lineTarget ? await ensureLineJar(getSupabase(), lineTarget) : null);
+                  if (jarId === null) throw new Error('no jar for the line');
+                  return saveLine.mutateAsync({ jarId, line });
+                },
+              }
+            : null
         }
         streak={streak ? <StreakButton view={streak} onPress={() => router.push('/streak')} /> : null}
         guideTip={

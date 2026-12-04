@@ -1,5 +1,6 @@
 import 'react-native-gesture-handler/jestSetup';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
 import { filterMatrices } from '@/features/edit/filters';
@@ -331,6 +332,67 @@ describe('TodayView', () => {
     expect(onCapture).not.toHaveBeenCalled();
     // A removed moment doesn't count toward the jar.
     expect(screen.getByText('3 of 8 moments')).toBeTruthy();
+  });
+});
+
+describe('TodayView: the line for the day, then the eight slots, three 3:4 tiles to a row', () => {
+  const slotOrLine = /^(day-line|tile-(whereami|mebusywith|whoamiwith|ootd|selfie|morning|afternoon|evening))$/;
+  function rows(label = 'Today’s moments') {
+    // Each grid row holds its cells; read them back as testIDs (spacer cells have none).
+    return screen.getByLabelText(label).children.map((row) =>
+      within(row as never)
+        .queryAllByTestId(slotOrLine)
+        .map((cell) => cell.props.testID),
+    );
+  }
+  const full = [
+    ['day-line', 'tile-whereami', 'tile-mebusywith'],
+    ['tile-whoamiwith', 'tile-ootd', 'tile-selfie'],
+    ['tile-morning', 'tile-afternoon', 'tile-evening'],
+  ];
+  const slotsAlone = [
+    ['tile-whereami', 'tile-mebusywith', 'tile-whoamiwith'],
+    ['tile-ootd', 'tile-selfie', 'tile-morning'],
+    ['tile-afternoon', 'tile-evening'],
+  ];
+
+  it('the line is the first cell on Today and a day page, so the grid is a full 3×3', async () => {
+    const dayLine = { id: '2026-11-10', line: 'Rain all day', onSave: jest.fn() };
+    await renderToday({ hasAnyJar: true, dayLine });
+    expect(rows()).toEqual(full);
+    expect(screen.getByTestId('day-line-text')).toHaveTextContent('“Rain all day”');
+    await renderToday({ hasAnyJar: true, dayLine, day: { date: '2026-11-08', onBack: jest.fn() } });
+    expect(rows('This day’s moments')).toEqual(full);
+  });
+
+  it('a tap opens the field above the grid; Save puts the line back in its cell', async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    await renderToday({ hasAnyJar: true, dayLine: { id: '2026-11-10', line: null, onSave } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a line for the day' }));
+    expect(screen.getByLabelText('Line for the day').props.value).toBe('');
+    expect(rows()).toEqual(slotsAlone);
+    await fireEvent.changeText(screen.getByLabelText('Line for the day'), 'Moved in');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith('Moved in');
+    expect(screen.queryByTestId('day-line-editor')).toBeNull();
+    expect(rows()).toEqual(full);
+  });
+
+  it('before the day can take a line the cell stays, turned off, so the slots never shift', async () => {
+    await renderToday({ hasAnyJar: true, dayLine: null });
+    expect(rows()).toEqual(full);
+    expect(screen.getByRole('button', { name: 'Add a line for the day' })).toBeDisabled();
+  });
+
+  it('large text keeps the line as a row above the grid and the slots alone in it', async () => {
+    Dimensions.set({ window: { ...Dimensions.get('window'), fontScale: 2 } });
+    try {
+      await renderToday({ hasAnyJar: true, dayLine: { id: '2026-11-10', line: 'Rain all day', onSave: jest.fn() } });
+      expect(rows()).toEqual(slotsAlone);
+      expect(screen.getByTestId('day-line-text')).toHaveTextContent('“Rain all day”');
+    } finally {
+      Dimensions.set({ window: { ...Dimensions.get('window'), fontScale: 1 } });
+    }
   });
 });
 
