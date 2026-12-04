@@ -92,6 +92,9 @@ export const icons = {
   // The calm streak (0194): a sprout, never a flame; a paused streak during Take a break.
   streak: 'plant',
   pause: 'pause',
+  // A reader's ··· on your Readers list: Remove reader and Block.
+  userMinus: 'user-minus',
+  block: 'prohibit',
 } as const satisfies Record<string, string>;
 
 export type IconName = keyof typeof icons;

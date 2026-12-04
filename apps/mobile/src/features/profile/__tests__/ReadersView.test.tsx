@@ -20,6 +20,26 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+// The sheet itself is a gorhom modal; a stand-in shows its rows while open and runs the action at once.
+jest.mock('../ReaderSheet', () => {
+  const { Pressable, Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    ReaderSheet: (p: import('../ReaderSheet').ReaderSheetProps) =>
+      p.visible ? (
+        <View testID="reader-sheet">
+          <Text>{p.reader.name}</Text>
+          {p.reader.reading ? (
+            <Pressable testID="reader-sheet-mute" onPress={p.onToggleMute}>
+              <Text>{p.reader.muted ? 'Unmute' : 'Mute'}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable testID="reader-sheet-remove" onPress={p.onRemove} />
+          <Pressable testID="reader-sheet-block" onPress={p.onBlock} />
+        </View>
+      ) : null,
+  };
+});
+
 const insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 const dale: ProfileRow = {
@@ -118,20 +138,38 @@ describe('ReadersView', () => {
     expect(onOpenProfile).toHaveBeenCalledWith('lola');
   });
 
-  it('lets the owner remove a reader after confirming', async () => {
-    const { onRemoveReader } = await renderView({});
-    await fireEvent(screen.getByTestId('follow-row-jun-open'), 'longPress');
+  it('each of your readers has a ··· with Remove reader (after confirming) and Block', async () => {
+    const onRemoveReader = jest.fn();
+    const onBlockReader = jest.fn();
+    await renderView({ onRemoveReader, onBlockReader, onToggleMute: jest.fn() });
+    expect(screen.getByText('Readers see the jars and moments you share with Readers or Everyone.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'More for Jun' }));
+    expect(screen.getByTestId('reader-sheet')).toHaveTextContent('Jun');
+    // Jun reads you but you don't read Jun: nothing of theirs is in your timelines to mute.
+    expect(screen.queryByTestId('reader-sheet-mute')).toBeNull();
+    await fireEvent.press(screen.getByTestId('reader-sheet-remove'));
     expect(onRemoveReader).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('readers-remove-confirm'));
     expect(onRemoveReader).toHaveBeenCalledWith(rows[1]);
+    await fireEvent.press(screen.getByTestId('reader-sheet-block'));
+    expect(onBlockReader).toHaveBeenCalledWith(rows[1]);
   });
 
-  it('offers no removal on the authors list or on someone else’s readers', async () => {
+  it('Mute shows for a reader you also read, and turns into Unmute once muted', async () => {
+    const onToggleMute = jest.fn();
+    await renderView({ onToggleMute, mutedIds: new Set(['mika-id']) });
+    await fireEvent.press(screen.getByRole('button', { name: 'More for Mika' }));
+    expect(screen.getByTestId('reader-sheet-mute')).toHaveTextContent('Unmute');
+    await fireEvent.press(screen.getByTestId('reader-sheet-mute'));
+    expect(onToggleMute).toHaveBeenCalledWith(rows[0], false);
+  });
+
+  it('offers no ··· on the authors list or on someone else’s readers', async () => {
     await renderView({ list: 'authors' });
-    expect(screen.getByTestId('follow-row-jun-open').props.accessibilityActions).toBeUndefined();
+    expect(screen.queryByTestId('follow-row-jun-more')).toBeNull();
     await renderView({ viewerId: 'mika-id' });
-    expect(screen.getByTestId('follow-row-jun-open').props.accessibilityActions).toBeUndefined();
-    expect(screen.queryByText('Press and hold a reader to remove them.')).toBeNull();
+    expect(screen.queryByTestId('follow-row-jun-more')).toBeNull();
+    expect(screen.queryByText('Readers see the jars and moments you share with Readers or Everyone.')).toBeNull();
   });
 
   it('says when a search matches nobody', async () => {
