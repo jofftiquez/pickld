@@ -284,11 +284,13 @@ describe('Today screen', () => {
     expect(mockBackend.ensured).toEqual([{ local_date: '2026-11-10', tz: 'Asia/Manila' }]);
   });
 
-  it('an empty day has no line row', async () => {
+  it('an empty day keeps the line’s cell, turned off until a moment is added', async () => {
     jest.useFakeTimers({ now: new Date('2026-11-10T14:00:00+08:00') });
     await renderScreen(newClient());
     await waitFor(() => expect(screen.getByTestId('today-subtitle')).toBeTruthy());
-    expect(screen.queryByTestId('day-line')).toBeNull();
+    const tile = screen.getByRole('button', { name: 'Add a line for the day' });
+    expect(tile).toBeDisabled();
+    expect(tile.props.accessibilityHint).toBe('Add a moment first');
   });
 
   it('the header’s stickers button opens the Stickers page (D-61)', async () => {

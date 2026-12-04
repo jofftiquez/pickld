@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
@@ -12,11 +12,14 @@ import { hasVisibleEdits } from '@/features/moment/momentRender';
 import { formatShortDate, formatTime } from '@/lib/format';
 import { currentSlot } from '@/lib/jars';
 import { useTabBarClearance } from '@/lib/tabBarClearance';
+import { useLargeText } from '@/lib/useLargeText';
 import { colors, sizes, space, type Slot } from '@/theme/tokens';
 
 import type { Visibility } from '@/features/publish/publishJar';
 
 import { DayHeader } from './DayHeader';
+import { DayLine } from './DayLine';
+import { DayLineTile } from './DayLineTile';
 import { JarCard } from './JarCard';
 import { OfflineBanner } from './OfflineBanner';
 import { PastDayJarCard } from './PastDayJarCard';
@@ -97,8 +100,12 @@ export type TodayViewProps = {
   step?: Omit<DayStepperProps, 'locale'> | null;
   /** A first-time guide tip (FR-ONB-10), between the jar card and the grid. */
   guideTip?: ReactNode;
-  /** The owner's line for the day (0175; `DayLine`), under the jar card; left out until the jar exists. */
-  dayLine?: ReactNode;
+  /**
+   * The owner's line for the day (0175): the first cell of the grid (DayLineTile), whose tap opens `DayLine`'s
+   * field above the grid. `id` names the day, so an edit closes when the page moves to another day. Null until
+   * the day can take a line (its jar exists or a moment is on its way), which disables the tile.
+   */
+  dayLine?: { id: string; line: string | null; onSave: (line: string) => Promise<unknown> } | null;
   /** The calm streak's button (0194) in Today's header, between My days and the avatar; never on a past day. */
   streak?: ReactNode;
 };
@@ -163,10 +170,17 @@ export function TodayView({
 }: TodayViewProps) {
   const { t } = useTranslation();
   const count = momentCount(tiles);
-  // Three 3:4 tiles to a row, so a Fit-framed photo shows whole; the last row keeps an empty cell so its tiles
-  // stay the same width.
-  const rows: GridTile[][] = [];
-  for (let i = 0; i < tiles.length; i += COLUMNS) rows.push(tiles.slice(i, i + COLUMNS));
+  // Three 3:4 tiles to a row, so a Fit-framed photo shows whole. The line for the day is the first cell (Joff),
+  // so the eight slots after it fill a full 3×3. While it's being edited, and at large text where a 3:4 cell
+  // can't hold it (NFR-A11Y-02), the line is a full-width row above the grid instead, and the grid's last row
+  // keeps an empty cell so its tiles stay the same width.
+  const large = useLargeText();
+  const [editingLine, setEditingLine] = useState<string | null>(null);
+  const editing = dayLine !== null && editingLine === dayLine.id;
+  const lineInGrid = !large && !editing;
+  const cells: (GridTile | 'line')[] = lineInGrid ? ['line', ...tiles] : [...tiles];
+  const rows: (GridTile | 'line')[][] = [];
+  for (let i = 0; i < cells.length; i += COLUMNS) rows.push(cells.slice(i, i + COLUMNS));
   // Content scrolls under the floating tab bar; this keeps the last row clear of it. The day page is a stack
   // screen without the tab bar.
   const tabBarClearance = useTabBarClearance();
@@ -271,12 +285,31 @@ export function TodayView({
               />
             )}
           </View>
-          {dayLine ? <View style={styles.dayLine}>{dayLine}</View> : null}
+          {dayLine && !lineInGrid ? (
+            <View style={styles.dayLine}>
+              <DayLine
+                key={dayLine.id}
+                line={dayLine.line}
+                onSave={dayLine.onSave}
+                startEditing={editing}
+                onDone={editing ? () => setEditingLine(null) : undefined}
+              />
+            </View>
+          ) : null}
           {guideTip ? <View style={styles.guideTip}>{guideTip}</View> : null}
           <View accessibilityLabel={day ? t('day.grid') : t('today.grid')} style={styles.grid}>
             {rows.map((row, r) => (
               <View key={r} style={styles.gridRow}>
                 {row.map((tile) => {
+                  if (tile === 'line')
+                    return (
+                      <View key="line" style={styles.cell}>
+                        <DayLineTile
+                          line={dayLine?.line ?? null}
+                          onPress={dayLine ? () => setEditingLine(dayLine.id) : undefined}
+                        />
+                      </View>
+                    );
                   const capturable = tile.state === 'empty' || tile.state === 'now';
                   const { queueId, momentId } = tile;
                   const openable = tile.state === 'checking' || tile.state === 'removed';
