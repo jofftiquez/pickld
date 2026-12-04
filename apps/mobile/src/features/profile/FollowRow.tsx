@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { PRESSED_OPACITY } from '@/components/BaseButton';
+import { Icon } from '@/components/Icon';
 import { useLargeText } from '@/lib/useLargeText';
 import { textStyle } from '@/theme/text';
 import { colors, sizes, space } from '@/theme/tokens';
@@ -21,8 +22,8 @@ export type FollowRowProps = {
   divider: boolean;
   onOpen: () => void;
   onToggleReading: () => void;
-  /** The owner's Readers list only: long press (or the screen reader action) asks to remove this reader. */
-  onRemove?: () => void;
+  /** The owner's Readers list only: a ··· that opens Mute, Remove reader and Block (ReaderSheet). */
+  onMore?: () => void;
   disabled?: boolean;
 };
 
@@ -34,7 +35,7 @@ export function FollowRow({
   divider,
   onOpen,
   onToggleReading,
-  onRemove,
+  onMore,
   disabled,
 }: FollowRowProps) {
   const { t } = useTranslation();
@@ -49,12 +50,7 @@ export function FollowRow({
         accessibilityRole="button"
         accessibilityLabel={t('readers.row', { name: row.display_name, username: row.username })}
         accessibilityHint={t('readers.openHint')}
-        accessibilityActions={onRemove ? [{ name: 'remove', label: t('readers.remove') }] : undefined}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'remove') onRemove?.();
-        }}
         onPress={onOpen}
-        onLongPress={onRemove}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
         style={[styles.person, large && styles.personLarge, pressed ? { opacity: PRESSED_OPACITY } : null]}
@@ -79,6 +75,17 @@ export function FollowRow({
           testID={`follow-row-${row.username}-button`}
         />
       )}
+      {onMore ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('readers.more', { name: row.display_name })}
+          onPress={onMore}
+          style={({ pressed }) => [styles.more, pressed ? { opacity: PRESSED_OPACITY } : null]}
+          testID={`follow-row-${row.username}-more`}
+        >
+          <Icon name="more" color="muted" size={20} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -91,4 +98,12 @@ const styles = StyleSheet.create({
   personLarge: { flexBasis: '100%' },
   person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: sizes.minTap },
   names: { flex: 1, gap: 1 },
+  // Tucked against the row's edge, still a full 44 pt target.
+  more: {
+    minWidth: sizes.minTap,
+    minHeight: sizes.minTap,
+    marginHorizontal: -space.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

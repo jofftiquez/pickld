@@ -23,7 +23,7 @@ export function useMute(viewerId: string | null) {
       setMuted(viewerId ?? '', authorId, muted),
     onSettled: () =>
       Promise.all(
-        ['profile', 'feed', 'momentsFeed', 'feedAuthors', 'feedDays'].map((key) =>
+        ['profile', 'mutes', 'feed', 'momentsFeed', 'feedAuthors', 'feedDays'].map((key) =>
           queryClient.invalidateQueries({ queryKey: [key] }),
         ),
       ),

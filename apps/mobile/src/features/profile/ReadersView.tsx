@@ -17,6 +17,7 @@ import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
 
 import { FollowRow } from './FollowRow';
 import { compactCount, type ProfileRow } from './profileModel';
+import { ReaderSheet } from './ReaderSheet';
 import { RequestsCard } from './RequestsCard';
 import type { FollowList, FollowListRow } from './useFollowList';
 import type { ReaderRequest } from './useReaderRequests';
@@ -41,6 +42,11 @@ export type ReadersViewProps = {
   onOpenProfile: (username: string) => void;
   onToggleReading: (row: FollowListRow) => void;
   onRemoveReader: (row: FollowListRow) => void;
+  /** Your own Readers list: who you've muted (0151), for the ··· sheet's Mute or Unmute. */
+  mutedIds?: ReadonlySet<string>;
+  onToggleMute?: (row: FollowListRow, muted: boolean) => void;
+  /** Opens the Block confirmation for this reader. */
+  onBlockReader?: (row: FollowListRow) => void;
   /** Your own Readers list: people waiting for your approval (0176). Empty or undefined shows no card. */
   requests?: ReaderRequest[];
   requestsBusy?: boolean;
@@ -54,8 +60,8 @@ export type ReadersViewProps = {
 /**
  * Readers & authors (Readers; FR-SOC-09, FR-SOC-07): the person's username, a switch between their readers
  * and authors with counts, a search field and a card of rows with Read / Read back / Reading. On your own
- * Readers list, people waiting for your approval come first with Approve and Decline (0176), and long press a
- * row to remove that reader.
+ * Readers list, people waiting for your approval come first with Approve and Decline (0176), and each row's ···
+ * opens Mute, Remove reader and Block (ReaderSheet), so they're one tap away.
  */
 export function ReadersView({
   profile,
@@ -73,6 +79,9 @@ export function ReadersView({
   onOpenProfile,
   onToggleReading,
   onRemoveReader,
+  mutedIds,
+  onToggleMute,
+  onBlockReader,
   requests = [],
   requestsBusy = false,
   onAnswerRequest,
@@ -82,6 +91,10 @@ export function ReadersView({
 }: ReadersViewProps) {
   const { t } = useTranslation();
   const [removing, setRemoving] = useState<FollowListRow | null>(null);
+  // The reader whose ··· was tapped; kept after the sheet closes so it doesn't empty while sliding away.
+  const [options, setOptions] = useState<FollowListRow | null>(null);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsMuted = options !== null && (mutedIds?.has(options.id) ?? false);
   const isOwner = profile?.id === viewerId;
   const countLabel = (n: number) => {
     const c = compactCount(n, locale);
@@ -188,7 +201,14 @@ export function ReadersView({
                   divider={i < rows.length - 1}
                   onOpen={() => onOpenProfile(row.username)}
                   onToggleReading={() => onToggleReading(row)}
-                  onRemove={isOwner && list === 'readers' ? () => setRemoving(row) : undefined}
+                  onMore={
+                    isOwner && list === 'readers'
+                      ? () => {
+                          setOptions(row);
+                          setOptionsOpen(true);
+                        }
+                      : undefined
+                  }
                   disabled={busy}
                 />
               ))}
@@ -196,11 +216,27 @@ export function ReadersView({
           )}
           {isOwner && list === 'readers' && rows !== undefined && rows.length > 0 ? (
             <Text style={[textStyle('label', '500'), styles.centerText, { color: colors.muted }]}>
-              {t('readers.removeTip')}
+              {t('readers.whoSees')}
             </Text>
           ) : null}
         </ScrollView>
       )}
+      <ReaderSheet
+        visible={optionsOpen}
+        reader={{
+          name: options?.display_name ?? '',
+          reading: (options?.is_following ?? false) && onToggleMute !== undefined,
+          muted: optionsMuted,
+        }}
+        onClose={() => setOptionsOpen(false)}
+        onToggleMute={() => {
+          if (options) onToggleMute?.(options, !optionsMuted);
+        }}
+        onRemove={() => setRemoving(options)}
+        onBlock={() => {
+          if (options) onBlockReader?.(options);
+        }}
+      />
       <Dialog
         visible={removing !== null}
         onClose={() => setRemoving(null)}
