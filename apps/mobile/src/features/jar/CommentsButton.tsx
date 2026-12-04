@@ -25,7 +25,7 @@ export function CommentsButton({ count, height, onPress, plain = false, testID }
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('jarPage.comments', { count })}
+      accessibilityLabel={count > 0 ? t('jarPage.comments', { count }) : t('jarPage.comment')}
       accessibilityHint={t('jarPage.openComments')}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
@@ -35,7 +35,8 @@ export function CommentsButton({ count, height, onPress, plain = false, testID }
       testID={testID}
     >
       <Icon name="comment" color="ink" size={plain ? 24 : 16} />
-      <Text style={[textStyle('bodyMedium', '600'), { color: colors.ink }]}>{count}</Text>
+      {/* No "0": just the icon until the first comment. */}
+      {count > 0 ? <Text style={[textStyle('bodyMedium', '600'), { color: colors.ink }]}>{count}</Text> : null}
     </Pressable>
   );
 }

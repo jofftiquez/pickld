@@ -144,6 +144,17 @@ describe('JarPageView', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
+  it('a new jar shows the heart and comment icons with no "0" next to them', async () => {
+    await setup({ data: { ...daleJar, jar: { ...daleJar.jar, like_count: 0, comment_count: 0 } } });
+    const like = screen.getByRole('button', { name: 'Like' });
+    const comment = screen.getByRole('button', { name: 'Comment' });
+    expect(within(like).queryByText('0')).toBeNull();
+    expect(within(comment).queryByText('0')).toBeNull();
+    // The first like brings the number back.
+    await setup({ data: { ...daleJar, jar: { ...daleJar.jar, like_count: 1, comment_count: 0 } } });
+    expect(within(screen.getByRole('button', { name: '1 like' })).getByText('1')).toBeTruthy();
+  });
+
   it('lets the owner share their jar', async () => {
     const { onShare, onBack } = await setup({ data: { ...daleJar, viewerId: 'dale-id' } });
     await fireEvent.press(screen.getByRole('button', { name: 'Share jar' }));

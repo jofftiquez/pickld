@@ -17,7 +17,7 @@ export type LikeButtonProps = {
   /** Pill height: 44 on the Jar page bar, 46 in Moment detail's sheet, 40 on Pack preview. */
   height: number;
   onPress: () => void;
-  /** Hide like counts (calm controls): the heart without the number. */
+  /** Hide like counts (calm controls): the heart without the number. A count of 0 never shows either. */
   hideCount?: boolean;
   /** No pill: a larger heart and its count on the page, as in the Moments timeline's action row. */
   plain?: boolean;
@@ -42,10 +42,12 @@ export function LikeButton({
   const [pressed, setPressed] = useState(false);
   const reduceMotion = useReducedMotion();
   const heart = usePop(liked, HEART_POP_FROM);
+  // A "0" reads like a scoreboard nobody has scored on yet: just the heart until someone likes it.
+  const showCount = !hideCount && count > 0;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={hideCount ? t('jarPage.like') : t('jarPage.likes', { count })}
+      accessibilityLabel={showCount ? t('jarPage.likes', { count }) : t('jarPage.like')}
       accessibilityHint={liked ? t('jarPage.unlikeHint') : t('jarPage.likeHint')}
       accessibilityState={{ selected: liked }}
       onPress={() => {
@@ -61,7 +63,7 @@ export function LikeButton({
       <Animated.View style={heart} testID={liked ? `like-heart-${reduceMotion ? 'fade' : 'pop'}` : 'like-heart'}>
         <Icon name="heart" color="brandText" size={plain ? 24 : 16} filled={liked} />
       </Animated.View>
-      {hideCount ? null : <Text style={[textStyle('bodyMedium', '700'), { color: colors.brandText }]}>{count}</Text>}
+      {showCount ? <Text style={[textStyle('bodyMedium', '700'), { color: colors.brandText }]}>{count}</Text> : null}
     </Pressable>
   );
 }

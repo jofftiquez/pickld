@@ -56,10 +56,12 @@ export function JarCard({
   // Published: likes and the time go on their own line under who sees it, in the text column, instead of
   // a third line under the jar that said who sees it again. Two pieces, so at large sizes the time wraps
   // whole under the likes.
-  // Hide like counts (calm controls) leaves just the time.
+  // Hide like counts (calm controls), or no likes yet, leaves just the time.
   const hideLikes = useHideLikeCounts();
   const likes =
-    published && !hideLikes ? t('today.likesDot', { likes: t('today.likes', { count: published.likeCount }) }) : null;
+    published && published.likeCount > 0 && !hideLikes
+      ? t('today.likesDot', { likes: t('today.likes', { count: published.likeCount }) })
+      : null;
   const publishedAt = published ? t('today.publishedAt', { time: published.time }) : null;
   const publishedLine = publishedAt === null ? null : likes === null ? publishedAt : `${likes} ${publishedAt}`;
   const lines = (

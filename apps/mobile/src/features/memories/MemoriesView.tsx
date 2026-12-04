@@ -177,7 +177,8 @@ function RecapCard({
   const empty = recap.momentCount === 0;
   const parts = [
     t('memories.recapMoments', { count: recap.momentCount }),
-    t('memories.recapFull', { count: recap.fullDays }),
+    // Only stats above 0: "0 full days" reads like a score.
+    ...(recap.fullDays > 0 ? [t('memories.recapFull', { count: recap.fullDays })] : []),
     ...(recap.topSlot ? [t('memories.recapTag', { tag: t(`slots.${recap.topSlot}`) })] : []),
   ];
   const first = recap.photos[0];
