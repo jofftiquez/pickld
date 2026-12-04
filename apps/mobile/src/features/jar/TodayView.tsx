@@ -8,7 +8,6 @@ import { DayStepper, type DayStepperProps } from '@/features/days/DayStepper';
 import { PastDayTag } from '@/features/days/PastDayTag';
 import { MomentCover } from '@/features/moment/MomentCover';
 import { opensPreview } from '@/features/moment/momentPreview';
-import { StickerPackTile } from '@/features/stickers/StickerPackTile';
 import { hasVisibleEdits } from '@/features/moment/momentRender';
 import { formatShortDate, formatTime } from '@/lib/format';
 import { currentSlot } from '@/lib/jars';
@@ -94,17 +93,6 @@ export type TodayViewProps = {
   poppingSlots?: ReadonlySet<Slot>;
   /** The jar was just published (D-58; `usePublishCelebration`): confetti and the lid closing on the card. */
   celebratePublish?: boolean;
-  /**
-   * Today's sticker pack (`useFeaturedPack`): the 9th tile, ending the 3×3 grid. Never shown on a past day.
-   * `mine` (the user owns every pack on sale) turns it into My stickers, opening `onOpenStickers` like the header.
-   */
-  featuredPack?: {
-    slug: string;
-    name: string;
-    stickers: readonly { asset: string; label: string }[];
-    mine?: boolean;
-  } | null;
-  onOpenPack?: (slug: string) => void;
   /** Previous day / Next day in the header, and swiping right or left on the page (Joff); missing turns both off. */
   step?: Omit<DayStepperProps, 'locale'> | null;
   /** A first-time guide tip (FR-ONB-10), between the jar card and the grid. */
@@ -168,8 +156,6 @@ export function TodayView({
   day = null,
   poppingSlots,
   celebratePublish = false,
-  featuredPack = null,
-  onOpenPack,
   step = null,
   guideTip = null,
   dayLine = null,
@@ -177,18 +163,10 @@ export function TodayView({
 }: TodayViewProps) {
   const { t } = useTranslation();
   const count = momentCount(tiles);
-  // Three 3:4 tiles to a row, so a Fit-framed photo shows whole. On Today the sticker pack tile fills the
-  // ninth cell (My stickers once the user owns every pack); otherwise the last row keeps empty cells so its
-  // tiles stay the same width.
-  const openPack = featuredPack?.mine
-    ? onOpenStickers
-    : featuredPack && onOpenPack
-      ? () => onOpenPack(featuredPack.slug)
-      : undefined;
-  const pack = !day && featuredPack && openPack ? featuredPack : null;
-  const cells: (GridTile | 'pack')[] = pack ? [...tiles, 'pack'] : [...tiles];
-  const rows: (GridTile | 'pack')[][] = [];
-  for (let i = 0; i < cells.length; i += COLUMNS) rows.push(cells.slice(i, i + COLUMNS));
+  // Three 3:4 tiles to a row, so a Fit-framed photo shows whole; the last row keeps an empty cell so its tiles
+  // stay the same width.
+  const rows: GridTile[][] = [];
+  for (let i = 0; i < tiles.length; i += COLUMNS) rows.push(tiles.slice(i, i + COLUMNS));
   // Content scrolls under the floating tab bar; this keeps the last row clear of it. The day page is a stack
   // screen without the tab bar.
   const tabBarClearance = useTabBarClearance();
@@ -299,19 +277,6 @@ export function TodayView({
             {rows.map((row, r) => (
               <View key={r} style={styles.gridRow}>
                 {row.map((tile) => {
-                  if (tile === 'pack') {
-                    return pack && openPack ? (
-                      <View key="pack" style={styles.cell}>
-                        <StickerPackTile
-                          slug={pack.slug}
-                          name={pack.name}
-                          stickers={pack.stickers}
-                          mine={pack.mine}
-                          onPress={openPack}
-                        />
-                      </View>
-                    ) : null;
-                  }
                   const capturable = tile.state === 'empty' || tile.state === 'now';
                   const { queueId, momentId } = tile;
                   const openable = tile.state === 'checking' || tile.state === 'removed';

@@ -40,12 +40,12 @@ async function setup(over: Partial<StickerShopViewProps> = {}) {
 }
 
 describe('StickerShopView', () => {
-  it('shows the seasonal banner with its price and last day on sale, and opens its preview', async () => {
+  it('shows the seasonal pack with its price and last day on sale, and opens its preview', async () => {
     const props = await setup();
     const banner = screen.getByTestId('sticker-shop-seasonal-christmas-2026');
     expect(within(banner).getByText('Christmas pack')).toBeTruthy();
     // On sale until the first instant of Jan 1 in Manila, so the last day is Dec 31.
-    expect(within(banner).getByText('Limited · until Dec 31')).toBeTruthy();
+    expect(within(banner).getByText('In the shop through Dec 31')).toBeTruthy();
     expect(within(banner).getByText('Simbang Gabi, Noche Buena, aguinaldo')).toBeTruthy();
     expect(within(banner).getByText('₱49')).toBeTruthy();
     await fireEvent.press(banner);

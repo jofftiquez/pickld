@@ -1,8 +1,6 @@
-# FR-ONB-10 and FR-STK-07: How Pickld works from Settings (five pages, Done), Help › Show tips again (the Moments
-# tip shows once and Got it closes it), and Today's ninth tile as My stickers once every pack is owned.
-# Needs the seed data and dale signed in, plus, on local Supabase only, every pack owned:
-#   insert into owned_packs (user_id, pack_id, source) select p.id, s.id, 'earned' from profiles p, sticker_packs s
-#     where p.username = 'dale' on conflict do nothing;
+# FR-ONB-10: How Pickld works from Settings (five pages, Done) and Help › Show tips again (the Moments tip shows
+# once and Got it closes it).
+# Needs the seed data and dale signed in:
 #   maestro test apps/mobile/.maestro/guide.yaml
 appId: com.teamops.apps.Pickld
 ---
@@ -11,23 +9,6 @@ appId: com.teamops.apps.Pickld
     visible:
       id: tab-today
     timeout: 60000
-
-# ---------------------------------------------------------------- My stickers tile
-- scrollUntilVisible:
-    element:
-      id: today-stickers-tile
-    direction: DOWN
-    timeout: 20000
-- assertNotVisible:
-    id: today-pack-tile
-- takeScreenshot: Today-my-stickers-tile-ios
-- tapOn:
-    id: today-stickers-tile
-- extendedWaitUntil:
-    visible:
-      id: my-stickers
-    timeout: 20000
-- takeScreenshot: Stickers-mine-ios
 
 # ---------------------------------------------------------------- How Pickld works
 - openLink: pickld://settings

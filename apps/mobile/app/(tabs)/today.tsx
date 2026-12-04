@@ -13,7 +13,6 @@ import { TimeZoneBanner } from '@/features/jar/TimeZoneBanner';
 import { TodayView } from '@/features/jar/TodayView';
 import { GuideTip } from '@/features/guide/GuideTip';
 import { useGuideTip } from '@/features/guide/useGuideTip';
-import { useFeaturedPack } from '@/features/stickers/featuredPack';
 import { retryUpload } from '@/features/jar/retryUpload';
 import { openTodayJar, useRollover } from '@/features/jar/rollover';
 import { buildTodayGrid, holdsSlot, offlineBannerCount } from '@/features/jar/todayGrid';
@@ -35,7 +34,7 @@ import { JarVisibilitySheet } from '@/features/publish/JarVisibilitySheet';
 import { usePublishCelebration } from '@/features/publish/publishCelebration';
 import { PublishError, publishJar, type Visibility } from '@/features/publish/publishJar';
 import { useIsOffline } from '@/lib/connectivity';
-import { addDays, currentSlot, localHourIn } from '@/lib/jars';
+import { addDays, currentSlot } from '@/lib/jars';
 import { getSupabase } from '@/lib/supabase';
 import { useScreenFocused } from '@/lib/useScreenFocused';
 
@@ -63,8 +62,6 @@ export default function TodayScreen() {
   const tz = phoneTimeZone();
   // Offline the persisted cache answers; a cached jar whose day has ended shows as the new, empty day.
   const jar = openTodayJar(jarData, now);
-  // The pack tile follows the jar's own clock (it changes every few hours); `now` ticks each minute.
-  const featuredPack = useFeaturedPack(jar?.jar?.localDate ?? localDate, localHourIn(now, jar?.jar?.tz ?? tz));
   const offline = useIsOffline();
   const zone = useTimeZoneBanner({ userId, jar: jar?.jar ?? null, previousTz: jar?.previousTz });
   const { t } = useTranslation();
@@ -217,11 +214,6 @@ export default function TodayScreen() {
         }}
         poppingSlots={poppingSlots}
         celebratePublish={celebratePublish}
-        featuredPack={featuredPack}
-        // The shop goes under the pack (the anchor, stickers/_layout), so back from the pack lands in the shop.
-        onOpenPack={(slug) =>
-          router.push({ pathname: '/stickers/pack/[slug]', params: { slug } }, { withAnchor: true })
-        }
         // Previous day (‹ or a swipe right) opens the day before this jar's date, in its own zone (Joff); there is
         // no next day. `via: 'step'` fades the day page in, so it doesn't slide in against the swipe.
         step={{

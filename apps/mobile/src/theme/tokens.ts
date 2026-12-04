@@ -75,7 +75,7 @@ export const colors = {
   cropOutline: 'rgba(255,255,255,0.9)', // crop frame outline
   storyRingNew: '#d9e88a', // light end of the green ring around an author with a new jar (Feed); starts at brand
   storyRingSeen: '#d9dcd3', // grey ring around an author with nothing new (Feed)
-  notifyDot: '#d4451f', // unread dot on the bell (Feed)
+  notifyDot: '#565e50', // unread dot on the bell (Today): muted grey, not red (calm by default); 6.6:1 on white
   unreadDot: '#e5262c', // red dot on a tab with something new (Moments, Jars, Discover); 4.5:1 on white (D-157)
   cropGrid: 'rgba(255,255,255,0.4)', // rule-of-thirds lines inside the crop frame
   // The calm streak's jar (0194): a sprout grows out of a Pickld jar with a face, then flowers.
@@ -628,20 +628,6 @@ export const stickerTool = {
     valentines: '#f6dcd9',
   } as Record<string, string>,
   packTintDefault: '#f0f2ec',
-  // The sticker pack tile ending Today's grid: the pack's tint inside a white die-cut edge, tilted a little,
-  // with its top-right corner folded over to show the white backing.
-  packTile: {
-    edge: 4,
-    fold: 24,
-    foldRadius: 6,
-    tilt: -1.5,
-    // A pack with no tint of its own: the shop's grey default is too close to the page for a card.
-    tint: '#e6f1d3',
-    foldLight: '#ffffff',
-    foldMid: '#f2f3ef',
-    foldDark: '#d6d9cf',
-    foldShadow: 'rgba(17,20,13,0.14)',
-  },
   // "New: Christmas pack · ₱49 · Shop" above the grid (FR-STK-06): ink text, "Shop" in brown (8:1 on it).
   shopBanner: '#fbeccd',
   shopBannerLink: '#6b4b10',
@@ -651,18 +637,15 @@ export const stickerTool = {
   stamp: { ring: 0.025, inset: 0.07, border: 0.05, radius: 0.16, text: 0.3, padding: 0.2 },
 } as const;
 
-// Sticker shop (StickerShop, FR-STK-06): the seasonal banner (white text 7:1 on its red), pack cards with a
+// Sticker shop (StickerShop, FR-STK-06): the seasonal pack's card (on white, no sale colours), pack cards with a
 // tinted art well, and the price pill (white on brand, the primary-button pairing by decision).
 export const stickerShop = {
-  seasonal: '#a01d14',
-  seasonalEyebrow: '#ffd6d2',
-  seasonalText: '#ffe3e0',
   bannerHeight: 150,
   bannerRadius: 24,
   cardWidth: 150,
   cardArtHeight: 120,
   cardRadius: 18,
-  bannerSampleHeight: 42, // sticker art on the seasonal banner (the PNG's height, shadow margin included)
+  bannerSampleHeight: 42, // sticker art on the seasonal pack's card (the PNG's height, shadow margin included)
   searchHeight: 46,
   ownedTint: '#e6f1d3', // art well behind packs the user has (Yours)
   // Pack preview (PackPreview): the tinted cover with the pack's stickers, large (D-81).
