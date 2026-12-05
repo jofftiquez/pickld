@@ -529,6 +529,8 @@
     "useCurrentHint": "Fills in the town your phone is in. You can change the words",
     "looking": "Finding your town…",
     "denied": "Location is off for Pickld. Type the place instead, or turn it on in Settings.",
+    "openSettings": "Open Settings",
+    "openSettingsHint": "Opens Pickld in your phone’s settings to turn on location",
     "failed": "Couldn’t find your town. Type the place instead.",
     "photoFailed": "Couldn’t find the town for this photo. Type the place instead.",
     "colors": "Place color",
@@ -1766,7 +1768,7 @@
     },
     "permissions": {
       "title": "A few permissions",
-      "body": "So you can capture moments the second they happen.",
+      "body": "So you can capture moments the second they happen. Your phone asks for each one next, and you can change them any time in Settings.",
       "camera": "Camera",
       "cameraBody": "To take photos for your moments.",
       "photos": "Photos",
@@ -1775,14 +1777,12 @@
       "notificationsBody": "So your {{times}} nudges arrive.",
       "notificationsBodyNoTimes": "So your nudges arrive.",
       "and": "and",
-      "allow": "Allow",
-      "allowLabel": "Allow {{name}}",
       "allowed": "Allowed",
       "allowedLabel": "{{name}} allowed",
       "settings": "Settings",
       "settingsLabel": "Turn on {{name}} in Settings",
-      "continue": "Continue",
-      "later": "Maybe later"
+      "off": "Off for Pickld. You can turn it on in Settings.",
+      "continue": "Continue"
     },
     "friends": {
       "title": "Find your people",

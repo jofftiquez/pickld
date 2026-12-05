@@ -2,7 +2,7 @@
 import 'react-native-gesture-handler/jestSetup';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { Pressable, Text } from 'react-native';
+import { Linking, Pressable, Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { editsSchema, type Edits, type Place } from '../edits';
@@ -141,9 +141,13 @@ describe('PlacePanel', () => {
     await render(<Harness lookUp={() => Promise.resolve(result)} />);
     await fireEvent.press(useCurrent());
     expect(screen.getByRole('alert')).toHaveTextContent(/Location is off for Pickld/);
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Settings' }));
+    expect(openSettings).toHaveBeenCalledTimes(1);
     result = { kind: 'failed' };
     await fireEvent.press(useCurrent());
     expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t find your town. Type the place instead.');
+    expect(screen.queryByRole('button', { name: 'Open Settings' })).toBeNull();
     expect(edits().overlays).toEqual([]);
   });
 

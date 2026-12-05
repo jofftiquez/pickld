@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { PillButton } from '@/components/PillButton';
 import { TextField } from '@/components/TextField';
@@ -147,13 +147,26 @@ export function PlacePanel({
       </View>
       {problem ? (
         <Text
-          style={[textStyle('bodySmall'), styles.problem]}
+          // Location turned off is a choice, not an error: a quiet note with the way to Settings under it.
+          style={[textStyle('bodySmall'), problem === 'denied' ? styles.note : styles.problem]}
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
           testID={`place-${problem}`}
         >
           {t(`editPlace.${problem}`)}
         </Text>
+      ) : null}
+      {problem === 'denied' ? (
+        <View style={styles.row}>
+          <PillButton
+            label={t('editPlace.openSettings')}
+            accessibilityHint={t('editPlace.openSettingsHint')}
+            onPress={() => void Linking.openSettings()}
+            icon="settings"
+            variant="subtle"
+            testID="place-open-settings"
+          />
+        </View>
       ) : null}
       <View style={styles.colorRow} accessibilityLabel={t('editPlace.colors')} testID="place-colors">
         <Text style={[textStyle('label'), styles.label]} importantForAccessibility="no" accessibilityElementsHidden>

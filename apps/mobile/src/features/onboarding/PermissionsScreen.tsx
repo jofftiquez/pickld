@@ -25,9 +25,11 @@ import { nextSetupRoute, saveSetupStep } from './setupFlow';
 const clock = (minutes: number) => formatTime(new Date(Date.UTC(2000, 0, 1, 0, minutes)), 'UTC');
 
 /**
- * Permissions: reads each state on open without asking; a system prompt shows only when its Allow is tapped.
- * Continue and Maybe later both move on, and Maybe later never prompts. Allowing notifications saves the
- * push token; Today schedules the reminders on its next open.
+ * Permissions: reads each state on open without asking. Continue, the only way forward, always goes on to
+ * the system prompts, one after another for each permission not yet decided, then moves on whatever the
+ * answers (App Review 5.1.1(iv): no Allow or Not now on a message before the prompt). A permission turned
+ * off for good gets a Settings link instead. Allowing notifications saves the push token; Today schedules
+ * the reminders on its next open.
  */
 export function PermissionsScreen({ api = expoPermissionApi }: { api?: PermissionApi }) {
   const router = useRouter();
@@ -61,26 +63,31 @@ export function PermissionsScreen({ api = expoPermissionApi }: { api?: Permissio
     };
   }, [api]);
 
-  const onAllow = async (kind: PermissionKind) => {
-    if (states[kind] === 'blocked') {
-      void Linking.openSettings();
-      return;
-    }
-    const state = await api.request(kind).catch((): PermissionState => 'ask');
-    setStates((s) => ({ ...s, [kind]: state }));
-    if (kind === 'notifications') track('notification_opt_in', { granted: state === 'granted' });
-    if (kind === 'notifications' && state === 'granted' && userId) {
-      void registerPushToken(userId).catch(() => undefined);
-    }
-  };
+  const [asking, setAsking] = useState(false);
 
-  const goNext = async () => {
-    if (!userId) return;
-    track('signup_step_completed', { step: 'permissions' });
-    const next = nextSetupRoute('/setup/permissions');
-    await saveSetupStep(userId, next);
-    if (next) router.push(next);
-    else resetTo(router, '/');
+  const onContinue = async () => {
+    if (!userId || asking) return;
+    setAsking(true);
+    try {
+      // One prompt at a time, in the cards' order; a state still being read is asked too (the system skips
+      // the prompt for one already decided).
+      for (const kind of PERMISSIONS) {
+        if (states[kind] === 'granted' || states[kind] === 'blocked') continue;
+        const state = await api.request(kind).catch((): PermissionState => 'ask');
+        setStates((s) => ({ ...s, [kind]: state }));
+        if (kind === 'notifications') {
+          track('notification_opt_in', { granted: state === 'granted' });
+          if (state === 'granted') void registerPushToken(userId).catch(() => undefined);
+        }
+      }
+      track('signup_step_completed', { step: 'permissions' });
+      const next = nextSetupRoute('/setup/permissions');
+      await saveSetupStep(userId, next);
+      if (next) router.push(next);
+      else resetTo(router, '/');
+    } finally {
+      setAsking(false);
+    }
   };
 
   return (
@@ -88,9 +95,9 @@ export function PermissionsScreen({ api = expoPermissionApi }: { api?: Permissio
       insets={insets}
       states={states}
       times={times}
-      onAllow={(kind) => void onAllow(kind)}
-      onContinue={() => void goNext()}
-      onLater={() => void goNext()}
+      asking={asking}
+      onContinue={() => void onContinue()}
+      onOpenSettings={() => void Linking.openSettings()}
       onBack={router.canGoBack() ? () => router.back() : undefined}
     />
   );
