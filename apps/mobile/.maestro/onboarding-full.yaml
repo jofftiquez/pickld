@@ -185,26 +185,29 @@ appId: com.teamops.apps.Pickld
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: Permissions-ios
-# iOS keeps the notification grant across reinstalls, so the prompt only shows on a fresh Simulator.
+# Continue is the only button and always goes on to the system prompts (App Review 5.1.1(iv)): Photos,
+# then Notifications. iOS keeps the notification grant across reinstalls, so that prompt only shows on a
+# fresh Simulator.
+- tapOn:
+    id: permissions-continue
 - runFlow:
     when:
-      visible:
-        id: permission-notifications-allow
+      visible: Allow Full Access
     commands:
-      - tapOn:
-          id: permission-notifications-allow
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: PermissionsPhotosPrompt-ios
+      - tapOn: Allow Full Access
+- runFlow:
+    when:
+      visible: Allow
+    commands:
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: PermissionsPrompt-ios
       - tapOn:
           text: Allow
           index: 0
-- extendedWaitUntil:
-    visible:
-      id: permission-notifications-allowed
-    timeout: 10000
-- tapOn:
-    id: permissions-continue
 # M4-08: Find friends. Contacts are hashed on the phone; Mika's address-book email differs in case.
 - extendedWaitUntil:
     visible:

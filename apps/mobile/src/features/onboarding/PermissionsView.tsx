@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/Card';
@@ -7,7 +7,6 @@ import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RoundIconButton } from '@/components/RoundIconButton';
-import { hitSlopFor } from '@/lib/hitSlop';
 import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, radius, sizes, space } from '@/theme/tokens';
 import { useLargeText } from '@/lib/useLargeText';
@@ -23,14 +22,29 @@ export type PermissionsViewProps = {
   states: Record<PermissionKind, PermissionState | null>;
   /** The enabled reminder times, already formatted ("8:30 AM"), earliest first. */
   times: readonly string[];
-  onAllow: (kind: PermissionKind) => void;
+  /** The system prompts are up, one after another, after Continue. */
+  asking?: boolean;
+  /** Continue: the only way on, always through the system prompts for the permissions not yet decided. */
   onContinue: () => void;
-  onLater: () => void;
+  /** A permission turned off for good: only the phone's Settings can turn it back on. */
+  onOpenSettings: () => void;
   onBack?: () => void;
 };
 
-/** Permissions (FR-ONB-05): one reason card each for Camera, Photos and Notifications. */
-export function PermissionsView({ insets, states, times, onAllow, onContinue, onLater, onBack }: PermissionsViewProps) {
+/**
+ * Permissions (FR-ONB-05): one reason card each for Camera, Photos and Notifications, then Continue, which
+ * opens the system prompts. No Allow or Not now on the cards (App Review 5.1.1(iv)): a card shows Allowed
+ * once granted, or a calm note and a Settings link once turned off.
+ */
+export function PermissionsView({
+  insets,
+  states,
+  times,
+  asking = false,
+  onContinue,
+  onOpenSettings,
+  onBack,
+}: PermissionsViewProps) {
   const { t } = useTranslation();
   const large = useLargeText();
   const timeList =
@@ -81,7 +95,9 @@ export function PermissionsView({ insets, states, times, onAllow, onContinue, on
               </View>
               <View style={[styles.text, large && styles.textLarge]}>
                 <Text style={[textStyle('cardTitle'), { color: colors.ink }]}>{name}</Text>
-                <Text style={[textStyle('bodySmall'), { color: colors.inkSoft }]}>{reason[kind]}</Text>
+                <Text style={[textStyle('bodySmall'), { color: colors.inkSoft }]} testID={`permission-${kind}-reason`}>
+                  {state === 'blocked' ? t('setup.permissions.off') : reason[kind]}
+                </Text>
               </View>
               {state === 'granted' ? (
                 <View
@@ -95,34 +111,25 @@ export function PermissionsView({ insets, states, times, onAllow, onContinue, on
                     {t('setup.permissions.allowed')}
                   </Text>
                 </View>
-              ) : state === null ? null : (
+              ) : state === 'blocked' ? (
                 <PillButton
-                  label={state === 'ask' ? t('setup.permissions.allow') : t('setup.permissions.settings')}
-                  accessibilityLabel={
-                    state === 'ask'
-                      ? t('setup.permissions.allowLabel', { name })
-                      : t('setup.permissions.settingsLabel', { name })
-                  }
-                  variant={state === 'ask' ? 'primary' : 'subtle'}
-                  onPress={() => onAllow(kind)}
-                  testID={`permission-${kind}-allow`}
+                  label={t('setup.permissions.settings')}
+                  accessibilityLabel={t('setup.permissions.settingsLabel', { name })}
+                  variant="subtle"
+                  onPress={onOpenSettings}
+                  testID={`permission-${kind}-settings`}
                 />
-              )}
+              ) : null}
             </Card>
           );
         })}
         <View style={styles.spacer} />
-        <PrimaryButton label={t('setup.permissions.continue')} onPress={onContinue} testID="permissions-continue" />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('setup.permissions.later')}
-          onPress={onLater}
-          hitSlop={hitSlopFor(undefined, 24)}
-          style={styles.later}
-          testID="permissions-later"
-        >
-          <Text style={[textStyle('bodyMedium', '700'), { color: colors.muted }]}>{t('setup.permissions.later')}</Text>
-        </Pressable>
+        <PrimaryButton
+          label={t('setup.permissions.continue')}
+          onPress={onContinue}
+          disabled={asking}
+          testID="permissions-continue"
+        />
       </ScrollView>
     </View>
   );
@@ -149,5 +156,4 @@ const styles = StyleSheet.create({
   textLarge: { flexBasis: '100%' },
   allowed: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   spacer: { flex: 1, minHeight: space.md },
-  later: { alignItems: 'center', paddingVertical: space.xs },
 });

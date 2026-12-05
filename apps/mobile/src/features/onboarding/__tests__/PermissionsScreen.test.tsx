@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import { track } from '@/lib/analytics';
 import { useAuthStore } from '@/lib/authStore';
@@ -69,15 +70,21 @@ describe('Permissions (FR-ONB-05)', () => {
     useAuthStore.getState().setSession({ user: { id: 'u-1' } } as Session);
   });
 
-  it('Maybe later shows no system prompt and moves on', async () => {
-    const { api, requested } = fakeApi('ask', 'granted');
+  it('Continue is the only button: it asks for each permission in order, then moves on whatever the answers', async () => {
+    const { api, requested } = fakeApi('ask', 'blocked');
     await renderScreen(api);
-    await act(async () => fireEvent.press(screen.getByTestId('permissions-later')));
-    expect(requested).toEqual([]);
+    expect(screen.queryByText('Allow')).toBeNull();
+    expect(screen.queryByText('Maybe later')).toBeNull();
+    expect(screen.queryByText(/not now/i)).toBeNull();
+    await act(async () => fireEvent.press(screen.getByTestId('permissions-continue')));
+    expect(requested).toEqual(['camera', 'photos', 'notifications']);
     expect(mockRegister).not.toHaveBeenCalled();
     expect(mockSaveStep).toHaveBeenCalledWith('u-1', '/setup/friends');
     expect(mockPush).toHaveBeenCalledWith('/setup/friends');
-    expect(jest.mocked(track).mock.calls).toEqual([['signup_step_completed', { step: 'permissions' }]]);
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ['notification_opt_in', { granted: false }],
+      ['signup_step_completed', { step: 'permissions' }],
+    ]);
   });
 
   it('Notifications names the enabled reminder times in order', async () => {
@@ -85,28 +92,33 @@ describe('Permissions (FR-ONB-05)', () => {
     expect(screen.getByText('So your 8:30 AM and 8:00 PM nudges arrive.')).toBeTruthy();
   });
 
-  it('each Allow asks only for its own permission; allowed notifications save the push token', async () => {
-    const { api, requested } = fakeApi('ask', 'granted');
-    await renderScreen(api);
-    await act(async () => fireEvent.press(screen.getByTestId('permission-notifications-allow')));
-    expect(requested).toEqual(['notifications']);
-    expect(screen.getByTestId('permission-notifications-allowed')).toBeTruthy();
-    expect(screen.getByTestId('permission-camera-allow')).toBeTruthy();
+  it('allowed notifications save the push token', async () => {
+    await renderScreen(fakeApi('ask', 'granted').api);
+    await act(async () => fireEvent.press(screen.getByTestId('permissions-continue')));
     expect(mockRegister).toHaveBeenCalledWith('u-1');
-    expect(jest.mocked(track).mock.calls).toEqual([['notification_opt_in', { granted: true }]]);
+    expect(jest.mocked(track).mock.calls[0]).toEqual(['notification_opt_in', { granted: true }]);
   });
 
-  it('a refused notifications prompt is an opt-in of false; Camera’s prompt sends nothing', async () => {
-    const { api } = fakeApi('ask', 'blocked');
+  it('a permission turned off is never asked: a calm note and a Settings link instead', async () => {
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    const api: PermissionApi = {
+      read: async (kind) => (kind === 'camera' ? 'blocked' : kind === 'photos' ? 'granted' : 'ask'),
+      request: jest.fn(async () => 'granted' as const),
+    };
     await renderScreen(api);
-    await act(async () => fireEvent.press(screen.getByTestId('permission-camera-allow')));
-    await act(async () => fireEvent.press(screen.getByTestId('permission-notifications-allow')));
-    expect(jest.mocked(track).mock.calls).toEqual([['notification_opt_in', { granted: false }]]);
+    expect(screen.getByTestId('permission-camera-reason')).toHaveTextContent(
+      'Off for Pickld. You can turn it on in Settings.',
+    );
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Turn on Camera in Settings' })));
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    await act(async () => fireEvent.press(screen.getByTestId('permissions-continue')));
+    expect(jest.mocked(api.request).mock.calls).toEqual([['notifications']]);
+    expect(mockPush).toHaveBeenCalledWith('/setup/friends');
   });
 
   it('a permission already allowed shows Allowed and no button', async () => {
     await renderScreen(fakeApi('granted', 'granted').api);
     expect(screen.getByTestId('permission-camera-allowed')).toBeTruthy();
-    expect(screen.queryByTestId('permission-camera-allow')).toBeNull();
+    expect(screen.queryByTestId('permission-camera-settings')).toBeNull();
   });
 });
