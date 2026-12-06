@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
@@ -22,12 +23,10 @@ import { Icon } from '@/components/Icon';
 import { KeyboardAvoidingView } from '@/components/KeyboardAvoidingView';
 import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
-import type { Edits } from '@/features/edit/edits';
-import type { StampMoment } from '@/features/edit/stickers/stamps';
-import { MentionCaption } from '@/features/moment/MentionCaption';
 import type { MomentTag } from '@/features/moment/momentTags';
-import { describedLabel } from '@/features/moment/momentRender';
-import { MomentView } from '@/features/moment/MomentView';
+import { MomentFeedCard } from '@/features/moments/MomentFeedCard';
+import type { FeedMoment } from '@/features/moments/momentsModel';
+import { PhotoZoomContext, usePhotoZoomHost } from '@/features/moments/PhotoZoom';
 import type { AvatarUrls } from '@/lib/avatars';
 import { hitSlopFor } from '@/lib/hitSlop';
 import { textStyle } from '@/theme/text';
@@ -36,23 +35,15 @@ import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
 import { CommentItem } from './CommentItem';
 import { COMMENT_MAX, COUNTER_FROM, sendable, type ThreadComment, type ThreadEntry } from './commentsModel';
 
-/** The moment a moment's page is about: drawn whole above its comments (#4; the moment page). */
+/** The moment a moment's page is about, drawn above its comments as the standard post (MomentFeedCard). */
 export type CommentsMoment = {
-  /** The full photo (or the thumbnail if that's all that was signed); null shows the placeholder. */
-  uri: string | null;
-  edits: Edits;
-  /** What its auto stamps show; null shows their art. */
-  stamp: StampMoment | null;
-  /** "#morning" */
-  slot: string;
-  /** "11:00 AM · Fri, Dec 4", already formatted in the jar's zone; null when unknown. */
-  when: string | null;
-  authorName: string;
-  authorUsername: string | null;
-  authorAvatarUrl?: string | null;
-  caption: string | null;
-  /** Tags the viewer may see: their @names link in the caption. */
+  /** The timeline's post row, without comment previews: the whole thread is under it. */
+  post: FeedMoment;
+  /** The author's signed avatar; initials without it. */
+  avatarUrl: string | null;
+  /** Tags the viewer may see: their @names and mention stickers link. */
   tags: readonly MomentTag[];
+  onToggleLike: () => void;
 };
 
 export type CommentsViewProps = {
@@ -68,6 +59,8 @@ export type CommentsViewProps = {
   failed: boolean;
   /** The jar isn't available to this viewer. */
   unavailable: boolean;
+  /** The viewer, so their own moment gets Liked by and their Only me moment the lock. */
+  viewerId?: string | null;
   /** The viewer's name, for the avatar beside the input. */
   myName: string | null;
   /** The viewer's signed avatar, beside the input. */
@@ -91,7 +84,9 @@ export type CommentsViewProps = {
 
 /**
  * One thread (Comments; FR-SOC-06): a jar's own, or one moment's (D-51). A moment's thread is the moment page:
- * the whole moment, its author and caption, then the comments, scrolling together. Comments with one level of
+ * the moment as the same post as everywhere else (full width, double tap to like, pinch to zoom), then the
+ * comments, scrolling together. On this page the photo doesn't open the thread (it is right below); the comment
+ * button puts the cursor in the comment box. Comments with one level of
  * replies, an Author tag on the owner's, every name a link to its profile, and the input bar pinned above the
  * keyboard.
  */
@@ -102,6 +97,7 @@ export function CommentsView({
   thread,
   failed,
   unavailable,
+  viewerId = null,
   myName,
   myAvatarUrl = null,
   avatars = {},
@@ -121,11 +117,12 @@ export function CommentsView({
   const [replyTo, setReplyTo] = useState<ThreadComment | null>(null);
   const [deleting, setDeleting] = useState<ThreadComment | null>(null);
   const reduceMotion = useReducedMotion();
-  // Inside the side margins the comments use, and at most half the screen tall so the first comments show under it;
-  // MomentView scales the 3:4 photo to this width.
-  const window = useWindowDimensions();
-  const photoWidth = Math.max(0, Math.min(window.width - 2 * space.xl, (window.height * 0.5 * 3) / 4));
+  // The post's photo nearly edge to edge, as in the timeline and the moment viewer.
+  const { width } = useWindowDimensions();
+  const photoWidth = Math.max(0, width - 2 * space.sm);
+  const zoom = usePhotoZoomHost();
   const list = useRef<ScrollViewInstance>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const focused = useRef(false);
   const body = sendable(draft);
   const left = COMMENT_MAX - draft.length;
@@ -154,51 +151,30 @@ export function CommentsView({
   const threadBody = (entries: ThreadEntry[]) =>
     entries.length === 0 ? (
       <Text style={[textStyle('body'), styles.center, styles.empty]} testID="comments-empty">
-        {moment ? t('comments.emptyMoment', { name: moment.authorName.split(' ')[0] }) : t('comments.empty')}
+        {moment
+          ? t('comments.emptyMoment', { name: moment.post.author_display_name.split(' ')[0] })
+          : t('comments.empty')}
       </Text>
     ) : (
       <View style={styles.card} testID="comments-card">
         {entries.map((c) => [item(c, false), ...c.replies.map((r) => item(r, true))])}
       </View>
     );
-  const momentHeader = (m: CommentsMoment) => (
+  const momentPost = (m: CommentsMoment) => (
     <View style={styles.moment} testID="comments-moment">
-      <View style={styles.momentAuthor}>
-        <Avatar name={m.authorName} uri={m.authorAvatarUrl ?? null} size="feed" decorative />
-        <View style={styles.momentAuthorText}>
-          <Text
-            style={[textStyle('bodySmall', '700'), { color: colors.ink }]}
-            onPress={
-              m.authorUsername && onOpenProfile ? () => m.authorUsername && onOpenProfile(m.authorUsername) : undefined
-            }
-            accessibilityRole={m.authorUsername && onOpenProfile ? 'link' : undefined}
-            testID="comments-moment-author"
-          >
-            {m.authorName}
-          </Text>
-          <Text style={[textStyle('label', '500'), { color: colors.muted }]} numberOfLines={1}>
-            {m.when ?? m.slot}
-          </Text>
-        </View>
-      </View>
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={describedLabel(t('moment.photo', { slot: m.slot }), m.edits, t)}
-        style={styles.momentPhoto}
-        testID="comments-moment-photo"
-      >
-        <MomentView uri={m.uri} edits={m.edits} width={photoWidth} stamp={m.stamp} accessible={false} />
-      </View>
-      {m.caption ? (
-        <MentionCaption
-          caption={m.caption}
-          tags={m.tags}
-          onOpenProfile={onOpenProfile}
-          style={[textStyle('momentCaption'), { color: colors.ink }]}
-          testID="comments-moment-caption"
-        />
-      ) : null}
+      <MomentFeedCard
+        moment={m.post}
+        photoWidth={photoWidth}
+        viewerId={viewerId}
+        avatarUrl={m.avatarUrl}
+        onToggleLike={m.onToggleLike}
+        onOpenComments={() => input.current?.focus()}
+        inThread
+        onOpenProfile={onOpenProfile ? () => onOpenProfile(m.post.author_username) : undefined}
+        onOpenCommenter={onOpenProfile}
+        tags={m.tags}
+        onOpenTag={onOpenProfile}
+      />
     </View>
   );
   const keepEnd = () => {
@@ -206,141 +182,148 @@ export function CommentsView({
   };
 
   return (
-    <KeyboardAvoidingView style={styles.screen} testID="comments">
-      <ScreenToolbar
-        topInset={insets.top}
-        back={{ accessibilityLabel: t('comments.back'), onPress: onBack, testID: 'comments-back' }}
-        // A moment's page is titled by its moment ("Mika’s #whoamiwith"); a jar's thread is Comments.
-        title={moment && jarTitle !== null ? jarTitle : t('comments.title')}
-        subtitle={
-          jarTitle !== null && !moment ? (
-            <Text
-              style={[textStyle('label', '500'), { color: colors.muted }]}
-              numberOfLines={1}
-              testID="comments-subtitle"
-            >
-              {/* No "· 0" before the first comment, as on the like and comment buttons. */}
-              {count ? t('comments.subtitle', { title: jarTitle, count }) : jarTitle}
-            </Text>
-          ) : undefined
-        }
-      />
+    // The post's taps and pinch need a gesture root; the app has none above its screens.
+    <GestureHandlerRootView style={styles.screen}>
+      <PhotoZoomContext.Provider value={zoom.api}>
+        <KeyboardAvoidingView style={styles.screen} testID="comments">
+          <ScreenToolbar
+            topInset={insets.top}
+            back={{ accessibilityLabel: t('comments.back'), onPress: onBack, testID: 'comments-back' }}
+            title={t('comments.title')}
+            subtitle={
+              jarTitle !== null && !moment ? (
+                <Text
+                  style={[textStyle('label', '500'), { color: colors.muted }]}
+                  numberOfLines={1}
+                  testID="comments-subtitle"
+                >
+                  {/* No "· 0" before the first comment, as on the like and comment buttons. */}
+                  {count ? t('comments.subtitle', { title: jarTitle, count }) : jarTitle}
+                </Text>
+              ) : undefined
+            }
+          />
 
-      {unavailable ? (
-        <View style={styles.message}>
-          <Text style={[textStyle('body'), styles.center, { color: colors.muted }]} testID="comments-unavailable">
-            {t('jarPage.unavailableTitle')}
-          </Text>
-        </View>
-      ) : failed ? (
-        <View style={styles.message}>
-          <Text style={[textStyle('body'), styles.center, { color: colors.muted }]}>{t('comments.failed')}</Text>
-          <SecondaryButton label={t('jarPage.retry')} onPress={onRetry} testID="comments-retry" />
-        </View>
-      ) : thread === undefined ? (
-        <View style={styles.message}>
-          <ActivityIndicator color={colors.muted} accessibilityLabel={t('comments.loading')} />
-        </View>
-      ) : (
-        // While the composer is focused the list keeps its end in view, so the keyboard (which shrinks the list)
-        // and a new comment never hide the newest comments.
-        <ScrollView
-          ref={list}
-          contentContainerStyle={styles.list}
-          keyboardShouldPersistTaps="handled"
-          onLayout={keepEnd}
-          onContentSizeChange={keepEnd}
-          testID="comments-list"
-        >
-          {moment ? momentHeader(moment) : null}
-          {threadBody(thread)}
-        </ScrollView>
-      )}
-
-      {!unavailable ? (
-        <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
-          {replyTo ? (
-            <View style={styles.replying} testID="comments-replying">
-              <Text style={[textStyle('label', '500'), styles.replyingText]} numberOfLines={1}>
-                {t('comments.replying', { name: replyTo.author?.display_name ?? t('comments.someone') })}
+          {unavailable ? (
+            <View style={styles.message}>
+              <Text style={[textStyle('body'), styles.center, { color: colors.muted }]} testID="comments-unavailable">
+                {t('jarPage.unavailableTitle')}
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('comments.cancelReply')}
-                hitSlop={hitSlopFor(sizes.lockBadge, sizes.lockBadge)}
-                onPress={() => setReplyTo(null)}
-                testID="comments-cancel-reply"
-              >
-                <Icon name="close" color="muted" size={16} />
-              </Pressable>
+            </View>
+          ) : failed ? (
+            <View style={styles.message}>
+              <Text style={[textStyle('body'), styles.center, { color: colors.muted }]}>{t('comments.failed')}</Text>
+              <SecondaryButton label={t('jarPage.retry')} onPress={onRetry} testID="comments-retry" />
+            </View>
+          ) : thread === undefined ? (
+            <View style={styles.message}>
+              <ActivityIndicator color={colors.muted} accessibilityLabel={t('comments.loading')} />
+            </View>
+          ) : (
+            // While the composer is focused the list keeps its end in view, so the keyboard (which shrinks the list)
+            // and a new comment never hide the newest comments.
+            <ScrollView
+              ref={list}
+              contentContainerStyle={[styles.list, moment ? styles.momentList : null]}
+              scrollEnabled={!zoom.zooming}
+              keyboardShouldPersistTaps="handled"
+              onLayout={keepEnd}
+              onContentSizeChange={keepEnd}
+              testID="comments-list"
+            >
+              {moment ? momentPost(moment) : null}
+              <View style={moment ? styles.momentThread : null}>{threadBody(thread)}</View>
+            </ScrollView>
+          )}
+
+          {!unavailable ? (
+            <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+              {replyTo ? (
+                <View style={styles.replying} testID="comments-replying">
+                  <Text style={[textStyle('label', '500'), styles.replyingText]} numberOfLines={1}>
+                    {t('comments.replying', { name: replyTo.author?.display_name ?? t('comments.someone') })}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('comments.cancelReply')}
+                    hitSlop={hitSlopFor(sizes.lockBadge, sizes.lockBadge)}
+                    onPress={() => setReplyTo(null)}
+                    testID="comments-cancel-reply"
+                  >
+                    <Icon name="close" color="muted" size={16} />
+                  </Pressable>
+                </View>
+              ) : null}
+              {sendFailed ? (
+                <Text style={[textStyle('label', '500'), { color: colors.danger }]} testID="comments-send-failed">
+                  {t('comments.sendFailed')}
+                </Text>
+              ) : null}
+              <View style={styles.inputRow}>
+                <Avatar name={myName ?? ''} uri={myAvatarUrl} size="feed" decorative />
+                <TextInput
+                  ref={input}
+                  value={draft}
+                  onChangeText={setDraft}
+                  onFocus={() => {
+                    focused.current = true;
+                    keepEnd();
+                  }}
+                  onBlur={() => {
+                    focused.current = false;
+                  }}
+                  placeholder={replyTo ? t('comments.replyPlaceholder') : t('comments.placeholder')}
+                  placeholderTextColor={colors.muted}
+                  accessibilityLabel={replyTo ? t('comments.replyPlaceholder') : t('comments.placeholder')}
+                  maxLength={COMMENT_MAX}
+                  multiline
+                  style={[textStyle('bodyMedium', '400'), styles.input]}
+                  testID="comments-input"
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('comments.send')}
+                  accessibilityState={{ disabled: body === null || isSending }}
+                  disabled={body === null || isSending}
+                  onPress={() => void send()}
+                  style={[styles.send, body === null || isSending ? styles.sendDisabled : null]}
+                  testID="comments-send"
+                >
+                  {isSending ? (
+                    <ActivityIndicator color={colors.surface} />
+                  ) : (
+                    <Icon name="send" color="surface" size={16} />
+                  )}
+                </Pressable>
+              </View>
+              {left <= COUNTER_FROM ? (
+                <Text style={[textStyle('caption', '500'), styles.counter]} testID="comments-counter">
+                  {t('comments.left', { count: left })}
+                </Text>
+              ) : null}
             </View>
           ) : null}
-          {sendFailed ? (
-            <Text style={[textStyle('label', '500'), { color: colors.danger }]} testID="comments-send-failed">
-              {t('comments.sendFailed')}
-            </Text>
-          ) : null}
-          <View style={styles.inputRow}>
-            <Avatar name={myName ?? ''} uri={myAvatarUrl} size="feed" decorative />
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              onFocus={() => {
-                focused.current = true;
-                keepEnd();
-              }}
-              onBlur={() => {
-                focused.current = false;
-              }}
-              placeholder={replyTo ? t('comments.replyPlaceholder') : t('comments.placeholder')}
-              placeholderTextColor={colors.muted}
-              accessibilityLabel={replyTo ? t('comments.replyPlaceholder') : t('comments.placeholder')}
-              maxLength={COMMENT_MAX}
-              multiline
-              style={[textStyle('bodyMedium', '400'), styles.input]}
-              testID="comments-input"
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('comments.send')}
-              accessibilityState={{ disabled: body === null || isSending }}
-              disabled={body === null || isSending}
-              onPress={() => void send()}
-              style={[styles.send, body === null || isSending ? styles.sendDisabled : null]}
-              testID="comments-send"
-            >
-              {isSending ? (
-                <ActivityIndicator color={colors.surface} />
-              ) : (
-                <Icon name="send" color="surface" size={16} />
-              )}
-            </Pressable>
-          </View>
-          {left <= COUNTER_FROM ? (
-            <Text style={[textStyle('caption', '500'), styles.counter]} testID="comments-counter">
-              {t('comments.left', { count: left })}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
 
-      <Dialog
-        visible={deleting !== null}
-        onClose={() => setDeleting(null)}
-        title={t('comments.deleteTitle')}
-        message={t('comments.deleteBody')}
-        testID="comments-delete-dialog"
-      >
-        <DangerButton
-          label={t('comments.delete')}
-          onPress={() => {
-            if (deleting) onDelete(deleting.id);
-            setDeleting(null);
-          }}
-          testID="comments-delete-confirm"
-        />
-      </Dialog>
-    </KeyboardAvoidingView>
+          <Dialog
+            visible={deleting !== null}
+            onClose={() => setDeleting(null)}
+            title={t('comments.deleteTitle')}
+            message={t('comments.deleteBody')}
+            testID="comments-delete-dialog"
+          >
+            <DangerButton
+              label={t('comments.delete')}
+              onPress={() => {
+                if (deleting) onDelete(deleting.id);
+                setDeleting(null);
+              }}
+              testID="comments-delete-confirm"
+            />
+          </Dialog>
+        </KeyboardAvoidingView>
+        {zoom.layer}
+      </PhotoZoomContext.Provider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -350,10 +333,10 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   list: { paddingTop: space.md, paddingHorizontal: space.xl, paddingBottom: space.lg },
   empty: { color: colors.muted, marginTop: space.xxl },
-  moment: { gap: space.md, paddingBottom: space.lg },
-  momentAuthor: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
-  momentAuthorText: { flex: 1 },
-  momentPhoto: { alignSelf: 'center', borderRadius: radius.tile, overflow: 'hidden' },
+  // A moment's page: the post spans the screen as in the timeline; the thread keeps the side margins.
+  momentList: { paddingTop: 0, paddingHorizontal: 0 },
+  moment: { paddingBottom: space.md },
+  momentThread: { paddingHorizontal: space.xl },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,

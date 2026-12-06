@@ -78,7 +78,6 @@ export function useComments(jarId: string | undefined, momentId?: string) {
     enabled: viewerId !== null && valid,
   });
   const refresh = () => {
-    // Also the moment header's count (useCommentMoment), whose key starts with the thread's.
     void queryClient.invalidateQueries({ queryKey: key });
     // The jar's and moments' comment_count (Jar page, Moment detail, feed, Discover) follow the visible comments.
     void queryClient.invalidateQueries({ queryKey: jarPageQueryKeys.jar(viewerId ?? '', jarId ?? '') });
