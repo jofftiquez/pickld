@@ -13,6 +13,9 @@ import { colors, radius, sizes, space } from '@/theme/tokens';
 export type PastDayJarCardProps = {
   count: number;
   lidColor?: string;
+  /** Layers the jar shows, while they lag `count`: on Today and the day page a moment added behind the camera pours
+   * in once the page is back in front (TodayView). Defaults to `count`. */
+  jarCount?: number;
   /** The jar is published: the lid is on and the check follows the count, as on My jars (Calendar). */
   published: boolean;
   /** A published jar's Jar page (D-153): the whole card opens it. */
@@ -31,6 +34,7 @@ export type PastDayJarCardProps = {
 export function PastDayJarCard({
   count,
   lidColor,
+  jarCount = count,
   published,
   onViewJar,
   onPublish,
@@ -43,7 +47,7 @@ export function PastDayJarCard({
   const summary = (
     <>
       <JarGraphic
-        count={count}
+        count={jarCount}
         size={sizes.pastDayJar}
         lidColor={lidColor}
         onDark

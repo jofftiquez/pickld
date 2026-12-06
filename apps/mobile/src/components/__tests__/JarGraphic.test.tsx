@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import { processColor } from 'react-native';
-import { useReducedMotion, withTiming } from 'react-native-reanimated';
+import { ReduceMotion, useReducedMotion, withTiming } from 'react-native-reanimated';
 
 import { JarGraphic, layerY } from '../JarGraphic';
 import { colors, lidColors, motion } from '@/theme/tokens';
@@ -17,7 +17,9 @@ jest.mock('react-native-reanimated', () => {
         ({ animatedProps, ...rest }: { animatedProps: object }) =>
           createElement(C, { ...rest, ...animatedProps }),
     },
-    Easing: { out: () => 'easeOut', cubic: 'cubic' },
+    Easing: { out: () => 'easeOut', cubic: 'cubic', linear: 'linear' },
+    ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
+    cancelAnimation: () => {},
     useReducedMotion: jest.fn(() => false),
     useSharedValue: (value: number) => ({ value }),
     useAnimatedProps: (fn: () => object) => fn(),
@@ -81,18 +83,30 @@ describe('JarGraphic', () => {
     expect(withTiming).not.toHaveBeenCalled();
   });
 
-  it('settles a newly added layer', async () => {
+  it('pours a newly added layer in, one steady pour per layer added', async () => {
     const view = await render(<JarGraphic count={2} />);
     await view.rerender(<JarGraphic count={3} />);
-    expect(withTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: motion.jarLayerSettle }));
+    expect(withTiming).toHaveBeenLastCalledWith(3, expect.objectContaining({ duration: motion.jarLayerPour }));
+    // Two at once (photos that synced while away) pour one after the other, at the same pace…
+    await view.rerender(<JarGraphic count={5} />);
+    expect(withTiming).toHaveBeenLastCalledWith(5, expect.objectContaining({ duration: 2 * motion.jarLayerPour }));
+    // …and more never take longer than that.
+    await view.rerender(<JarGraphic count={8} />);
+    expect(withTiming).toHaveBeenLastCalledWith(8, expect.objectContaining({ duration: 2 * motion.jarLayerPour }));
+    // Once in, every layer rests in its place.
+    expect(layers().map((l) => Number(l.props.y))).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map(layerY));
   });
 
-  it('fades the new layer in place with Reduce Motion', async () => {
+  it('fades the new layer in place with Reduce Motion, even though Reanimated skips animations then', async () => {
     jest.mocked(useReducedMotion).mockReturnValue(true);
     const view = await render(<JarGraphic count={2} />);
     await view.rerender(<JarGraphic count={3} />);
-    expect(withTiming).toHaveBeenCalledWith(1, { duration: motion.base });
-    expect(withTiming).not.toHaveBeenCalledWith(1, expect.objectContaining({ duration: motion.jarLayerSettle }));
+    expect(withTiming).toHaveBeenLastCalledWith(
+      3,
+      expect.objectContaining({ duration: motion.base, reduceMotion: ReduceMotion.Never }),
+    );
+    // It never moves.
+    expect(layers()[2]?.props).toMatchObject({ y: layerY(2), opacity: 1 });
   });
 
   it('closes the lid when the day is published (D-58)', async () => {

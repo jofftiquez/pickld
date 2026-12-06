@@ -28,28 +28,34 @@ const live = (slot: ServerMoment['slot']): ServerMoment => ({
   thumbUrl: null,
 });
 
-async function renderToday(props: { poppingSlots?: ReadonlySet<'whereami' | 'ootd'>; celebratePublish?: boolean }) {
-  await render(
-    <TodayView
-      now={new Date('2026-11-10T08:15:00+08:00')}
-      tz="Asia/Manila"
-      tiles={buildTodayGrid({
-        localDate: '2026-11-10',
-        moments: [live('whereami'), live('ootd')],
-        queue: [],
-        nowSlot: 'morning',
-      })}
-      hasAnyJar
-      displayName="Dale Cruz"
-      avatarUrl={null}
-      readerCount={3}
-      insets={{ top: 47, bottom: 34 }}
-      onCapture={jest.fn()}
-      onPublish={jest.fn()}
-      {...props}
-    />,
-  );
+type TodayProps = {
+  poppingSlots?: ReadonlySet<'whereami' | 'ootd'>;
+  celebratePublish?: boolean;
+  inFront?: boolean;
+  moments?: ServerMoment[];
+};
+
+const today = ({ moments = [live('whereami'), live('ootd')], ...props }: TodayProps) => (
+  <TodayView
+    now={new Date('2026-11-10T08:15:00+08:00')}
+    tz="Asia/Manila"
+    tiles={buildTodayGrid({ localDate: '2026-11-10', moments, queue: [], nowSlot: 'morning' })}
+    hasAnyJar
+    displayName="Dale Cruz"
+    avatarUrl={null}
+    readerCount={3}
+    insets={{ top: 47, bottom: 34 }}
+    onCapture={jest.fn()}
+    onPublish={jest.fn()}
+    {...props}
+  />
+);
+
+async function renderToday(props: TodayProps) {
+  return render(today(props));
 }
+
+const jarLayers = () => screen.queryAllByTestId('jar-layer', { includeHiddenElements: true });
 
 const confetti = () => screen.queryAllByTestId('confetti-piece', { includeHiddenElements: true });
 
@@ -79,6 +85,17 @@ describe('Today animations (D-58)', () => {
     expect(screen.getByTestId('publish-burst')).toBeTruthy();
     expect(confetti()).toHaveLength(BURST_PIECES);
     expect(screen.queryAllByTestId('confetti-piece')).toHaveLength(0);
+  });
+
+  it('a moment added behind the camera pours into the jar once Today is back in front', async () => {
+    const view = await renderToday({ moments: [live('whereami')] });
+    expect(jarLayers()).toHaveLength(1);
+    // Behind the editor the words already count it, but the jar waits, so its pour isn't missed.
+    await view.rerender(today({ inFront: false }));
+    expect(screen.getByText('2 of 8 moments')).toBeTruthy();
+    expect(jarLayers()).toHaveLength(1);
+    await view.rerender(today({ inFront: true }));
+    expect(jarLayers()).toHaveLength(2);
   });
 
   it('with Reduce Motion the tile fades in instead and the publish has no confetti', async () => {

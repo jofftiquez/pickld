@@ -96,6 +96,9 @@ export type TodayViewProps = {
   day?: { date: string; onBack: () => void; onViewJar?: () => void } | null;
   /** Slots that just filled: their tiles pop in (D-58; `useFillPops`). */
   poppingSlots?: ReadonlySet<Slot>;
+  /** The page is in front, not behind the camera or editor. The jar keeps its layers until then, so a moment added
+   * behind them pours into the jar where it can be seen, once the page is back. */
+  inFront?: boolean;
   /** The jar was just published (D-58; `usePublishCelebration`): confetti and the lid closing on the card. */
   celebratePublish?: boolean;
   /** Previous day / Next day in the header, and swiping right or left on the page (Joff); missing turns both off. */
@@ -166,6 +169,7 @@ export function TodayView({
   onOpenVisibility,
   day = null,
   poppingSlots,
+  inFront = true,
   celebratePublish = false,
   step = null,
   guideAnchor = null,
@@ -174,6 +178,9 @@ export function TodayView({
 }: TodayViewProps) {
   const { t } = useTranslation();
   const count = momentCount(tiles);
+  // Worked out while rendering (React's "adjust state when a prop changes" pattern), as in useFillPops.
+  const [jarCount, setJarCount] = useState(count);
+  if (inFront && jarCount !== count) setJarCount(count);
   // Three 3:4 tiles to a row, so a Fit-framed photo shows whole. The line for the day is the first cell (Joff),
   // so the eight slots after it fill a full 3×3. While it's being edited, and at large text where a 3:4 cell
   // can't hold it (NFR-A11Y-02), the line is a full-width row above the grid instead, and the grid's last row
@@ -265,6 +272,7 @@ export function TodayView({
             {day ? (
               <PastDayJarCard
                 count={count}
+                jarCount={jarCount}
                 lidColor={lidColor}
                 published={published !== null}
                 onViewJar={day.onViewJar}
@@ -274,6 +282,7 @@ export function TodayView({
             ) : (
               <JarCard
                 count={count}
+                jarCount={jarCount}
                 readerCount={readerCount}
                 lidColor={lidColor}
                 firstDay={hasAnyJar === false && count === 0}

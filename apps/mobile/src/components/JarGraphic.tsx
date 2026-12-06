@@ -1,8 +1,11 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
+  ReduceMotion,
+  type SharedValue,
   useAnimatedProps,
   useReducedMotion,
   useSharedValue,
@@ -25,8 +28,8 @@ export const NECK = { x: 13, y: 10, width: 22, height: 5, rx: 1.5 };
 // The shine: a round-capped vertical line on the glass's left side.
 export const HIGHLIGHT = { x: 11, top: 24, bottom: 42, width: 2.5 };
 export const STROKE_WIDTH = 2;
-// The newest layer drops from this far above its resting place.
-const SETTLE_DROP = 24;
+// A new layer pours in from just above the glass body, where the clip still hides it.
+const POUR_FROM = BODY.y - LAYER.height;
 // Publishing (D-77): the lid starts this far above the jar and drops shut.
 export const LID = { x: 10, y: 2, width: 28, height: 8, rx: 3 };
 const LID_LIFT = 10;
@@ -39,6 +42,37 @@ export const MAX_LAYERS = slots.length;
 /** Resting y of layer `i` (0 is the bottom), in viewBox units. */
 export function layerY(i: number): number {
   return LAYER.bottomY - LAYER.step * i;
+}
+
+/** Ease in and out: a pouring layer gathers speed, then slows into place without a bounce. */
+function pour(t: number): number {
+  'worklet';
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+type PouringLayerProps = { index: number; fill: string; level: SharedValue<number>; reduceMotion: boolean };
+
+/** A layer that can pour in. `level` counts the layers in, a fraction being one on its way, so several new layers
+ * pour one after another; with Reduce Motion each fades in where it rests instead. */
+function PouringLayer({ index, fill, level, reduceMotion }: PouringLayerProps) {
+  const restY = layerY(index);
+  const props = useAnimatedProps(() => {
+    // 0 before this layer starts, 1 once it has landed.
+    const shown = Math.min(1, Math.max(0, level.value - index));
+    return reduceMotion
+      ? { y: restY, opacity: shown }
+      : { y: POUR_FROM + (restY - POUR_FROM) * pour(shown), opacity: 1 };
+  });
+  return (
+    <AnimatedRect
+      testID="jar-layer"
+      x={LAYER.x}
+      width={LAYER.width}
+      height={LAYER.height}
+      fill={fill}
+      animatedProps={props}
+    />
+  );
 }
 
 export type JarGraphicProps = {
@@ -78,24 +112,30 @@ export function JarGraphic({
   const layers = Math.max(0, Math.min(MAX_LAYERS, Math.round(count)));
   const clipId = `jar-${useId().replace(/:/g, '')}`;
 
-  // 1 means the newest layer is at rest. Only a count that grows after mount animates.
-  const settle = useSharedValue(1);
+  // The layers shown, a fraction being one on its way in. Only a count that grows after mount animates: from
+  // wherever the fill is, even mid-pour, it rises at a steady pace. A smaller count shows at once.
+  const level = useSharedValue(layers);
+  // Layers below `pourFrom` were there from the start and never move, so a jar that doesn't fill (the calendar's)
+  // draws plain shapes.
+  const [pourFrom, setPourFrom] = useState(layers);
+  if (layers < pourFrom) setPourFrom(layers);
   const previous = useRef(layers);
   useEffect(() => {
     if (layers > previous.current) {
-      settle.value = 0;
-      settle.value = reduceMotion
-        ? withTiming(1, { duration: motion.base })
-        : withTiming(1, { duration: motion.jarLayerSettle, easing: Easing.out(Easing.cubic) });
+      const from = Math.min(level.value, previous.current);
+      level.value = withTiming(layers, {
+        // Several at once (photos that synced while away, or the jar loading) share at most two pours' time.
+        duration: reduceMotion ? motion.base : motion.jarLayerPour * Math.min(layers - from, 2),
+        easing: Easing.linear,
+        // Reduce Motion is handled here, as a fade in place; Reanimated would otherwise skip the fade too.
+        reduceMotion: ReduceMotion.Never,
+      });
+    } else if (layers < previous.current) {
+      cancelAnimation(level);
+      level.value = layers;
     }
     previous.current = layers;
-  }, [layers, reduceMotion, settle]);
-
-  const newestY = layerY(layers - 1);
-  const newestProps = useAnimatedProps(() => ({
-    y: reduceMotion ? newestY : newestY - SETTLE_DROP * (1 - settle.value),
-    opacity: reduceMotion ? settle.value : 1,
-  }));
+  }, [layers, level, reduceMotion]);
 
   // 1 means the lid is shut. It plays when closeLid turns true, including a graphic that mounts with it.
   const lid = useSharedValue(closeLid ? 0 : 1);
@@ -144,27 +184,21 @@ export function JarGraphic({
         </Defs>
         <Rect {...BODY} fill={onDark ? jar.glassOnDark : jar.glass} />
         <G clipPath={`url(#${clipId})`}>
-          {Array.from({ length: Math.max(0, layers - 1) }, (_, i) => (
-            <Rect
-              key={i}
-              testID="jar-layer"
-              x={LAYER.x}
-              y={layerY(i)}
-              width={LAYER.width}
-              height={LAYER.height}
-              fill={layerColor(i)}
-            />
-          ))}
-          {layers > 0 ? (
-            <AnimatedRect
-              testID="jar-layer"
-              x={LAYER.x}
-              width={LAYER.width}
-              height={LAYER.height}
-              fill={layerColor(layers - 1)}
-              animatedProps={newestProps}
-            />
-          ) : null}
+          {Array.from({ length: layers }, (_, i) =>
+            i < pourFrom ? (
+              <Rect
+                key={i}
+                testID="jar-layer"
+                x={LAYER.x}
+                y={layerY(i)}
+                width={LAYER.width}
+                height={LAYER.height}
+                fill={layerColor(i)}
+              />
+            ) : (
+              <PouringLayer key={i} index={i} fill={layerColor(i)} level={level} reduceMotion={reduceMotion} />
+            ),
+          )}
         </G>
         <Rect {...BODY} fill="none" stroke={stroke} strokeWidth={STROKE_WIDTH} />
         <Rect {...NECK} fill="none" stroke={stroke} strokeWidth={STROKE_WIDTH} />

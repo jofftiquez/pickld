@@ -227,6 +227,7 @@ export default function TodayScreen() {
           setVisibilityOpen(true);
         }}
         poppingSlots={poppingSlots}
+        inFront={focused}
         celebratePublish={celebratePublish}
         // Previous day (‹ or a swipe right) opens the day before this jar's date, in its own zone (Joff); there is
         // no next day. `via: 'step'` fades the day page in, so it doesn't slide in against the swipe.

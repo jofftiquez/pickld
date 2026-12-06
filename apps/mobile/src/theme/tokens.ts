@@ -589,7 +589,7 @@ export const filters = [
 export const motion = {
   fast: 150,
   base: 250,
-  jarLayerSettle: 450, // skip when Reduce Motion is on
+  jarLayerPour: 700, // each new jar layer pours in and settles; a fade in place (base) with Reduce Motion
   confettiFall: 900, // each confetti piece's drop (FullJar, StickerUnlock); no confetti with Reduce Motion
   confettiBurst: 4200, // the longest Publish confetti piece's flight, launch to faded out (D-132, D-133); none with Reduce Motion
   focusMarkHold: 800, // the tap to focus square stays this long between its fade in (fast) and out (base)

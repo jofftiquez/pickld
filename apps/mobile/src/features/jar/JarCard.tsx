@@ -17,6 +17,9 @@ export type JarCardProps = {
   /** Null while unknown (signed out or loading): the line then leaves the reader count out. */
   readerCount: number | null;
   lidColor?: string;
+  /** Layers the jar shows, while they lag `count`: on Today and the day page a moment added behind the camera pours
+   * in once the page is back in front (TodayView). Defaults to `count`. */
+  jarCount?: number;
   /** First day, nothing captured yet: "Your first jar" (EmptyToday) instead of the count and Publish. */
   firstDay: boolean;
   /** Opens Publish review; null disables Publish (no jar yet). */
@@ -37,6 +40,7 @@ export function JarCard({
   count,
   readerCount,
   lidColor,
+  jarCount = count,
   firstDay,
   onPublish,
   published = null,
@@ -106,7 +110,7 @@ export function JarCard({
           full width and never break mid-word or run past the card (NFR-A11Y-02). */}
       <View style={large ? styles.stack : styles.row}>
         {/* Tap the jar for a little reaction (D-131); the words and Publish keep their own taps. */}
-        <JarTapReaction count={count} published={published !== null} lidColor={lidColor} closeLid={closeLid} />
+        <JarTapReaction count={jarCount} published={published !== null} lidColor={lidColor} closeLid={closeLid} />
         {published ? (
           // The words open the visibility menu too (FR-PUB-03), like the Published chip.
           <Pressable
