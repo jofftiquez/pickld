@@ -57,6 +57,28 @@ async function setup(over: Partial<NotificationsViewProps> = {}, data: Partial<N
 }
 
 describe('NotificationsView', () => {
+  it('chips show one kind at a time; with a single kind there are none', async () => {
+    const tag = row({ id: '4', type: 'tag', actor: aya, jar_id: 'j1', moment_id: 'mo1' });
+    const comment = row({
+      id: '5',
+      type: 'comment',
+      actor: jun,
+      jar_id: 'j1',
+      comment: { body: 'Nice', jar_id: 'j1' },
+    });
+    await setup({}, { rows: [tag, comment] });
+    expect(screen.getByRole('radio', { name: 'All' }).props.accessibilityState).toEqual({ checked: true });
+    expect(screen.queryByRole('radio', { name: 'Requests' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mentions' }));
+    expect(screen.getByText(/tagged you in a moment/, withoutIcons)).toBeTruthy();
+    expect(screen.queryByText(/commented/, withoutIcons)).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'All' }));
+    expect(screen.getByText(/commented/, withoutIcons)).toBeTruthy();
+
+    await setup({}, { rows: [tag] });
+    expect(screen.queryByTestId('notifications-filters')).toBeNull();
+  });
+
   it('opens the related screen when a row is tapped', async () => {
     const props = await setup();
     await fireEvent.press(screen.getByLabelText('Unread, Aya and Jun liked your Sunday, 12m'));

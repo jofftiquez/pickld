@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
+import { Chip } from '@/components/Chip';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { PillButton } from '@/components/PillButton';
@@ -16,9 +18,11 @@ import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
 import { NotificationRow } from './NotificationRow';
 import {
   ageLabel,
+  availableFilters,
   buildSections,
   targetOf,
   type NotificationEntry,
+  type NotificationFilter,
   type NotificationTarget,
 } from './notificationsModel';
 import type { NotificationsData } from './useNotifications';
@@ -46,8 +50,9 @@ export type NotificationsViewProps = {
 };
 
 /**
- * Notifications (FR-NOT-03): a pinned reminder while the current slot is empty, then Today, This week and
- * Earlier. Likes on the same jar or moment are one row; tapping a row opens what it is about.
+ * Notifications (FR-NOT-03): a pinned reminder while the current slot is empty, chips to show one kind (when
+ * there are at least two), then Today, Yesterday, This week and Earlier. Likes on the same jar or moment are
+ * one row; tapping a row opens what it is about.
  */
 export function NotificationsView({
   data,
@@ -68,7 +73,11 @@ export function NotificationsView({
 }: NotificationsViewProps) {
   const { t } = useTranslation();
   const large = useLargeText();
-  const sections = data ? buildSections(data.rows, now, tz) : [];
+  const filters = data ? availableFilters(data.rows) : [];
+  const [picked, setPicked] = useState<NotificationFilter>('all');
+  // A kind that has gone (its last row answered or removed) falls back to everything.
+  const filter = filters.includes(picked) ? picked : 'all';
+  const sections = data ? buildSections(data.rows, now, tz, filter) : [];
   const reading = new Set(data?.reading ?? []);
 
   const ageText = (createdAt: string) => {
@@ -112,6 +121,28 @@ export function NotificationsView({
               testID="notifications-capture"
             />
           </View>
+        ) : null}
+        {filters.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('notifications.filters.label')}
+            contentContainerStyle={styles.filters}
+            style={styles.filterRow}
+            testID="notifications-filters"
+          >
+            {filters.map((f) => (
+              <Chip
+                key={f}
+                role="radio"
+                label={t(`notifications.filters.${f}`)}
+                selected={f === filter}
+                onPress={() => setPicked(f)}
+                testID={`notifications-filter-${f}`}
+              />
+            ))}
+          </ScrollView>
         ) : null}
         {data === undefined && failed ? (
           <View style={styles.message}>
@@ -194,6 +225,9 @@ function tagState(answer: 'approved' | 'declined' | undefined): 'open' | 'added'
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingTop: space.md, paddingHorizontal: space.xl, gap: space.sm + 2 },
+  // Full width under the screen's padding, so the chips scroll to the edges.
+  filterRow: { marginHorizontal: -space.xl, flexGrow: 0 },
+  filters: { paddingHorizontal: space.xl, gap: space.sm },
   reminder: {
     flexDirection: 'row',
     alignItems: 'center',

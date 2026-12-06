@@ -1,5 +1,6 @@
 // Pure logic for the Notifications screen (M3-19; FR-NOT-03): the row schema, likes on the same jar or
-// moment folded into one entry, the Today / This week / Earlier groups, and where a tap goes.
+// moment folded into one entry, the Today / Yesterday / This week / Earlier groups, the filters, and where a
+// tap goes.
 import { z } from 'zod';
 
 import { addDays } from '@/lib/jars';
@@ -58,7 +59,30 @@ export type NotificationEntry = {
   unread: boolean;
 };
 
-export type NotificationSection = { key: 'today' | 'week' | 'earlier'; entries: NotificationEntry[] };
+export type NotificationSection = { key: 'today' | 'yesterday' | 'week' | 'earlier'; entries: NotificationEntry[] };
+
+/** The chips above the list: everything, or one kind of row. */
+export const NOTIFICATION_FILTERS = ['all', 'requests', 'mentions', 'comments'] as const;
+export type NotificationFilter = (typeof NOTIFICATION_FILTERS)[number];
+
+const FILTER_TYPES: Record<Exclude<NotificationFilter, 'all'>, ReadonlySet<NotificationType>> = {
+  requests: new Set(['reader_request', 'together_request']),
+  mentions: new Set(['tag']),
+  comments: new Set(['comment', 'reply']),
+};
+
+function inFilter(type: NotificationType, filter: NotificationFilter): boolean {
+  return filter === 'all' || FILTER_TYPES[filter].has(type);
+}
+
+/**
+ * The chips worth showing: All plus each kind the list has. Fewer than two kinds and a chip would only repeat
+ * the list, so none show (an empty list).
+ */
+export function availableFilters(rows: readonly NotificationRow[]): NotificationFilter[] {
+  const kinds = NOTIFICATION_FILTERS.filter((f) => f !== 'all' && rows.some((r) => inFilter(r.type, f)));
+  return kinds.length < 2 ? [] : ['all', ...kinds];
+}
 
 /** Social rows need their actor; when RLS hides the actor (a block since) the row isn't shown. */
 const NEEDS_ACTOR: ReadonlySet<NotificationType> = new Set([
@@ -101,23 +125,31 @@ export function localDateOf(instant: Date, tz: string): string {
 function sectionOf(createdAt: string, today: string, tz: string): NotificationSection['key'] {
   const day = localDateOf(new Date(createdAt), tz);
   if (day === today) return 'today';
+  if (day === addDays(today, -1)) return 'yesterday';
   return day > addDays(today, -7) ? 'week' : 'earlier';
 }
 
 /**
- * Rows (newest first) into the screen's groups. Likes on the same jar or moment within a group fold into
- * one entry ("Aya and 12 others liked …"), placed where the newest of them is.
+ * Rows (newest first) into the screen's groups, only the kind `filter` names. Likes on the same jar or moment
+ * within a group fold into one entry ("Aya and 12 others liked …"), placed where the newest of them is.
  */
-export function buildSections(rows: NotificationRow[], now: Date, tz: string): NotificationSection[] {
+export function buildSections(
+  rows: NotificationRow[],
+  now: Date,
+  tz: string,
+  filter: NotificationFilter = 'all',
+): NotificationSection[] {
   const today = localDateOf(now, tz);
   const sections: NotificationSection[] = [
     { key: 'today', entries: [] },
+    { key: 'yesterday', entries: [] },
     { key: 'week', entries: [] },
     { key: 'earlier', entries: [] },
   ];
   const likes = new Map<string, NotificationEntry>();
   for (const row of rows) {
     if (NEEDS_ACTOR.has(row.type) && row.actor === null) continue;
+    if (!inFilter(row.type, filter)) continue;
     const section = sections.find((s) => s.key === sectionOf(row.created_at, today, tz))!;
     if (row.type === 'like') {
       const likeKey = `${section.key}:like:${row.jar_id ?? ''}:${row.moment_id ?? ''}`;
@@ -234,8 +266,9 @@ export function ageLabel(
     if (minutes < 60) return { kind: 'minutes', count: minutes };
     return { kind: 'hours', count: Math.floor(minutes / 60) };
   }
+  const section = sectionOf(createdAt, localDateOf(now, tz), tz);
   const options: Intl.DateTimeFormatOptions =
-    sectionOf(createdAt, localDateOf(now, tz), tz) === 'week'
+    section === 'yesterday' || section === 'week'
       ? { weekday: 'short', timeZone: tz }
       : { month: 'short', day: 'numeric', timeZone: tz };
   return { kind: 'date', text: new Intl.DateTimeFormat(locale, options).format(at) };

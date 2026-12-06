@@ -211,7 +211,9 @@ export function NotificationRow({
             onPress={() => onAnswer(false)}
             testID="notification-decline"
           />
+          {/* Approve and Decline weigh the same: Pickld doesn't nudge either answer. */}
           <PillButton
+            variant="subtle"
             label={t('readers.approve')}
             accessibilityLabel={t('readers.approveA11y', { name: actor.display_name })}
             accessibilityHint={t('readers.approveHint')}
@@ -224,6 +226,7 @@ export function NotificationRow({
         // Under the sentence, as on Instagram: the answer is one tap from the notification.
         <View style={styles.tagAnswer}>
           <PillButton
+            variant="subtle"
             label={t('tagAnswer.add')}
             accessibilityLabel={t('tagAnswer.addA11y', { name: actor.display_name })}
             accessibilityHint={t('tagAnswer.addHint')}

@@ -1,4 +1,11 @@
-import { ageLabel, buildSections, pushTarget, targetOf, type NotificationRow } from '../notificationsModel';
+import {
+  ageLabel,
+  availableFilters,
+  buildSections,
+  pushTarget,
+  targetOf,
+  type NotificationRow,
+} from '../notificationsModel';
 
 const TZ = 'Asia/Manila';
 // Thu 2026-11-12 15:00 in Manila.
@@ -26,17 +33,41 @@ describe('buildSections', () => {
     // 00:30 Manila on the 12th is still the 11th in UTC: it belongs to Today.
     const rows = [
       row({ id: '1', type: 'new_reader', actor: mika, created_at: '2026-11-11T16:30:00Z' }),
-      // 23:30 Manila on the 11th: This week.
+      // 23:30 Manila on the 11th: Yesterday.
       row({ id: '2', type: 'new_reader', actor: aya, created_at: '2026-11-11T15:30:00Z' }),
+      // 23:30 Manila on the 10th (two days ago): This week, not Yesterday.
+      row({ id: '4', type: 'new_reader', actor: jun, created_at: '2026-11-10T15:30:00Z' }),
       // 8 days ago: Earlier.
       row({ id: '3', type: 'full_jar', jar_id: 'j1', created_at: '2026-11-04T07:00:00Z' }),
     ];
     const sections = buildSections(rows, NOW, TZ);
     expect(sections.map((s) => [s.key, s.entries.map((e) => e.ids[0])])).toEqual([
       ['today', ['1']],
-      ['week', ['2']],
+      ['yesterday', ['2']],
+      ['week', ['4']],
       ['earlier', ['3']],
     ]);
+  });
+
+  it('a filter keeps only its kind; the chips list only kinds the rows have, and none for a single kind', () => {
+    const at = '2026-11-12T06:00:00Z';
+    const rows = [
+      row({ id: '1', type: 'tag', actor: aya, jar_id: 'j1', moment_id: 'mo1', created_at: at }),
+      row({ id: '2', type: 'reply', actor: jun, jar_id: 'j1', created_at: at }),
+      row({ id: '3', type: 'like', actor: mika, jar_id: 'j1', created_at: at }),
+      row({ id: '4', type: 'together_request', actor: mika, jar_id: 'j1', moment_id: 'mo1', created_at: at }),
+      row({ id: '5', type: 'comment', actor: aya, jar_id: 'j2', created_at: at }),
+    ];
+    const ids = (filter: Parameters<typeof buildSections>[3]) =>
+      buildSections(rows, NOW, TZ, filter).flatMap((s) => s.entries.map((e) => e.ids[0]));
+    expect(ids('mentions')).toEqual(['1']);
+    expect(ids('comments')).toEqual(['2', '5']);
+    expect(ids('requests')).toEqual(['4']);
+    expect(ids('all')).toEqual(['1', '2', '3', '4', '5']);
+    expect(availableFilters(rows)).toEqual(['all', 'requests', 'mentions', 'comments']);
+    // Likes alone have no chip of their own: All plus one kind.
+    expect(availableFilters([rows[2]!, rows[0]!])).toEqual([]);
+    expect(availableFilters([rows[0]!, rows[1]!])).toEqual(['all', 'mentions', 'comments']);
   });
 
   it('folds likes on the same jar into one entry with distinct actors, but keeps other jars and moments apart', () => {
