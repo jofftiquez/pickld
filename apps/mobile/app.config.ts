@@ -57,7 +57,7 @@ function commitCount(): string | undefined {
 const config: ExpoConfig = {
   name: localVariant ? 'Pickld Local' : 'Pickld',
   slug: 'pickld',
-  version: '4.0.4',
+  version: '4.0.5',
   orientation: 'portrait',
   scheme: 'pickld',
   userInterfaceStyle: 'light',
