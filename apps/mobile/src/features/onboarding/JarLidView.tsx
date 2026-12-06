@@ -24,7 +24,7 @@ export type JarLidViewProps = {
   onBack?: () => void;
 };
 
-/** Pick your jar (FR-ONB-04): six lid colours, Pickle by default, shown on a jar. */
+/** Pick your jar (FR-ONB-04): ten lid colours in two rows of five, Pickle by default, shown on a jar. */
 export function JarLidView({ insets, lid, busy, failed, onPick, onContinue, onBack }: JarLidViewProps) {
   const { t } = useTranslation();
   const color = lidColors[lid];
@@ -77,8 +77,8 @@ export function JarLidView({ insets, lid, busy, failed, onPick, onContinue, onBa
                 <View style={[styles.ring, selected ? styles.ringOn : null]}>
                   <View style={[styles.swatch, { backgroundColor: lidColors[name] }]} />
                 </View>
-                {/* Six names share one row under 44-point swatches: past 1.3× they ran together and pushed the
-                    last lids off screen, so they stop there like tile labels (D-37). */}
+                {/* Five names share a row under 44-point swatches: past 1.3× they ran together, so they stop
+                    there like tile labels (D-37). */}
                 <Text
                   style={[textStyle('label', selected ? '700' : '500'), { color: colors.ink }]}
                   numberOfLines={1}
@@ -131,8 +131,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     ...shadow.card,
   },
-  swatches: { flexDirection: 'row', justifyContent: 'space-between' },
-  swatchItem: { alignItems: 'center', gap: space.xs },
+  // Five to a row, so the ten lids make two even rows.
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.lg },
+  swatchItem: { width: '20%', alignItems: 'center', gap: space.xs },
   ring: { padding: 3, borderRadius: radius.tile, borderWidth: 2, borderColor: 'transparent' },
   ringOn: { borderColor: colors.ink },
   swatch: { width: sizes.lidSwatch, height: sizes.lidSwatch, borderRadius: radius.introTile },

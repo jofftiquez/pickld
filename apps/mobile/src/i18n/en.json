@@ -1359,10 +1359,14 @@
     },
     "lids": {
       "pickle": "Pickle green",
-      "mango": "Mango",
-      "ube": "Ube",
-      "sunset": "Sunset",
+      "lagoon": "Lagoon",
       "sky": "Sky",
+      "ube": "Ube",
+      "guava": "Guava pink",
+      "chili": "Chili red",
+      "sunset": "Sunset",
+      "mango": "Mango",
+      "cocoa": "Cocoa",
       "ink": "Ink"
     },
     "errors": {
@@ -1781,10 +1785,14 @@
       "failed": "Couldn’t save your lid. Check your connection and try again.",
       "names": {
         "pickle": "Pickle",
-        "mango": "Mango",
-        "ube": "Ube",
-        "sunset": "Sunset",
+        "lagoon": "Lagoon",
         "sky": "Sky",
+        "ube": "Ube",
+        "guava": "Guava",
+        "chili": "Chili",
+        "sunset": "Sunset",
+        "mango": "Mango",
+        "cocoa": "Cocoa",
         "ink": "Ink"
       }
     },

@@ -228,21 +228,23 @@ export function EditProfileView({
             <Text style={[textStyle('label'), { color: colors.muted }]}>{t('editProfile.lid')}</Text>
             <View style={styles.lidRow} accessibilityRole="radiogroup" accessibilityLabel={t('editProfile.lid')}>
               <JarGraphic count={3} size={sizes.lidJar} lidColor={form.lidColor} decorative />
-              {(Object.entries(lidColors) as [keyof typeof lidColors, string][]).map(([name, color]) => {
-                const selected = form.lidColor === color;
-                return (
-                  <Pressable
-                    key={name}
-                    accessibilityRole="radio"
-                    accessibilityLabel={t(`editProfile.lids.${name}`)}
-                    accessibilityState={{ selected, checked: selected }}
-                    hitSlop={hitSlopFor(sizes.lidChoice, sizes.lidChoice)}
-                    onPress={() => onChange({ lidColor: color })}
-                    style={[styles.lidChoice, { backgroundColor: color }, selected ? styles.lidSelected : null]}
-                    testID={`edit-profile-lid-${name}`}
-                  />
-                );
-              })}
+              <View style={styles.lidChoices}>
+                {(Object.entries(lidColors) as [keyof typeof lidColors, string][]).map(([name, color]) => {
+                  const selected = form.lidColor === color;
+                  return (
+                    <Pressable
+                      key={name}
+                      accessibilityRole="radio"
+                      accessibilityLabel={t(`editProfile.lids.${name}`)}
+                      accessibilityState={{ selected, checked: selected }}
+                      hitSlop={hitSlopFor(sizes.lidChoice, sizes.lidChoice)}
+                      onPress={() => onChange({ lidColor: color })}
+                      style={[styles.lidChoice, { backgroundColor: color }, selected ? styles.lidSelected : null]}
+                      testID={`edit-profile-lid-${name}`}
+                    />
+                  );
+                })}
+              </View>
             </View>
           </View>
           {saveError ? (
@@ -293,6 +295,13 @@ const styles = StyleSheet.create({
   usernameField: { gap: space.xs },
   lidSection: { gap: space.sm },
   lidRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
+  // Ten lids in two rows of five beside the jar.
+  lidChoices: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm + 2,
+    width: sizes.lidChoice * 5 + (space.sm + 2) * 4,
+  },
   lidChoice: { width: sizes.lidChoice, height: sizes.lidChoice, borderRadius: radius.lidChoice },
   lidSelected: { borderWidth: sizes.lidRing, borderColor: colors.ink },
 });
