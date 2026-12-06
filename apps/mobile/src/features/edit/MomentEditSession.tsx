@@ -7,7 +7,10 @@ import type { EditableMoment } from '@/features/moment/useEditableMoment';
 import { getSupabase } from '@/lib/supabase';
 import { showToast } from '@/lib/toast';
 
+import { useAccountSettings } from '@/features/settings/useSettings';
+
 import { EditSession } from './EditSession';
+import { NearbyPlacesProvider } from './place/nearbyPlaces';
 
 export type MomentEditSessionProps = {
   moment: EditableMoment;
@@ -25,23 +28,27 @@ export type MomentEditSessionProps = {
 export function MomentEditSession({ moment, userId, focusCaption, insets, onLeave }: MomentEditSessionProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  // Exact places only for adults, once the account is known (nearbyPlaces.ts).
+  const nearbyAllowed = useAccountSettings(userId, true).data?.minor === false;
   return (
-    <EditSession
-      photoUri={moment.photoUrl}
-      slot={moment.slot}
-      shotAt={new Date(moment.shotAt)}
-      tz={moment.tz}
-      initial={moment}
-      saveLabel={t('edit.done')}
-      focusCaption={focusCaption}
-      insets={insets}
-      onLeave={onLeave}
-      onSave={async (input) => {
-        await saveMomentEdits(getSupabase(), { kind: 'server', momentId: moment.id, jarId: moment.jarId }, input);
-        void queryClient.invalidateQueries({ queryKey: ['jar', userId] });
-        void queryClient.invalidateQueries({ queryKey: ['day', userId] });
-        showToast('changesSaved');
-      }}
-    />
+    <NearbyPlacesProvider value={nearbyAllowed}>
+      <EditSession
+        photoUri={moment.photoUrl}
+        slot={moment.slot}
+        shotAt={new Date(moment.shotAt)}
+        tz={moment.tz}
+        initial={moment}
+        saveLabel={t('edit.done')}
+        focusCaption={focusCaption}
+        insets={insets}
+        onLeave={onLeave}
+        onSave={async (input) => {
+          await saveMomentEdits(getSupabase(), { kind: 'server', momentId: moment.id, jarId: moment.jarId }, input);
+          void queryClient.invalidateQueries({ queryKey: ['jar', userId] });
+          void queryClient.invalidateQueries({ queryKey: ['day', userId] });
+          showToast('changesSaved');
+        }}
+      />
+    </NearbyPlacesProvider>
   );
 }

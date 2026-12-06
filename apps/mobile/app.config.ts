@@ -18,7 +18,7 @@ const en = JSON.parse(readFileSync(join(__dirname, 'src/i18n/en.json'), 'utf8'))
   gallery: { permissionDescription: string };
   contacts: { permissionDescription: string };
   mediaLibrary: { savePermissionDescription: string };
-  location: { permissionDescription: string };
+  location: { permissionDescription: string; preciseDescription: string };
   widgets: {
     todayName: string;
     todayDescription: string;
@@ -170,15 +170,16 @@ const config: ExpoConfig = {
         ],
       },
     ],
-    // The Place sticker's "Use where I am" (Place tool): while using the app only, approximate by default,
-    // never in the background, no motion. The phone turns the fix into a town name; only that name is saved.
+    // The Place sticker's "Use where I am" and "Places near you" (Place tool): while using the app only,
+    // approximate by default, never in the background, no motion. Only the words on the sticker are saved.
     [
       'expo-location',
       {
         locationWhenInUsePermission: en.location.permissionDescription,
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
-        locationFullAccuracyPermission: false,
+        // Places near you (iOS) asks for precise location once, for that search only (nearbyPlaces.ts).
+        locationFullAccuracyPermission: en.location.preciseDescription,
         motionUsagePermission: false,
         isIosReducedAccuracyByDefault: true,
         isIosBackgroundLocationEnabled: false,

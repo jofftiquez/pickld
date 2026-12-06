@@ -533,6 +533,17 @@
     "photoFailed": "Couldn’t find the town for this photo. Type the place instead.",
     "colors": "Place color",
     "privacy": "Only the words on the sticker are saved. Pickld never saves a location.",
+    "nearby": "Places near you",
+    "nearbyHint": "Lists places around you, such as restaurants and cafés, to put one on the sticker",
+    "nearbyPhoto": "Places where this was taken",
+    "nearbyPhotoHint": "Lists places around where this photo was taken, to put one on the sticker",
+    "lookingPlaces": "Finding places…",
+    "nearbyList": "Places nearby",
+    "nearbyItem": "{{name}}, {{area}}",
+    "nearbyItemHint": "Puts this place on the sticker. You can change the words",
+    "nearbyNone": "No places found nearby. Type the place instead.",
+    "nearbyFailed": "Couldn’t look up places nearby. Type the place instead.",
+    "imprecise": "Places near you need Precise Location. Type the place instead, or turn it on in Settings.",
     "overlayLabel": "Place: {{text}}"
   },
   "editMention": {
@@ -2404,7 +2415,8 @@
     "keepAllConfirm": "Keep all"
   },
   "location": {
-    "permissionDescription": "Pickld uses your location only when you tap Use where I am, to fill in your town on a place sticker. Your location is never saved."
+    "permissionDescription": "Pickld uses your location only when you tap Use where I am or Places near you, to put your town or a nearby place on a place sticker. Your location is never saved.",
+    "preciseDescription": "Precise location lets Pickld list the places right around you, such as the restaurant you’re in. Only the name you pick goes on the sticker."
   },
   "whatsNew": {
     "title": "What’s new",

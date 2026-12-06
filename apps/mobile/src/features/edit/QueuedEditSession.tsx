@@ -18,6 +18,9 @@ import type { PreparedPhoto } from '@/lib/image/pipeline';
 import type { Visibility } from '@/lib/visibility';
 
 import { EditSession } from './EditSession';
+import { NearbyPlacesProvider } from './place/nearbyPlaces';
+import { useAccountSettings } from '@/features/settings/useSettings';
+import { useAuthStore } from '@/lib/authStore';
 import { forgetPhotoPlace, PhotoPlaceProvider, photoPlaceFor } from './place/photoPlace';
 
 export const queueItemQueryKey = (id: number) => ['queueItem', id] as const;
@@ -135,42 +138,54 @@ export function QueuedEditSession({ item, focusCaption, insets, onLeave, onAdded
 
   // A picked or shared photo's own coordinates, kept in memory only, for the Place tool (photoPlace.ts).
   const [photoPlace] = useState(() => photoPlaceFor(item.id));
+  // Exact places only for adults, once the account is known (nearbyPlaces.ts).
+  const nearbyAllowed =
+    useAccountSettings(
+      useAuthStore((s) => s.session?.user.id ?? null),
+      true,
+    ).data?.minor === false;
 
   return (
     <PhotoPlaceProvider value={photoPlace}>
-      <EditSession
-        photoUri={item.photoUri}
-        // Rotate, Flip and Crop work on the prepared 3:4 photo: off for the moment a just-taken one is prepared.
-        // A photo framed by Fit keeps only Flip: Rotate and a re-crop would cut its frame away.
-        photoTools={{ ready: item.prepared, framed: item.crop?.fit !== undefined, onCrop: (uri) => void openCrop(uri) }}
-        slot={item.slot}
-        shotAt={new Date(item.capturedAt ?? item.createdAt)}
-        tz={item.tz}
-        // D-156: a photo going into a past day's jar names that day, not its own shot date or Today.
-        forDay={pastDayLabel(item.localDate, new Date(), item.tz)}
-        initial={{ ...item, visibility: item.visibility ?? ownerDefault ?? 'readers' }}
-        saveLabel={isNew ? t('edit.addToSlot', { slot: t(`slots.${item.slot}`) }) : t('edit.done')}
-        focusCaption={focusCaption}
-        insets={insets}
-        onLeave={onLeave}
-        onAdded={isNew && onAdded ? () => onAdded(item.localDate, item.tz) : undefined}
-        onBack={onBack && (() => void back(onBack))}
-        unfinished={isNew ? { saveDraft, discard } : undefined}
-        onSave={async (input, photo) => {
-          // Without `draft`, a draft is finished here and uploads.
-          const saved = photo
-            ? await saveEdits(item.id, input, { photoUri: photo.full.uri, thumbUri: photo.thumb.uri })
-            : await saveEdits(item.id, input);
-          added(input.visibility);
-          forgetPhotoPlace(item.id);
-          // Reopening the editor starts from what was saved, not a cached copy from before.
-          queryClient.setQueryData(queueItemQueryKey(item.id), saved);
-          void requestUploads();
-          showToast(isNew ? (offline ? 'momentSavedOffline' : 'momentAdded') : 'changesSaved', {
-            slot: t(`slots.${item.slot}`),
-          });
-        }}
-      />
+      <NearbyPlacesProvider value={nearbyAllowed}>
+        <EditSession
+          photoUri={item.photoUri}
+          // Rotate, Flip and Crop work on the prepared 3:4 photo: off for the moment a just-taken one is prepared.
+          // A photo framed by Fit keeps only Flip: Rotate and a re-crop would cut its frame away.
+          photoTools={{
+            ready: item.prepared,
+            framed: item.crop?.fit !== undefined,
+            onCrop: (uri) => void openCrop(uri),
+          }}
+          slot={item.slot}
+          shotAt={new Date(item.capturedAt ?? item.createdAt)}
+          tz={item.tz}
+          // D-156: a photo going into a past day's jar names that day, not its own shot date or Today.
+          forDay={pastDayLabel(item.localDate, new Date(), item.tz)}
+          initial={{ ...item, visibility: item.visibility ?? ownerDefault ?? 'readers' }}
+          saveLabel={isNew ? t('edit.addToSlot', { slot: t(`slots.${item.slot}`) }) : t('edit.done')}
+          focusCaption={focusCaption}
+          insets={insets}
+          onLeave={onLeave}
+          onAdded={isNew && onAdded ? () => onAdded(item.localDate, item.tz) : undefined}
+          onBack={onBack && (() => void back(onBack))}
+          unfinished={isNew ? { saveDraft, discard } : undefined}
+          onSave={async (input, photo) => {
+            // Without `draft`, a draft is finished here and uploads.
+            const saved = photo
+              ? await saveEdits(item.id, input, { photoUri: photo.full.uri, thumbUri: photo.thumb.uri })
+              : await saveEdits(item.id, input);
+            added(input.visibility);
+            forgetPhotoPlace(item.id);
+            // Reopening the editor starts from what was saved, not a cached copy from before.
+            queryClient.setQueryData(queueItemQueryKey(item.id), saved);
+            void requestUploads();
+            showToast(isNew ? (offline ? 'momentSavedOffline' : 'momentAdded') : 'changesSaved', {
+              slot: t(`slots.${item.slot}`),
+            });
+          }}
+        />
+      </NearbyPlacesProvider>
     </PhotoPlaceProvider>
   );
 }
