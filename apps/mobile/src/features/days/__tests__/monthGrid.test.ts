@@ -111,6 +111,18 @@ describe('buildMonthGrid', () => {
     expect(grid.find((d) => d.day === 8)?.jar).toMatchObject({ moment_count: 0 });
     expect(grid.filter((d) => d.jar).map((d) => d.day)).toEqual([6, 8]);
   });
+
+  it('gives a day its jar’s cover only when the jar has moments', () => {
+    const rows = [jar('2026-11-06', 3), jar('2026-11-07', 2), jar('2026-11-08', 0)];
+    const covers = { 'j-2026-11-06': 'https://p/6.jpg', 'j-2026-11-08': 'https://p/8.jpg' };
+    const grid = days(buildMonthGrid({ month: '2026-11', today: '2026-11-09', jars: rows, covers }).weeks);
+    const cover = (day: number) => grid.find((d) => d.day === day)?.coverUrl;
+    expect(cover(6)).toBe('https://p/6.jpg');
+    // No signed cover yet, an empty jar, and a day without a jar.
+    expect(cover(7)).toBeNull();
+    expect(cover(8)).toBeNull();
+    expect(cover(5)).toBeNull();
+  });
 });
 
 describe('floorMonth, earliestMonth and monthsBetween (D-141)', () => {

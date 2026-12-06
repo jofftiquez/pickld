@@ -46,6 +46,7 @@ export const colors = {
   ringTrack: 'rgba(255,255,255,0.3)', // unfilled part of the upload ring
   textShadow: 'rgba(0,0,0,0.4)', // labels drawn straight on photos
   dayCellEmpty: '#eef0ea', // a past day on the calendar, and Not published rows without a photo (Calendar)
+  dayCellPhotoScrim: 'rgba(10,12,8,0.25)', // light dim over a day's cover photo, under its white day number (Calendar)
   dayFuture: '#6f7568', // future day numbers (Calendar); 4.8:1 on white
   slotLabelEmpty: '#6f7568', // an empty slot's tag on Publish review; darker than the design's #7d8476 for AA
   camera: '#000000', // Camera screen background

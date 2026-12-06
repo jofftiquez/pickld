@@ -1,9 +1,11 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { PRESSED_OPACITY } from '@/components/BaseButton';
 import { Icon } from '@/components/Icon';
 import { JarGraphic, VIEW_H, VIEW_W } from '@/components/JarGraphic';
+import { photoCacheKey, photoSource } from '@/lib/image/photoCache';
 import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, radius, sizes, space } from '@/theme/tokens';
 
@@ -26,8 +28,10 @@ const slop = Math.floor(sizes.dayGap / 2);
 const HIT_SLOP = { top: slop, bottom: slop, left: slop, right: slop };
 
 /**
- * One day of the My jars month (Calendar): the day number over a jar that fills one layer per moment, with
- * the lid and a check on once the day is published; future days disabled.
+ * One day of the My jars month (Calendar): the day's cover photo filling the cell under the day number, with
+ * a check once the day is published; future days disabled. Until the photo is drawn (no link yet, offline
+ * with nothing cached, loading, or failed) the cell shows a jar that fills one layer per moment instead,
+ * with the lid on once published.
  */
 export function CalendarDay({
   cell,
@@ -41,8 +45,14 @@ export function CalendarDay({
   // The jar grows with the day number at large text sizes, up to the same cap.
   const { fontScale } = useWindowDimensions();
   const jarSize = Math.round(sizes.calendarJar * Math.min(Math.max(fontScale, 1), maxTextScale.tile));
-  const { jar, isFuture, isToday } = cell;
+  const { jar, isFuture, isToday, coverUrl } = cell;
   const count = isFuture ? 0 : (jar?.moment_count ?? 0);
+  // Keyed by the photo, not the link: a re-signed link for the same photo stays drawn (photoCache.ts).
+  const photoId = coverUrl ? (photoCacheKey(coverUrl) ?? coverUrl) : null;
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const showPhoto = photoId !== null && count > 0 && failedId !== photoId;
+  const photoDrawn = showPhoto && loadedId === photoId;
   return (
     <Pressable
       accessibilityRole="button"
@@ -62,15 +72,38 @@ export function CalendarDay({
         pressed && !isFuture ? { opacity: PRESSED_OPACITY } : null,
       ]}
     >
+      {showPhoto && coverUrl ? (
+        // Decorative: the day's label already says the date and count. Drawn under the today and selected
+        // rings, which sit on the cell's border.
+        <View
+          style={[StyleSheet.absoluteFill, photoDrawn ? null : styles.hidden]}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Image
+            source={photoSource(coverUrl)}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            accessible={false}
+            onLoad={() => setLoadedId(photoId)}
+            onError={() => setFailedId(photoId)}
+            testID="day-cover"
+          />
+          <View style={[StyleSheet.absoluteFill, styles.scrim]} />
+        </View>
+      ) : null}
       <Text
         maxFontSizeMultiplier={maxTextScale.tile}
-        style={[textStyle('bodySmall', '700'), { color: isFuture ? colors.dayFuture : colors.ink }]}
+        style={[
+          textStyle('bodySmall', '700'),
+          photoDrawn ? styles.dayOnPhoto : { color: isFuture ? colors.dayFuture : colors.ink },
+        ]}
       >
         {cell.day}
       </Text>
       {/* The same space with or without a jar, so day numbers line up across a week. */}
       <View style={{ height: (jarSize * VIEW_H) / VIEW_W }}>
-        {count > 0 ? (
+        {count > 0 && !photoDrawn ? (
           <JarGraphic
             count={count}
             size={jarSize}
@@ -128,4 +161,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeCorner: { position: 'absolute', right: space.xs, bottom: space.xs },
+  // Kept mounted while loading so it can load, but not drawn until it has.
+  hidden: { opacity: 0 },
+  scrim: { backgroundColor: colors.dayCellPhotoScrim },
+  dayOnPhoto: {
+    color: colors.surface,
+    textShadowColor: colors.textShadow,
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
 });

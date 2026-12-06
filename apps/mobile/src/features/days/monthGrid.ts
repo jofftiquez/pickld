@@ -31,6 +31,8 @@ export type DayCell = {
   isFuture: boolean;
   /** The jar for this date, or null when the user has none. */
   jar: MonthJar | null;
+  /** The signed thumbnail of the jar's cover moment, drawn filling the cell; null while unknown or none. */
+  coverUrl: string | null;
 };
 export type BlankCell = { kind: 'blank'; key: string };
 export type GridCell = DayCell | BlankCell;
@@ -95,8 +97,10 @@ export function buildMonthGrid(input: {
   /** 0 = Sunday … 6 = Saturday. */
   weekStart?: number;
   jars?: readonly MonthJar[];
+  /** Cover thumbnails by jar id (`useMonthJars`); a day without one draws its jar. */
+  covers?: Readonly<Record<string, string>>;
 }): MonthGrid {
-  const { month, today, weekStart = 0, jars = [] } = input;
+  const { month, today, weekStart = 0, jars = [], covers = {} } = input;
   const byDate = new Map(jars.filter((j) => monthOf(j.local_date) === month).map((j) => [j.local_date, j]));
   const weekdays = Array.from({ length: 7 }, (_, i) => (weekStart + i) % 7);
   const leading = (firstWeekdayOf(month) - weekStart + 7) % 7;
@@ -106,13 +110,16 @@ export function buildMonthGrid(input: {
   const count = daysInMonth(month);
   for (let day = 1; day <= count; day++) {
     const date = `${month}-${pad(day)}`;
+    const jar = byDate.get(date) ?? null;
+    const isFuture = date > today;
     cells.push({
       kind: 'day',
       date,
       day,
       isToday: date === today,
-      isFuture: date > today,
-      jar: byDate.get(date) ?? null,
+      isFuture,
+      jar,
+      coverUrl: jar && !isFuture && jar.moment_count > 0 ? (covers[jar.jar_id] ?? null) : null,
     });
   }
   for (let i = 0; cells.length % 7 !== 0; i++) cells.push({ kind: 'blank', key: `trail-${i}` });

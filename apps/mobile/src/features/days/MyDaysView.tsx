@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ArrowPill } from '@/components/ArrowPill';
 import { BaseButton, PRESSED_OPACITY } from '@/components/BaseButton';
 import { Icon } from '@/components/Icon';
-import { JarGraphic } from '@/components/JarGraphic';
 import { RoundIconButton } from '@/components/RoundIconButton';
 import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { hitSlopFor } from '@/lib/hitSlop';
@@ -13,7 +12,7 @@ import { deviceLocale } from '@/lib/format';
 import { textStyle } from '@/theme/text';
 import { colors, radius, shadow, sizes, space } from '@/theme/tokens';
 
-import { CalendarDay, PublishedBadge } from './CalendarDay';
+import { CalendarDay } from './CalendarDay';
 import { DatePickerSheet } from './DatePickerSheet';
 import { MonthPickerSheet } from './MonthPickerSheet';
 import { MOMENTS_PER_JAR, type DayCell, type MonthGrid, type MonthNav } from './monthGrid';
@@ -238,17 +237,6 @@ export function MyDaysView({
               </View>
             ))}
           </View>
-          {/* A key for the check and the open jar; each day's label already says whether it's published. */}
-          <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <View style={styles.legendItem}>
-              <PublishedBadge inline />
-              <Text style={[textStyle('label'), { color: colors.muted }]}>{t('myDays.legend.published')}</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <JarGraphic count={4} size={sizes.countJar} open decorative />
-              <Text style={[textStyle('label'), { color: colors.muted }]}>{t('myDays.legend.unpublished')}</Text>
-            </View>
-          </View>
         </View>
         {onPickDate && today ? (
           <View style={styles.dateRow}>
@@ -359,15 +347,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandTint,
   },
   weeks: { gap: sizes.dayGap },
-  legend: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    columnGap: space.lg,
-    rowGap: space.xs,
-    paddingTop: space.xs,
-  },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   row: { flexDirection: 'row', gap: sizes.dayGap },
   weekday: { flex: 1, textAlign: 'center' },
   blank: { flex: 1 },

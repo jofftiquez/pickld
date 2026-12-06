@@ -1,5 +1,6 @@
-// Data for My days (FR-DAY-01): one month of the user's jars from `month_jars` (0009, owner-only), plus the month of the first jar and the birthday, which bound how far back it goes
-// (D-141). All are React Query queries, so the persisted cache (src/lib/queryClient.ts) keeps them readable offline (NFR-OFF-03).
+// Data for My days (FR-DAY-01): one month of the user's jars from `month_jars` (0009, owner-only), their cover
+// thumbnails, plus the month of the first jar and the birthday, which bound how far back it goes (D-141). All
+// are React Query queries, so the persisted cache (src/lib/queryClient.ts) keeps them readable offline (NFR-OFF-03).
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { z } from 'zod';
@@ -8,14 +9,14 @@ import { useAuthStore } from '@/lib/authStore';
 import { subscribeQueue } from '@/lib/queue/store';
 import { getSupabase } from '@/lib/supabase';
 
-import { monthJarRow, monthOf, type MonthJar } from './monthGrid';
+import { addMonths, monthJarRow, monthOf, type MonthJar } from './monthGrid';
 import { rememberPlaceholders } from '@/lib/image/photoPlaceholders';
 
 const photoUrlsResponse = z.object({
   data: z.object({ moments: z.array(z.object({ id: z.string(), thumb: z.string().nullable() })) }),
 });
 
-/** Cover URLs from `fn:photo-urls` (as useToday does), for Not published; a failure leaves rows without a photo. */
+/** Cover URLs from `fn:photo-urls` (as useToday does), for Not published and the calendar; a failure leaves rows without a photo. */
 export async function coverUrls(momentIds: string[]): Promise<Map<string, string | null>> {
   if (momentIds.length === 0) return new Map();
   const { data, error } = await getSupabase().functions.invoke<unknown>('photo-urls', { body: { momentIds } });
@@ -29,6 +30,34 @@ async function fetchMonthJars(month: string): Promise<MonthJar[]> {
   const { data, error } = await getSupabase().rpc('month_jars', { month: `${month}-01` });
   if (error) throw new Error(error.message);
   return z.array(monthJarRow).parse(data);
+}
+
+const coverRows = z.array(z.object({ id: z.string(), resolved_cover_id: z.string().nullable() }));
+
+/**
+ * The month's cover thumbnails by jar id: each jar's resolved cover (0069, the owner's pick, else the derived
+ * rule) signed by `fn:photo-urls`. If signing fails it throws, so a cached month keeps its photos.
+ */
+async function fetchMonthCovers(userId: string, month: string): Promise<Record<string, string>> {
+  const { data, error } = await getSupabase()
+    .from('jars')
+    .select('id, resolved_cover_id')
+    .eq('user_id', userId)
+    .gte('local_date', `${month}-01`)
+    .lt('local_date', `${addMonths(month, 1)}-01`)
+    .gt('moment_count', 0);
+  if (error) throw new Error(error.message);
+  const rows = coverRows
+    .parse(data)
+    .flatMap((r) => (r.resolved_cover_id ? [{ ...r, cover: r.resolved_cover_id }] : []));
+  const urls = await coverUrls(rows.map((r) => r.cover));
+  if (rows.length > 0 && urls.size === 0) throw new Error('photo-urls failed');
+  const covers: Record<string, string> = {};
+  for (const r of rows) {
+    const url = urls.get(r.cover);
+    if (url) covers[r.id] = url;
+  }
+  return covers;
 }
 
 async function fetchFirstJarMonth(userId: string): Promise<string | null> {
@@ -53,6 +82,8 @@ async function fetchBirthday(): Promise<string | null> {
 export const daysQueryKeys = {
   /** ['month', userId, 'YYYY-MM'] */
   month: (userId: string, month: string) => ['month', userId, month] as const,
+  /** Under the month's key, so re-reading the months re-reads their covers too. */
+  covers: (userId: string, month: string) => ['month', userId, month, 'covers'] as const,
   firstJarMonth: (userId: string) => ['firstJarMonth', userId] as const,
   birthday: (userId: string) => ['birthday', userId] as const,
 };
@@ -63,6 +94,11 @@ export function useMonthJars(month: string) {
   const jars = useQuery({
     queryKey: daysQueryKeys.month(userId ?? '', month),
     queryFn: () => fetchMonthJars(month),
+    enabled,
+  });
+  const covers = useQuery({
+    queryKey: daysQueryKeys.covers(userId ?? '', month),
+    queryFn: () => fetchMonthCovers(userId ?? '', month),
     enabled,
   });
   const firstJarMonth = useQuery({
@@ -92,6 +128,8 @@ export function useMonthJars(month: string) {
   return {
     userId,
     jars: jars.data,
+    /** Cover thumbnails by jar id; undefined while unknown (loading, or offline with nothing cached). */
+    covers: covers.data,
     /** Undefined while unknown (loading, or offline with nothing cached). */
     firstJarMonth: firstJarMonth.data,
     /** "YYYY-MM-DD"; undefined while unknown, which puts the floor at January 2000. */

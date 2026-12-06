@@ -331,11 +331,7 @@
     "unpublished": "Not published",
     "unpublishedLabel_one": "Not published, {{count}} day",
     "unpublishedLabel_other": "Not published, {{count}} days",
-    "unpublishedHint": "Lists past days from the last week you haven’t published",
-    "legend": {
-      "published": "Published",
-      "unpublished": "Not published"
-    }
+    "unpublishedHint": "Lists past days from the last week you haven’t published"
   },
   "brand": {
     "loading": "Pickld is loading"

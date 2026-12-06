@@ -42,7 +42,7 @@ export default function MyDaysScreen() {
   const [month, setMonth] = useState(currentMonth);
   // The day last opened, marked on the calendar when coming back to it.
   const [openedDate, setOpenedDate] = useState<string | null>(null);
-  const { userId, jars, firstJarMonth, birthday } = useMonthJars(month);
+  const { userId, jars, covers, firstJarMonth, birthday } = useMonthJars(month);
   const { queue } = useDayJar(null);
   const { jars: unpublished } = useUnpublishedJars();
   // The month's jars plus photos still waiting to upload, so a day just filled shows at once (rule 3, D-148).
@@ -78,6 +78,7 @@ export default function MyDaysScreen() {
     today,
     weekStart: weekStartFrom(getCalendars()[0]?.firstWeekday),
     jars: monthJars,
+    covers,
   });
   // A date from the calendar or the date picker opens that day's page (D-55, D-153). Today, and the open
   // jar Today still shows (travel rule), are the Today tab; future dates open nothing. The calendar moves to

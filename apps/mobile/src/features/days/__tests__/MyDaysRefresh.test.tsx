@@ -68,6 +68,10 @@ jest.mock('@/lib/supabase', () => {
     order: () => firstJar,
     limit: () => firstJar,
     maybeSingle: async () => ({ data: { local_date: '2026-10-02' }, error: null }),
+    // The month's covers: none here.
+    gte: () => firstJar,
+    lt: () => firstJar,
+    gt: async () => ({ data: [], error: null }),
   };
   const client = {
     rpc: (name: string) =>

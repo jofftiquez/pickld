@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { buildMonthGrid, earliestMonth, floorMonth, monthNav, monthsBetween, type MonthJar } from '../monthGrid';
 import { MyDaysView, type MyDaysViewProps } from '../MyDaysView';
+import { colors } from '@/theme/tokens';
 
 // The month picker opens in the real kit sheet; gorhom's native sheet is a plain pass-through here.
 jest.mock('react-native-gesture-handler', () => ({
@@ -142,6 +143,40 @@ describe('MyDaysView', () => {
     // Today, open, and a day without moments have none.
     expect(check('2026-11-09')).toBeNull();
     expect(check('2026-11-07')).toBeNull();
+  });
+
+  it('fills a day with its cover photo once it loads, keeping the check, and falls back to the jar', async () => {
+    const covers = { 'j-2026-11-06': 'https://p/6.jpg', 'j-2026-11-08': 'https://p/8.jpg' };
+    await renderMyDays({
+      grid: buildMonthGrid({ month: '2026-11', today: TODAY, jars: JARS, covers }),
+      selectedDate: '2026-11-08',
+    });
+    const day = (date: string) => within(screen.getByTestId(`day-${date}`));
+    const hidden = { includeHiddenElements: true };
+    const jarIn = (date: string) => day(date).queryByTestId('day-jar', hidden);
+    const coverIn = (date: string) => day(date).queryByTestId('day-cover', hidden);
+    // While loading, the jar shows; the photo waits mounted underneath.
+    expect(coverIn('2026-11-08')).toBeTruthy();
+    expect(jarIn('2026-11-08')).toBeTruthy();
+    await fireEvent(coverIn('2026-11-08')!, 'load', { nativeEvent: {} });
+    expect(jarIn('2026-11-08')).toBeNull();
+    expect(day('2026-11-08').getByTestId('day-published', hidden)).toBeTruthy();
+    expect(day('2026-11-08').getByText('8', hidden)).toHaveStyle({ color: colors.surface });
+    // The label is unchanged; the photo is decorative.
+    expect(screen.getByRole('button', { name: 'November 8, 5 of 8 moments, published' })).toBeTruthy();
+    // A photo that fails to load leaves the jar.
+    await fireEvent(coverIn('2026-11-06')!, 'error', { nativeEvent: { error: 'offline' } });
+    expect(coverIn('2026-11-06')).toBeNull();
+    expect(jarIn('2026-11-06')).toBeTruthy();
+    // Without a cover link (today here), the jar.
+    expect(coverIn('2026-11-09')).toBeNull();
+    expect(jarIn('2026-11-09')).toBeTruthy();
+  });
+
+  it('has no Published / Not published legend under the grid', async () => {
+    await renderMyDays();
+    expect(screen.queryByText('Published', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText('Not published', { includeHiddenElements: true })).toBeNull();
   });
 
   it('draws weekday letters in the grid order, hidden from screen readers', async () => {
