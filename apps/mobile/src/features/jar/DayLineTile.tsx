@@ -12,14 +12,17 @@ export type DayLineTileProps = {
   line: string | null;
   /** Opens the line's editor above the grid. Missing while the day has no jar yet, which disables the tile. */
   onPress?: () => void;
+  /** False on a profile's Moments tab: the line shows without the pencil, and the tap opens its jar. */
+  editable?: boolean;
 };
 
 /**
  * The line for the day as the first 3:4 cell of Today's and a day page's grid (Joff), so the eight slots after
  * it fill a full 3×3: a dashed "Add a line for the day" tile like an empty slot, then the line itself. The
- * cell is always there, so the slots never shift when the day's first moment makes the line available.
+ * cell is always there, so the slots never shift when the day's first moment makes the line available. A profile's
+ * Moments tab starts each day with its line the same way, read-only.
  */
-export function DayLineTile({ line, onPress }: DayLineTileProps) {
+export function DayLineTile({ line, onPress, editable = true }: DayLineTileProps) {
   const { t } = useTranslation();
   // Plain style array, not a style function: NativeWind's Pressable wrapper drops function styles on device.
   const [pressed, setPressed] = useState(false);
@@ -28,7 +31,9 @@ export function DayLineTile({ line, onPress }: DayLineTileProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={line ? t('dayLine.label', { line }) : t('dayLine.add')}
-      accessibilityHint={disabled ? t('dayLine.needsMoment') : t('dayLine.editHint')}
+      accessibilityHint={
+        !editable ? t('profile.openJarHint') : disabled ? t('dayLine.needsMoment') : t('dayLine.editHint')
+      }
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -42,7 +47,9 @@ export function DayLineTile({ line, onPress }: DayLineTileProps) {
       testID="day-line"
     >
       {line ? (
-        <Icon name="edit" color="muted" size={16} />
+        editable ? (
+          <Icon name="edit" color="muted" size={16} />
+        ) : null
       ) : (
         <View style={styles.iconWell}>
           <Icon name="edit" color="ink" size={sizes.momentTileIcon} />

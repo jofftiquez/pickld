@@ -99,7 +99,10 @@ export async function fetchProfile(name: string, viewerId: string): Promise<Prof
       ),
     supabase
       .from('jars')
-      .select('id, user_id, local_date, tz, moment_count, visible_count, like_count, comment_count, resolved_cover_id')
+      // The line (0175) starts its day on the Moments tab.
+      .select(
+        'id, user_id, local_date, tz, moment_count, visible_count, like_count, comment_count, resolved_cover_id, line',
+      )
       .eq('user_id', profile.id)
       .gt('moment_count', 0)
       .order('local_date', { ascending: false })
