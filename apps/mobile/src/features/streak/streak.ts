@@ -183,7 +183,7 @@ export type PlannedStreakNote = {
 /** Quiet hours as minutes after midnight; `start > end` runs overnight (22:00–07:00). */
 export type QuietHours = { start: number; end: number };
 
-function inQuiet(minutes: number, quiet: QuietHours | null): boolean {
+export function inQuiet(minutes: number, quiet: QuietHours | null): boolean {
   if (!quiet || quiet.start === quiet.end) return false;
   return quiet.start < quiet.end
     ? minutes >= quiet.start && minutes < quiet.end

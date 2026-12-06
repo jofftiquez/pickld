@@ -20,6 +20,7 @@ import { retryUpload } from '@/features/jar/retryUpload';
 import { buildTodayGrid, offlineBannerCount } from '@/features/jar/todayGrid';
 import { phoneTimeZone, todayQueryKeys, useToday } from '@/features/jar/useToday';
 import { usePublishCelebration } from '@/features/publish/publishCelebration';
+import { useRatingAfterPublish } from '@/features/rating/ratingPrompt';
 import { useIsOffline } from '@/lib/connectivity';
 import { addDays } from '@/lib/jars';
 import { captureError } from '@/lib/monitoring';
@@ -77,6 +78,7 @@ export default function DayScreen() {
   const focused = useScreenFocused();
   const poppingSlots = useFillPops(tiles, date !== null && day !== undefined && queueLoaded ? date : null);
   const celebratePublish = usePublishCelebration(jar?.id ?? null);
+  useRatingAfterPublish(userId, celebratePublish);
 
   // An empty tile: a photo from the gallery for that day and slot, as the camera's gallery button saves one.
   const gallery = useGalleryPicker({ tz: phoneTz, target: date, insets, askOnce: true });

@@ -71,6 +71,8 @@ export type SettingsViewProps = {
   /** Codes left to give, shown on the row; undefined while loading or while invites are locked or paused. */
   invitesLeft?: number;
   onHelp: () => void;
+  /** Rate Pickld: the App Store review page. Undefined hides the row (iOS only for now). */
+  onRate?: () => void;
   onHowItWorks: () => void;
   /** What's new: every update's notes and screenshots. */
   onWhatsNew: () => void;
@@ -415,6 +417,14 @@ export function SettingsView(props: SettingsViewProps) {
             <ListRow label={t('settings.whatsNew')} onPress={props.onWhatsNew} testID="settings-whats-new" />
             <ListRow label={t('settings.howItWorks')} onPress={props.onHowItWorks} testID="settings-guide" />
             <ListRow label={t('settings.help')} onPress={props.onHelp} testID="settings-help" />
+            {props.onRate ? (
+              <ListRow
+                label={t('settings.rate')}
+                onPress={props.onRate}
+                accessibilityHint={t('settings.rateHint')}
+                testID="settings-rate"
+              />
+            ) : null}
             <ListRow label={t('settings.legal')} onPress={props.onLegal} testID="settings-legal" />
             <ListRow
               label={t('settings.signOut')}

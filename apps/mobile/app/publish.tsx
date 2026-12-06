@@ -12,6 +12,7 @@ import { phoneTimeZone, useToday } from '@/features/jar/useToday';
 import { markJarPublished } from '@/features/publish/publishCelebration';
 import { PublishError, publishJar, type Visibility } from '@/features/publish/publishJar';
 import { PublishReviewView } from '@/features/publish/PublishReviewView';
+import { recordPublish } from '@/features/rating/ratingPrompt';
 import { track } from '@/lib/analytics';
 import { successHaptic } from '@/lib/haptics';
 import { currentSlot } from '@/lib/jars';
@@ -58,6 +59,8 @@ export default function PublishScreen() {
       if (userId !== null) {
         // Published: the guide's Publish tip has nothing left to explain (FR-ONB-10).
         void markGuideTipSeen(userId, 'publish');
+        // Counts toward the App Store rating prompt, asked after the third publish at the earliest.
+        void recordPublish(userId);
         void queryClient.invalidateQueries({ queryKey: ['jar', userId] });
         void queryClient.invalidateQueries({ queryKey: ['day', userId] });
         void queryClient.invalidateQueries({ queryKey: ['unpublished', userId] });

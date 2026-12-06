@@ -95,3 +95,5 @@ export function incomingLink(raw: string): IncomingLink {
 /** Where Contact support and Send feedback write to (FR-SET-02). */
 export const SUPPORT_EMAIL = 'support@pickld.me';
 export const GUIDELINES_URL = `${WEB_BASE_URL}/guidelines`;
+/** Settings → Rate Pickld: the App Store page, opened on Write a Review (app id 690953885). */
+export const APP_STORE_REVIEW_URL = 'https://apps.apple.com/app/id690953885?action=write-review';

@@ -35,6 +35,7 @@ import { usePendingUploads } from '@/features/pending/usePendingUploads';
 import { JarVisibilitySheet } from '@/features/publish/JarVisibilitySheet';
 import { usePublishCelebration } from '@/features/publish/publishCelebration';
 import { PublishError, publishJar, type Visibility } from '@/features/publish/publishJar';
+import { useRatingAfterPublish } from '@/features/rating/ratingPrompt';
 import { useIsOffline } from '@/lib/connectivity';
 import { addDays, currentSlot } from '@/lib/jars';
 import { getSupabase } from '@/lib/supabase';
@@ -108,6 +109,8 @@ export default function TodayScreen() {
   const poppingSlots = useFillPops(tiles, loadedDate, { skipFull: true });
   // Back from Publish: confetti and the lid closing, once (D-58).
   const celebratePublish = usePublishCelebration(jar?.jar?.id ?? null);
+  // Once the confetti is over, maybe Apple's rating prompt (rare; never on a break or in quiet hours).
+  useRatingAfterPublish(userId, celebratePublish);
   // Slot reminders and the push token (M3-18): a filled day slot cancels today's reminder for it.
   useReminderSync(
     userId,

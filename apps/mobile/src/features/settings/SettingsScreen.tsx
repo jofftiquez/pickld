@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Linking, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMirrorSelfies } from '@/features/capture/cameraPrefs';
@@ -13,6 +14,7 @@ import { useCloseFriendIds } from '@/features/settings/closeFriends';
 import { appVersion } from '@/lib/appVersion';
 import { openLegal } from '@/lib/auth';
 import { useAuthStore } from '@/lib/authStore';
+import { APP_STORE_REVIEW_URL } from '@/lib/links';
 import { resetTo } from '@/lib/navigation';
 
 import { setHideLikeCounts, useHideLikeCounts } from './likeCounts';
@@ -95,6 +97,7 @@ export function SettingsScreen() {
       invitesLeft={leftToGive(invites)}
       onHowItWorks={() => router.push({ pathname: '/guide', params: { from: 'settings' } })}
       onHelp={() => router.push('/settings/help')}
+      onRate={Platform.OS === 'ios' ? () => void Linking.openURL(APP_STORE_REVIEW_URL).catch(() => {}) : undefined}
       onWhatsNew={() => router.push('/whats-new')}
       onLegal={() => openLegal('terms')}
       onSignOut={() => void signOut()}
