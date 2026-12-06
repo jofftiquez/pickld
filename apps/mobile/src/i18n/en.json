@@ -258,7 +258,6 @@
   "comments": {
     "title": "Comments",
     "subtitle": "{{title}} · {{count}}",
-    "momentTitle": "{{name}}’s {{slot}}",
     "momentA11y": "Comments on the {{slot}} moment",
     "momentA11yCaption": "Comments on the {{slot}} moment: {{caption}}",
     "back": "Back",

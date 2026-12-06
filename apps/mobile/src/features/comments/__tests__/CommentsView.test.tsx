@@ -1,12 +1,11 @@
+import 'react-native-gesture-handler/jestSetup';
+
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { buildThread, COMMENT_MAX, type CommentRow } from '../commentsModel';
 import { CommentsView, type CommentsViewProps } from '../CommentsView';
 import { withoutIcons } from '@/components/__tests__/testUtils';
-import { parseEdits } from '@/features/edit/edits';
-
-// The delete Dialog and the list's scroll-to-end only ask Reanimated whether Reduce Motion is on.
-jest.mock('react-native-reanimated', () => ({ __esModule: true, useReducedMotion: () => false }));
+import type { FeedMoment } from '@/features/moments/momentsModel';
 
 const insets = { top: 0, right: 0, bottom: 0, left: 0 };
 const NOW = new Date('2026-11-08T12:00:00Z');
@@ -82,31 +81,48 @@ describe('CommentsView', () => {
     expect(screen.getByTestId('comment-c2')).not.toHaveTextContent(/Author/);
   });
 
-  it('a moment page draws the moment above its comments, and its empty thread names the author', async () => {
+  it('a moment page draws the moment as the standard post above its comments, and its empty thread names the author', async () => {
     const onOpenProfile = jest.fn();
+    const onToggleLike = jest.fn();
+    const post: FeedMoment = {
+      moment_id: 'm1',
+      jar_id: 'jar-1',
+      author_id: 'mika-id',
+      author_username: 'mika',
+      author_display_name: 'Mika Reyes',
+      author_avatar_path: null,
+      slot: 'whoamiwith',
+      caption: 'with the barkada @dale',
+      captured_at: '2026-12-04T03:00:00Z', // 11:00 AM on Fri, Dec 4 in Manila
+      added_at: '2026-12-04T03:00:00Z',
+      is_backfilled: false,
+      visibility: 'readers',
+      edits: {},
+      like_count: 2,
+      liked: false,
+      comment_count: 0,
+      jar_tz: 'Asia/Manila',
+      jar_local_date: '2026-12-04',
+      jar_visible: true,
+      fullUrl: null,
+      thumbUrl: null,
+      comments: [],
+    };
     await setup({
       thread: [],
       count: 0,
       onOpenProfile,
-      moment: {
-        uri: null,
-        edits: parseEdits(null),
-        stamp: null,
-        slot: '#whoamiwith',
-        when: '11:00 AM · Fri, Dec 4',
-        authorName: 'Mika Reyes',
-        authorUsername: 'mika',
-        caption: 'with the barkada @dale',
-        tags: [{ userId: ME, username: 'dale' }],
-      },
+      moment: { post, avatarUrl: null, tags: [{ userId: ME, username: 'dale' }], onToggleLike },
     });
-    expect(screen.getByTestId('comments-moment')).toHaveTextContent(/11:00 AM · Fri, Dec 4/);
-    // Titled by the moment; the count line belongs to a jar's thread.
-    expect(screen.getByRole('header', { name: 'Mika’s Sunday' })).toBeTruthy();
+    // The same post as the timeline: author, slot and time, its like and comment buttons, the caption's links.
+    expect(screen.getByTestId('moments-card-m1')).toHaveTextContent(/Mika Reyes.*11:00/);
+    expect(screen.getByRole('header', { name: 'Comments' })).toBeTruthy();
     expect(screen.queryByTestId('comments-subtitle')).toBeNull();
-    expect(screen.getByTestId('comments-moment-caption')).toHaveTextContent('with the barkada @dale');
-    fireEvent.press(screen.getByTestId('comments-moment-author'));
-    expect(onOpenProfile).toHaveBeenCalledWith('mika');
+    await fireEvent.press(screen.getByTestId('moments-like-m1'));
+    expect(onToggleLike).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('moments-caption-mention-dale', { includeHiddenElements: true }));
+    await fireEvent.press(screen.getByTestId('moments-open-m1'));
+    expect(onOpenProfile.mock.calls).toEqual([['dale'], ['mika']]);
     expect(screen.getByTestId('comments-empty')).toHaveTextContent('No comments yet. Say something about Mika’s day.');
   });
 
@@ -172,9 +188,9 @@ describe('CommentsView', () => {
     expect(onOpenProfile.mock.calls).toEqual([['mika'], ['dale'], ['jun']]);
   });
 
-  it('draws no photo on a moment thread: it is a sheet over the moment (D-84)', async () => {
-    await setup({ jarTitle: 'Mika’s #morning', count: 4 });
-    expect(screen.getByTestId('comments-subtitle')).toHaveTextContent('Mika’s #morning · 4');
+  it('draws no photo on a jar’s thread', async () => {
+    await setup({ count: 4 });
+    expect(screen.getByTestId('comments-subtitle')).toHaveTextContent('Mika’s Sunday · 4');
     expect(screen.queryByTestId('moment-view-photo', { includeHiddenElements: true })).toBeNull();
     expect(within(screen.getByTestId('comments-list')).getByTestId('comment-c1')).toBeTruthy();
     expect(screen.getByTestId('comments-input')).toBeTruthy();

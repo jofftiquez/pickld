@@ -67,6 +67,8 @@ export type MomentFeedCardProps = {
   onOpenTag?: (username: string) => void;
   /** A photo still on the phone (the owner's queue): no likes or comments yet, so no row and no taps. */
   local?: boolean;
+  /** The moment's own comments page: the thread is right under the post, so the photo and caption don't open it. */
+  inThread?: boolean;
   /** The jar's cover (D-56), badged on the owner's photo. */
   isCover?: boolean;
   locale?: string;
@@ -96,6 +98,7 @@ export function MomentFeedCard({
   tags = [],
   onOpenTag,
   local = false,
+  inThread = false,
   isCover = false,
   locale = deviceLocale(),
 }: MomentFeedCardProps) {
@@ -234,7 +237,7 @@ export function MomentFeedCard({
       <TappablePhoto
         liked={moment.liked}
         onLike={local ? undefined : onToggleLike}
-        onOpen={local ? undefined : onOpenComments}
+        onOpen={local || inThread ? undefined : onOpenComments}
         links={links}
         onOpenLink={openTag}
         testID={`moments-photo-${moment.moment_id}`}
@@ -294,7 +297,7 @@ export function MomentFeedCard({
           accessible={false}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
-          onPress={local ? undefined : onOpenComments}
+          onPress={local || inThread ? undefined : onOpenComments}
           style={[styles.postCaption, local && styles.localCaption]}
         >
           {captionText}
