@@ -27,6 +27,8 @@ export const icons = {
   // Discover (D-101): a compass, the Discover tab.
   compass: 'compass',
   warning: 'warning',
+  // People Mika reads (design study #12): why these people, and how to leave suggestions.
+  info: 'info',
   retry: 'arrow-clockwise',
   clock: 'clock',
   wifiOff: 'wifi-slash',

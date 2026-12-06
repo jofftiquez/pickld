@@ -2607,5 +2607,12 @@
     "empty": "No likes yet.",
     "failed": "Couldn’t load who liked this.",
     "retry": "Try again"
+  },
+  "peopleTheyRead": {
+    "title": "People {{name}} reads",
+    "info": "About these suggestions",
+    "infoHint": "Only people who chose to be in Discover. Opens Settings, where you can leave Discover and suggestions",
+    "close": "Hide {{title}}",
+    "remove": "Remove {{name}} from suggestions"
   }
 }

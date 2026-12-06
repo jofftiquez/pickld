@@ -90,9 +90,14 @@ export function useFollow(viewerId: string | null) {
     },
     onSuccess: (result, { username }) =>
       showToast(
-        ({ reading: 'following', requested: 'requested', stopped: 'unfollowed', cancelled: 'requestCancelled' } as const)[
-          result
-        ],
+        (
+          {
+            reading: 'following',
+            requested: 'requested',
+            stopped: 'unfollowed',
+            cancelled: 'requestCancelled',
+          } as const
+        )[result],
         { username },
       ),
     onSettled: refetch,
@@ -104,8 +109,9 @@ export function useFollow(viewerId: string | null) {
   });
 
   return {
-    setReading: (vars: ReadingVars) => {
-      if (viewerId !== null) reading.mutate(vars);
+    /** `onDone` hears what the tap did once the server agrees (People Mika reads follows a `reading`). */
+    setReading: (vars: ReadingVars, onDone?: (result: ReadingResult) => void) => {
+      if (viewerId !== null) reading.mutate(vars, { onSuccess: onDone });
     },
     removeReader: (readerId: string) => {
       if (viewerId !== null) remove.mutate(readerId);

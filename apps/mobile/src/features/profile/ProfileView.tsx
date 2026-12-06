@@ -38,6 +38,8 @@ export type ProfileTab = 'jars' | 'moments' | 'together';
 export type ProfileViewProps = {
   /** A first-time guide tip (FR-ONB-10), under the Read button. */
   guideTip?: ReactNode;
+  /** People they read (PeopleTheyRead), under the bio, once the viewer has just started reading them. */
+  suggestions?: ReactNode;
   /** Undefined while loading; null when the profile isn't available to this viewer. */
   data: ProfilePage | null | undefined;
   /** The request failed and nothing is cached. */
@@ -147,6 +149,7 @@ export function ProfileView({
   locale = deviceLocale(),
   today: todayProp,
   guideTip = null,
+  suggestions = null,
 }: ProfileViewProps) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
@@ -400,6 +403,7 @@ export function ProfileView({
               {profile.bio.trim()}
             </Text>
           ) : null}
+          {suggestions}
           <SegmentedControl
             segments={[
               { key: 'jars', label: t('profile.tabJars') },

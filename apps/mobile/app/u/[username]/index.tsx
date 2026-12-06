@@ -9,6 +9,7 @@ import { GuideTip } from '@/features/guide/GuideTip';
 import { useGuideTip } from '@/features/guide/useGuideTip';
 import { leftToGive } from '@/features/invite/invites';
 import { useInvites } from '@/features/invite/useInvites';
+import { PeopleTheyRead } from '@/features/profile/PeopleTheyRead';
 import { ProfileView } from '@/features/profile/ProfileView';
 import { isOwnProfile } from '@/features/profile/profileModel';
 import { useFollow } from '@/features/profile/useFollow';
@@ -36,6 +37,8 @@ export default function ProfileScreen() {
   const { invites } = useInvites();
   const [reporting, setReporting] = useState(false);
   const [relationshipOpen, setRelationshipOpen] = useState(false);
+  // People they read (design study #12): offered once the viewer has just started reading this person, not asked.
+  const [suggestFor, setSuggestFor] = useState<string | null>(null);
   const closeFriends = useCloseFriendIds();
   const setCloseFriend = useSetCloseFriend();
   const closeFriend = data != null && (closeFriends.ids ?? []).includes(data.profile.id);
@@ -48,12 +51,16 @@ export default function ProfileScreen() {
 
   const toggleReading = () => {
     if (data) {
-      follow.setReading({
-        authorId: data.profile.id,
-        username: data.profile.username,
-        // Requested cancels the request (0176).
-        reading: !(data.relationship.reading || data.relationship.requested),
-      });
+      const authorId = data.profile.id;
+      follow.setReading(
+        {
+          authorId,
+          username: data.profile.username,
+          // Requested cancels the request (0176).
+          reading: !(data.relationship.reading || data.relationship.requested),
+        },
+        (result) => setSuggestFor(result === 'reading' ? authorId : null),
+      );
     }
   };
 
@@ -106,6 +113,18 @@ export default function ProfileScreen() {
         }}
         onMore={() => setReporting(true)}
         onRetry={() => void refresh()}
+        suggestions={
+          data && suggestFor === data.profile.id && data.relationship.reading ? (
+            <PeopleTheyRead
+              authorId={data.profile.id}
+              authorName={data.profile.display_name}
+              authorUsername={data.profile.username}
+              onClose={() => setSuggestFor(null)}
+              onOpenProfile={(username) => router.push({ pathname: '/u/[username]', params: { username } })}
+              onOpenSettings={() => router.push('/settings')}
+            />
+          ) : null
+        }
         guideTip={guide.tip === 'profile' ? <GuideAnchor shape="line" onMeasure={guide.onAnchor} /> : null}
       />
       {guide.tip === 'profile' ? (
