@@ -3466,6 +3466,15 @@ export type Database = {
         Returns: boolean;
       };
       packs_free: { Args: Record<PropertyKey, never>; Returns: boolean };
+      people_they_read: {
+        Args: { max_count?: number; p_author: string };
+        Returns: {
+          avatar_path: string;
+          display_name: string;
+          id: string;
+          username: string;
+        }[];
+      };
       profile_moments: {
         Args: { max_count?: number; p_author: string };
         Returns: {
@@ -3692,6 +3701,16 @@ export type Database = {
       };
       welcome_emails_set: { Args: { p_on: boolean }; Returns: string };
       welcome_existing_set: { Args: { p_on: boolean }; Returns: boolean };
+      who_liked: {
+        Args: { p_target: Database['public']['Enums']['target_type']; p_target_id: string };
+        Returns: {
+          avatar_path: string;
+          display_name: string;
+          id: string;
+          liked_at: string;
+          username: string;
+        }[];
+      };
     };
     Enums: {
       account_job_kind: 'export' | 'delete';

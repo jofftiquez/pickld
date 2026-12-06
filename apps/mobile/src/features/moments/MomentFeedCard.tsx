@@ -18,6 +18,7 @@ import { mentionAspect } from '@/features/edit/mention/mentionLayout';
 import { toPixels } from '@/features/edit/overlays/transform';
 import { CommentsButton } from '@/features/jar/CommentsButton';
 import { LikeButton } from '@/features/jar/LikeButton';
+import { WhoLikedSheet } from '@/features/jar/WhoLikedSheet';
 import { MentionCaption } from '@/features/moment/MentionCaption';
 import type { MomentTag } from '@/features/moment/momentTags';
 import { describedLabel } from '@/features/moment/momentRender';
@@ -102,6 +103,9 @@ export function MomentFeedCard({
   const comments = local ? [] : (moment.comments ?? []);
   const moreComments = moment.comment_count > comments.length;
   const hideLikes = useHideLikeCounts();
+  // The owner's count opens Liked by (design study #2); everyone else's is part of the like button.
+  const own = viewerId !== null && moment.author_id === viewerId;
+  const [likersOpen, setLikersOpen] = useState(false);
   const at = new Date(moment.captured_at ?? moment.added_at);
   const slot = t(`slots.${moment.slot}`);
   // A backfilled moment sits with the day it was added (the timeline is ordered by added_at), so the line names
@@ -248,8 +252,17 @@ export function MomentFeedCard({
                 onPress={onToggleLike}
                 hideCount={hideLikes}
                 plain
+                onOpenLikers={own ? () => setLikersOpen(true) : undefined}
                 testID={`moments-like-${moment.moment_id}`}
               />
+              {own ? (
+                <WhoLikedSheet
+                  visible={likersOpen}
+                  target={{ kind: 'moment', id: moment.moment_id }}
+                  onClose={() => setLikersOpen(false)}
+                  onOpenProfile={onOpenCommenter}
+                />
+              ) : null}
               <CommentsButton
                 count={moment.comment_count}
                 height={sizes.feedAction}

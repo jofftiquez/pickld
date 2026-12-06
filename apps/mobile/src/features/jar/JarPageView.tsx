@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -18,6 +19,7 @@ import { CommentsButton } from './CommentsButton';
 import { LikeButton } from './LikeButton';
 import { useHideLikeCounts } from '@/features/settings/likeCounts';
 import { JarTile } from './JarTile';
+import { WhoLikedSheet } from './WhoLikedSheet';
 import { jarTitle } from './shareJar';
 
 export type JarPageViewProps = {
@@ -37,6 +39,8 @@ export type JarPageViewProps = {
   onOpenMoment?: (momentId: string) => void;
   /** Opens the author's profile from their avatar. */
   onOpenAuthor?: () => void;
+  /** Opens a profile from Liked by, the owner's list behind their like count. */
+  onOpenProfile?: (username: string) => void;
   /** Opens the share card; only offered on the viewer's own jar (D-83). */
   onShare: () => void;
   /** More options on someone else's jar: Report (M3-21). Not shown to the owner. */
@@ -70,6 +74,7 @@ export function JarPageView({
   onOpenComments,
   onOpenMoment,
   onOpenAuthor,
+  onOpenProfile,
   onShare,
   onMore,
   onRetry,
@@ -77,6 +82,7 @@ export function JarPageView({
 }: JarPageViewProps) {
   const { t } = useTranslation();
   const hideLikes = useHideLikeCounts();
+  const [likersOpen, setLikersOpen] = useState(false);
   const { width } = useWindowDimensions();
   const back = { accessibilityLabel: t('jarPage.back'), onPress: onBack, testID: 'jar-back' };
 
@@ -215,8 +221,17 @@ export function JarPageView({
           height={sizes.minTap}
           onPress={() => onToggleLike?.({ kind: 'jar' })}
           hideCount={hideLikes}
+          onOpenLikers={page.isOwner ? () => setLikersOpen(true) : undefined}
           testID="jar-likes"
         />
+        {page.isOwner ? (
+          <WhoLikedSheet
+            visible={likersOpen}
+            target={{ kind: 'jar', id: jar.id }}
+            onClose={() => setLikersOpen(false)}
+            onOpenProfile={onOpenProfile}
+          />
+        ) : null}
         <CommentsButton
           count={jar.comment_count}
           height={sizes.minTap}

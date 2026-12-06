@@ -50,6 +50,7 @@ export default function JarScreen() {
           }
           router.push({ pathname: '/moment/[id]', params: { id: momentId, jar: data.jar.id } });
         }}
+        onOpenProfile={(username) => router.push({ pathname: '/u/[username]', params: { username } })}
         onOpenAuthor={() => {
           if (data) router.push({ pathname: '/u/[username]', params: { username: data.author.username } });
         }}

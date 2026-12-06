@@ -73,6 +73,9 @@ jest.mock('expo-haptics', () => ({
 // Reanimated's native worklets can't load in Jest. Files without their own mock get a stand-in where
 // animations land at once (the screens' pops and the publish burst, D-58).
 jest.mock('react-native-reanimated', () => jest.requireActual('@/features/edit/__tests__/reanimatedStandIn'));
+// Bottom sheets need Reanimated's native side: the library's own mock stands in (Liked by sits inside every moment
+// card). Tests that drive a sheet keep their own jest.mock.
+jest.mock('@gorhom/bottom-sheet', () => ({ ...jest.requireActual('@gorhom/bottom-sheet/mock'), __esModule: true }));
 // Gesture-handler's native module can't load in Jest; its own setup stands in (the timeline's photo taps).
 import 'react-native-gesture-handler/jestSetup';
 // Worklets' native module can't load either: work handed back to the JS thread runs at once.

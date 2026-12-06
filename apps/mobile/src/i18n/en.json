@@ -2598,5 +2598,14 @@
       "inline_other": "{{count}}-day streak",
       "label": "Your streak: {{count}}, {{subline}}"
     }
+  },
+  "whoLiked": {
+    "title": "Liked by",
+    "openHint": "Shows who liked it",
+    "row": "{{name}}, @{{username}}",
+    "rowHint": "Opens their profile",
+    "empty": "No likes yet.",
+    "failed": "Couldn’t load who liked this.",
+    "retry": "Try again"
   }
 }
