@@ -7,11 +7,12 @@ import { useAuthStore } from '@/lib/authStore';
 import { resetTo } from '@/lib/navigation';
 import { getSupabase } from '@/lib/supabase';
 
+import { finishStep } from './finishJar';
 import { emptyPeople, toggleAnswer, type PeopleAnswers } from './peopleModel';
 import { PeopleView } from './PeopleView';
-import { nextSetupRoute, saveSetupStep } from './setupFlow';
 
-/** Your people: answers go to the owner-only onboarding_answers row; Skip saves nothing and moves on. */
+/** Your people, from Today's Finish your jar card: answers go to the owner-only onboarding_answers row; Skip saves
+ * nothing. Either ticks the step off and goes back. */
 export function PeopleScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -23,9 +24,8 @@ export function PeopleScreen() {
   const moveOn = async () => {
     if (!userId) return;
     track('signup_step_completed', { step: 'people' });
-    const next = nextSetupRoute('/setup/people');
-    await saveSetupStep(userId, next);
-    if (next) router.push(next);
+    await finishStep(userId, 'people');
+    if (router.canGoBack()) router.back();
     else resetTo(router, '/');
   };
 
@@ -55,7 +55,7 @@ export function PeopleScreen() {
       onToggle={(group, key) => setAnswers((a) => toggleAnswer(a, group, key))}
       onContinue={() => void onContinue()}
       onSkip={() => void moveOn()}
-      onBack={router.canGoBack() ? () => router.back() : undefined}
+      onBack={() => (router.canGoBack() ? router.back() : resetTo(router, '/'))}
     />
   );
 }

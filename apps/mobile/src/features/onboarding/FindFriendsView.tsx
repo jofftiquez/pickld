@@ -65,7 +65,7 @@ export function FindFriendsView({
         ) : (
           <View style={styles.backSpace} />
         )}
-        <SetupProgress step={6} />
+        <SetupProgress step={4} />
         <View style={styles.heading}>
           <Text
             maxFontSizeMultiplier={maxTextScale.title}

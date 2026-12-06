@@ -9,10 +9,11 @@ import { resetTo } from '@/lib/navigation';
 import { getSupabase } from '@/lib/supabase';
 import { lidColors } from '@/theme/tokens';
 
+import { finishStep } from './finishJar';
 import { JarLidView, type LidName } from './JarLidView';
-import { nextSetupRoute, saveSetupStep } from './setupFlow';
 
-/** Pick your jar: saves profiles.lid_color (also changeable in Edit profile). */
+/** Pick your jar, from Today's Finish your jar card: saves profiles.lid_color (also changeable in Edit profile),
+ * ticks the step off and goes back. */
 export function JarLidScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -31,9 +32,8 @@ export function JarLidScreen() {
       if (error) throw error;
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
       track('signup_step_completed', { step: 'jar_lid' });
-      const next = nextSetupRoute('/setup/jar-lid');
-      await saveSetupStep(userId, next);
-      if (next) router.push(next);
+      await finishStep(userId, 'lid');
+      if (router.canGoBack()) router.back();
       else resetTo(router, '/');
     } catch {
       setFailed(true);
@@ -50,7 +50,7 @@ export function JarLidScreen() {
       failed={failed}
       onPick={setLid}
       onContinue={() => void onContinue()}
-      onBack={router.canGoBack() ? () => router.back() : undefined}
+      onBack={() => (router.canGoBack() ? router.back() : resetTo(router, '/'))}
     />
   );
 }

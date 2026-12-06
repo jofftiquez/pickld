@@ -12,8 +12,9 @@ export default function WelcomeRoute() {
       insets={insets}
       onGetStarted={() => {
         track('signup_step_completed', { step: 'welcome' });
-        router.push('/intro/1');
+        router.push('/sign-up');
       }}
+      onTour={() => router.push('/intro/1')}
       onSignIn={() => router.push('/sign-in')}
     />
   );

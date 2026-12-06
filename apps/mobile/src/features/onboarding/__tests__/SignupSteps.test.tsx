@@ -81,6 +81,10 @@ describe('signup_step_completed', () => {
     expect(track).not.toHaveBeenCalled();
     await act(async () => mockViews.welcome!.onGetStarted());
     expect(jest.mocked(track).mock.calls).toEqual([['signup_step_completed', { step: 'welcome' }]]);
+    // Straight to Create account; the tour is optional (design study #6).
+    expect(mockPush).toHaveBeenCalledWith('/sign-up');
+    await act(async () => mockViews.welcome!.onTour());
+    expect(mockPush).toHaveBeenLastCalledWith('/intro/1');
   });
 
   it('Sign up: only once the email code is sent, and never from Sign in', async () => {

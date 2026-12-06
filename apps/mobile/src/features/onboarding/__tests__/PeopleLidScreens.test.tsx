@@ -41,11 +41,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
-const mockSaveStep = jest.fn(async (..._a: unknown[]) => undefined);
-jest.mock('../setupFlow', () => ({
-  ...jest.requireActual('../setupFlow'),
-  saveSetupStep: (...a: unknown[]) => mockSaveStep(...a),
-}));
+const mockFinishStep = jest.fn(async (..._a: unknown[]) => undefined);
+jest.mock('../finishJar', () => ({ finishStep: (...a: unknown[]) => mockFinishStep(...a) }));
 const mockWrites: unknown[][] = [];
 jest.mock('@/lib/supabase', () => ({
   getSupabase: () => ({
@@ -64,6 +61,7 @@ jest.mock('@/lib/supabase', () => ({
   }),
 }));
 
+// Both open from Today's Finish your jar card (design study #6): saving or skipping ticks the step off and goes back.
 describe('Your people and Pick your jar', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -71,7 +69,7 @@ describe('Your people and Pick your jar', () => {
     useAuthStore.getState().setSession({ user: { id: 'u-1' } } as Session);
   });
 
-  it('Your people saves the chosen answers privately, then goes to Pick your jar', async () => {
+  it('Your people saves the chosen answers privately, then ticks its step off', async () => {
     await render(<PeopleScreen />);
     const p = () => mockViews.people!;
     await act(async () => p().onToggle('whoamiwith', 'pets'));
@@ -85,17 +83,17 @@ describe('Your people and Pick your jar', () => {
         { user_id: 'u-1', whoamiwith: ['pets'], mebusywith: ['school'], ootd: 'uniform' },
       ],
     ]);
-    expect(mockSaveStep).toHaveBeenCalledWith('u-1', '/setup/jar-lid');
-    expect(mockPush).toHaveBeenCalledWith('/setup/jar-lid');
+    expect(mockFinishStep).toHaveBeenCalledWith('u-1', 'people');
+    expect(mockPush).not.toHaveBeenCalled();
     expect(jest.mocked(track).mock.calls).toEqual([['signup_step_completed', { step: 'people' }]]);
   });
 
-  it('Skip writes nothing and still moves on', async () => {
+  it('Not now writes nothing and still ticks the step off', async () => {
     await render(<PeopleScreen />);
     await act(async () => mockViews.people!.onToggle('whoamiwith', 'pets'));
     await act(async () => mockViews.people!.onSkip());
     expect(mockWrites).toEqual([]);
-    expect(mockPush).toHaveBeenCalledWith('/setup/jar-lid');
+    expect(mockFinishStep).toHaveBeenCalledWith('u-1', 'people');
   });
 
   it('Pick your jar starts on Pickle and saves the picked lid to the profile', async () => {
@@ -104,6 +102,7 @@ describe('Your people and Pick your jar', () => {
     await act(async () => mockViews.lid!.onPick('mango'));
     await act(async () => mockViews.lid!.onContinue());
     expect(mockWrites).toEqual([['profiles', 'update', { lid_color: '#f2b632' }, 'id', 'u-1']]);
+    expect(mockFinishStep).toHaveBeenCalledWith('u-1', 'lid');
     expect(jest.mocked(track).mock.calls).toEqual([['signup_step_completed', { step: 'jar_lid' }]]);
   });
 });

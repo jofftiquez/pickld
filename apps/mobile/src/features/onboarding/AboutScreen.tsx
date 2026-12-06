@@ -27,6 +27,7 @@ import {
   type YMD,
 } from './aboutModel';
 import { AboutView, type AboutError } from './AboutView';
+import { startFinishJar } from './finishJar';
 import { nextSetupRoute, saveSetupStep } from './setupFlow';
 
 type ProfileStatus = Database['public']['Enums']['profile_status'];
@@ -66,7 +67,7 @@ export function AboutScreen() {
     track('signup_step_completed', { step: 'about' });
     queryClient.setQueryData(['profileStatus', userId], await redeemKeptInvite(status, birthday));
     const next = nextSetupRoute('/setup/about');
-    if (userId) await saveSetupStep(userId, next);
+    if (userId) await Promise.all([saveSetupStep(userId, next), startFinishJar(userId)]);
     router.replace(next ?? '/');
   };
 

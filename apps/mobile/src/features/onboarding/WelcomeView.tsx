@@ -24,11 +24,14 @@ const COLUMNS: { offset: number; photos: WelcomePhoto[] }[] = [
 export type WelcomeViewProps = {
   insets: EdgeInsets;
   onGetStarted: () => void;
+  /** Take a quick tour: the three How it works pages, optional (design study #6). */
+  onTour: () => void;
   onSignIn: () => void;
 };
 
-/** Welcome (FR-ONB-01): a collage of real days, the promise, Get started and I already have an account. */
-export function WelcomeView({ insets, onGetStarted, onSignIn }: WelcomeViewProps) {
+/** Welcome (FR-ONB-01): a collage of real days, the promise, Get started, Take a quick tour and I already have an
+ * account. Get started goes straight to Create account; the tour is there for whoever wants it first. */
+export function WelcomeView({ insets, onGetStarted, onTour, onSignIn }: WelcomeViewProps) {
   const { t } = useTranslation();
   const largeText = useLargeText();
   return (
@@ -74,6 +77,17 @@ export function WelcomeView({ insets, onGetStarted, onSignIn }: WelcomeViewProps
         <PrimaryButton label={t('welcome.getStarted')} onPress={onGetStarted} testID="welcome-get-started" />
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={t('welcome.tour')}
+          accessibilityHint={t('welcome.tourHint')}
+          onPress={onTour}
+          hitSlop={hitSlopFor(undefined, 24)}
+          style={styles.link}
+          testID="welcome-tour"
+        >
+          <Text style={[textStyle('bodyMedium', '700'), styles.tourText]}>{t('welcome.tour')}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel={t('welcome.haveAccount')}
           onPress={onSignIn}
           hitSlop={hitSlopFor(undefined, 24)}
@@ -114,4 +128,5 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
   link: { alignItems: 'center', paddingVertical: space.sm + 2 },
   linkText: { color: colors.brandLink, textDecorationLine: 'underline' },
+  tourText: { color: colors.brandLink },
 });

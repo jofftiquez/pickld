@@ -68,9 +68,9 @@ describe('Your day', () => {
         ],
       ],
     ]);
-    // Setup continues at Your people, and a relaunch would resume there.
-    expect(mockSaveStep).toHaveBeenCalledWith('u-1', '/setup/people');
-    expect(mockPush).toHaveBeenCalledWith('/setup/people');
+    // Setup continues at Permissions (Your people waits on Today), and a relaunch would resume there.
+    expect(mockSaveStep).toHaveBeenCalledWith('u-1', '/setup/permissions');
+    expect(mockPush).toHaveBeenCalledWith('/setup/permissions');
     expect(jest.mocked(track).mock.calls).toEqual([['signup_step_completed', { step: 'day' }]]);
   });
 

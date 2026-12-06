@@ -11,7 +11,6 @@ import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, radius, sizes, space } from '@/theme/tokens';
 
 import { isSelected, PEOPLE_OPTIONS, type PeopleAnswers } from './peopleModel';
-import { SetupProgress } from './SetupProgress';
 
 const GROUPS = ['whoamiwith', 'mebusywith', 'ootd'] as const;
 
@@ -47,7 +46,6 @@ export function PeopleView({ insets, answers, busy, failed, onToggle, onContinue
         ) : (
           <View style={styles.backSpace} />
         )}
-        <SetupProgress step={3} />
         <View style={styles.heading}>
           <Text
             maxFontSizeMultiplier={maxTextScale.title}

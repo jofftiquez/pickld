@@ -36,7 +36,16 @@ describe('setup resume (FR-ONB-09)', () => {
     expect(await flow.readSetupStep('u-1')).toBeNull();
   });
 
-  it('About you leads to Your day', () => {
+  it('About you leads to Your day, and Your day straight to Permissions', () => {
     expect(load().nextSetupRoute('/setup/about')).toBe('/setup/day');
+    expect(load().nextSetupRoute('/setup/day')).toBe('/setup/permissions');
+  });
+
+  it('a phone that stopped at Your people or Jar lid, which moved to Today, resumes at Permissions', async () => {
+    mockDisk.set('setupStep:u-1', '/setup/people');
+    mockDisk.set('setupStep:u-2', '/setup/jar-lid');
+    const flow = load();
+    expect(await flow.readSetupStep('u-1')).toBe('/setup/permissions');
+    expect(await flow.readSetupStep('u-2')).toBe('/setup/permissions');
   });
 });

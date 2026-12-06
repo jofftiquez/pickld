@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors, radius, sizes, space } from '@/theme/tokens';
 
-/** Setup steps with a progress bar: About you, Your day, People, Jar lid, Permissions, Friends. */
-export const SETUP_STEPS = 6;
+/** Setup steps with a progress bar: About you, Your day, Permissions, Friends (Jar lid and People moved to Today). */
+export const SETUP_STEPS = 4;
 
 /** The segmented bar at the top of each setup screen (About … Friends). */
 export function SetupProgress({ step }: { step: number }) {

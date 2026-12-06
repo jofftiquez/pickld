@@ -31,6 +31,8 @@ jest.mock('@/features/profile/uploadProfileImage', () => ({
 }));
 jest.mock('@/features/jar/useToday', () => ({ phoneTimeZone: () => 'Asia/Manila' }));
 const mockSaveStep = jest.fn(async (..._a: unknown[]) => undefined);
+const mockStartFinishJar = jest.fn(async (..._a: unknown[]) => undefined);
+jest.mock('../finishJar', () => ({ startFinishJar: (...a: unknown[]) => mockStartFinishJar(...a) }));
 jest.mock('../setupFlow', () => ({
   ...jest.requireActual('../setupFlow'),
   saveSetupStep: (...a: unknown[]) => mockSaveStep(...a),
@@ -114,6 +116,8 @@ describe('About you', () => {
     expect(mockRedeem).not.toHaveBeenCalled();
     // Setup continues at Your day, and a relaunch would resume there.
     expect(mockSaveStep).toHaveBeenCalledWith('u-1', '/setup/day');
+    // Jar lid and Your people wait on Today's Finish your jar card instead.
+    expect(mockStartFinishJar).toHaveBeenCalledWith('u-1');
     expect(mockReplace).toHaveBeenCalledWith('/setup/day');
     expect(jest.mocked(track).mock.calls).toEqual([['signup_step_completed', { step: 'about' }]]);
   });

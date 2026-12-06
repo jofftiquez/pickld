@@ -1585,6 +1585,8 @@
     "title": "Eight moments.\nOne real day.",
     "body": "You deserve to be you. The easiest way to tell your story, one real day at a time.",
     "getStarted": "Get started",
+    "tour": "Take a quick tour",
+    "tourHint": "Three pages on how Pickld works",
     "haveAccount": "I already have an account",
     "logo": "Pickld"
   },
@@ -1763,8 +1765,8 @@
           "depends": "Depends on the mood"
         }
       },
-      "continue": "Continue",
-      "skip": "Skip",
+      "continue": "Save",
+      "skip": "Not now",
       "saving": "Saving…",
       "failed": "Couldn’t save your answers. Check your connection and try again."
     },
@@ -1773,7 +1775,7 @@
       "body": "This lid goes on every jar you fill. You can change it anytime.",
       "picked": "{{name}} it is!",
       "hint": "Your lid shows on your profile and your jar card.",
-      "continue": "Continue",
+      "continue": "Save",
       "saving": "Saving…",
       "failed": "Couldn’t save your lid. Check your connection and try again.",
       "names": {
@@ -2614,5 +2616,13 @@
     "infoHint": "Only people who chose to be in Discover. Opens Settings, where you can leave Discover and suggestions",
     "close": "Hide {{title}}",
     "remove": "Remove {{name}} from suggestions"
+  },
+  "finishJar": {
+    "title": "Finish your jar",
+    "body": "Two small things, whenever you like.",
+    "lid": "Pick your lid colour",
+    "people": "Tell us who’s in your days",
+    "doneLabel": "{{step}}, done",
+    "dismiss": "Hide Finish your jar"
   }
 }

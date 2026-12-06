@@ -72,6 +72,8 @@ export type TodayViewProps = {
   zoneBanner?: ReactNode;
   /** The suspension notice (FR-SAF-06), shown first under the header. */
   suspension?: ReactNode;
+  /** Finish your jar (design study #6), under the grid where it doesn't move the slots. */
+  finishJar?: ReactNode;
   /** A checking or removed server moment: opens /moment/[id] (M2-21). */
   onOpenMoment?: (momentId: string) => void;
   /** A live moment, or a queued photo that is waiting or failed: opens the moment preview (QA item 3, D-54). */
@@ -155,6 +157,7 @@ export function TodayView({
   zoneTag = null,
   zoneBanner = null,
   suspension = null,
+  finishJar = null,
   onOpenMoment,
   onOpenPreview,
   onOpenDraft,
@@ -364,6 +367,7 @@ export function TodayView({
               </View>
             ))}
           </View>
+          {finishJar ? <View style={styles.finishJar}>{finishJar}</View> : null}
         </ScrollView>
       </GestureDetector>
       {celebratePublish ? <PublishBurst /> : null}
@@ -380,6 +384,7 @@ const styles = StyleSheet.create({
   cardUnderBanner: { marginTop: sizes.bannerGap },
   grid: { marginTop: space.lg, gap: space.md },
   dayLine: { marginTop: space.md },
+  finishJar: { marginTop: space.lg },
   gridRow: { flexDirection: 'row', gap: space.md },
   cell: { flex: 1 },
 });

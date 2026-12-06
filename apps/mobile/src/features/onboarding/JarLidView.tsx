@@ -9,8 +9,6 @@ import { hitSlopFor } from '@/lib/hitSlop';
 import { maxTextScale, textStyle } from '@/theme/text';
 import { colors, lidColors, radius, shadow, sizes, space } from '@/theme/tokens';
 
-import { SetupProgress } from './SetupProgress';
-
 export type LidName = keyof typeof lidColors;
 const LIDS = Object.keys(lidColors) as LidName[];
 /** 20% of the lid colour for the circle behind the jar. */
@@ -43,7 +41,6 @@ export function JarLidView({ insets, lid, busy, failed, onPick, onContinue, onBa
         ) : (
           <View style={styles.backSpace} />
         )}
-        <SetupProgress step={4} />
         <View style={styles.heading}>
           <Text
             maxFontSizeMultiplier={maxTextScale.title}

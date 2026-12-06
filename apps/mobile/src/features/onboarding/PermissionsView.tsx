@@ -74,7 +74,7 @@ export function PermissionsView({
         ) : (
           <View style={styles.backSpace} />
         )}
-        <SetupProgress step={5} />
+        <SetupProgress step={3} />
         <View style={styles.heading}>
           <Text
             maxFontSizeMultiplier={maxTextScale.title}

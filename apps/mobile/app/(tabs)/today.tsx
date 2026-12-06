@@ -9,6 +9,8 @@ import { ConflictReplacePrompt } from '@/features/capture/ConflictReplacePrompt'
 import { ensureLineJar, useSaveJarLine } from '@/features/jar/jarLine';
 import { SuspensionBanner } from '@/features/jar/SuspensionBanner';
 import { TimeZoneBanner } from '@/features/jar/TimeZoneBanner';
+import { FinishJarCard } from '@/features/onboarding/FinishJarCard';
+import { dismissFinishJar, useFinishJar } from '@/features/onboarding/finishJar';
 import { TodayView } from '@/features/jar/TodayView';
 import { GuideAnchor } from '@/features/guide/GuideAnchor';
 import { GuideTip } from '@/features/guide/GuideTip';
@@ -163,6 +165,9 @@ export default function TodayScreen() {
   // moment sheet covers the empty first day), then Publish while today's jar can be published. Never over a
   // sheet or the Publish celebration.
   const calm = !tip.visible && !visibilityOpen && !celebratePublish;
+  // Finish your jar (design study #6): Jar lid and Your people, after the first moment rather than before it.
+  const finishSteps = useFinishJar();
+
   const guide = useGuideTip(
     [
       { id: 'today', when: calm && (jar?.hasAnyJar === true || holdsMoment) },
@@ -196,6 +201,15 @@ export default function TodayScreen() {
         onOpenProfile={username ? () => router.push({ pathname: '/u/[username]', params: { username } }) : undefined}
         onRetry={(queueId) => void retryUpload(queueId)}
         zoneTag={zone.zones ? t('timeZone.tag', { zone: zone.zones.to }) : null}
+        finishJar={
+          finishSteps && holdsMoment && userId !== null ? (
+            <FinishJarCard
+              steps={finishSteps}
+              onOpen={(step) => router.push(step === 'lid' ? '/setup/jar-lid' : '/setup/people')}
+              onDismiss={() => void dismissFinishJar(userId)}
+            />
+          ) : null
+        }
         suspension={me?.suspendedUntil !== undefined ? <SuspensionBanner until={me.suspendedUntil} tz={tz} /> : null}
         zoneBanner={
           zone.show && zone.zones ? (
