@@ -14,6 +14,7 @@ import { SecondaryButton } from '@/components/SecondaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { parseEdits } from '@/features/edit/edits';
 import type { StampMoment } from '@/features/edit/stickers/stamps';
+import { DayLineTile } from '@/features/jar/DayLineTile';
 import type { JarMoment } from '@/features/jar/jarPage';
 import { phoneTimeZone } from '@/features/jar/useToday';
 import { deviceLocale, formatDate, formatMemberNumber, formatShortDate } from '@/lib/format';
@@ -215,6 +216,9 @@ export function ProfileView({
   const tab = chosen ?? (jars.length === 0 && allMoments.length > 0 ? 'moments' : 'jars');
   const moments = tab === 'moments' ? allMoments : [];
   const momentDays = profileMomentDays(moments);
+  // Each day's line (0175) from the jars the viewer may open: someone else's shows once its jar is published.
+  const lines = new Map<string, { jarId: string; line: string }>();
+  for (const { jar } of jars) if (jar.line) lines.set(jar.local_date, { jarId: jar.id, line: jar.line });
   const empty = tab === 'jars' ? jars.length === 0 : tab === 'moments' && moments.length === 0;
   const avatarUri = data.images?.avatar;
   const hasMenu = isOwner && (onSettings || onOpenStickers || onOpenInvite);
@@ -490,6 +494,19 @@ export function ProfileView({
                     {dayHeaderLabel(localDate, today, locale, t)}
                   </Text>
                   <View style={styles.grid}>
+                    {/* The day's line first, as on Today and a day page, so eight moments fill a full 3×3. */}
+                    {lines.has(localDate) ? (
+                      <View style={{ width: tileWidth }}>
+                        <DayLineTile
+                          line={lines.get(localDate)?.line ?? null}
+                          editable={false}
+                          onPress={() => {
+                            const day = lines.get(localDate);
+                            if (day) onOpenJar(day.jarId);
+                          }}
+                        />
+                      </View>
+                    ) : null}
                     {dayMoments.map(({ jar, moment }) => {
                       const slot = t(`slots.${moment.slot}`);
                       const date = formatTileDate(jar.local_date, locale);
