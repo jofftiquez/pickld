@@ -265,6 +265,8 @@
     "loading": "Loading comments",
     "failed": "Couldn’t load the comments.",
     "empty": "No comments yet. Say something kind.",
+    "emptyMoment": "No comments yet. Say something about {{name}}’s day.",
+    "author": "Author",
     "someone": "Someone",
     "meta": " · {{when}}",
     "checking": "Checking…",

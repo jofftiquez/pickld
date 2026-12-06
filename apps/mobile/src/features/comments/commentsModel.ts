@@ -35,6 +35,8 @@ export type ThreadComment = CommentRow & {
   canReport: boolean;
   /** Replies only go on top-level comments. */
   canReply: boolean;
+  /** Written by the owner of the jar or moment the thread is about: an Author tag beside the name. */
+  isAuthor: boolean;
 };
 export type ThreadEntry = ThreadComment & { replies: ThreadComment[] };
 
@@ -51,6 +53,7 @@ export function buildThread(rows: CommentRow[], viewerId: string, jarOwnerId: st
     canDelete: c.user_id === viewerId || jarOwnerId === viewerId,
     canReport: c.user_id !== viewerId,
     canReply: topLevel && !c.is_hidden,
+    isAuthor: c.user_id === jarOwnerId,
   });
   const sorted = [...rows].sort(byTime);
   const ids = new Set(sorted.map((c) => c.id));

@@ -69,6 +69,7 @@ export function CommentItem({
           >
             {name}
           </Text>
+          {comment.isAuthor ? <Text style={styles.author}>{` ${t('comments.author')}`}</Text> : null}
           <Text style={{ color: colors.muted }}>{t('comments.meta', { when })}</Text>
         </Text>
         <Text style={[textStyle('bodyMedium', '400'), styles.text]} testID={`comment-${comment.id}-body`}>
@@ -142,6 +143,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: 3 },
   text: { color: colors.ink, lineHeight: 20 },
   mention: { ...textStyle('bodyMedium', '700'), color: colors.brandLink },
+  author: { ...textStyle('label', '700'), color: colors.brandText },
   actions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs },
   action: { minHeight: ACTION_HEIGHT, justifyContent: 'center' },
 });

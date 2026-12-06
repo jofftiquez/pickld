@@ -110,11 +110,8 @@ export default function RootLayout() {
               : { animation: reduceMotion ? 'none' : 'default' }
           }
         />
-        {/* A sheet over the moment it is about (the moment viewer): swiped down, the moment is still there. */}
-        <Stack.Screen
-          name="comments/[jarId]"
-          options={{ presentation: 'modal', animation: reduceMotion ? 'none' : 'default' }}
-        />
+        {/* A jar's thread and a moment's page (the moment above its comments) both open as pages. */}
+        <Stack.Screen name="comments/[jarId]" options={{ animation: reduceMotion ? 'none' : 'default' }} />
         <Stack.Screen name="notifications" options={{ animation: reduceMotion ? 'none' : 'default' }} />
         <Stack.Screen name="my-days" options={{ animation: reduceMotion ? 'none' : 'default' }} />
         {/* Opened by stepping from Today (‹ or a swipe), the day page fades in instead of sliding against the swipe. */}

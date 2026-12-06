@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { buildThread, COMMENT_MAX, type CommentRow } from '../commentsModel';
 import { CommentsView, type CommentsViewProps } from '../CommentsView';
 import { withoutIcons } from '@/components/__tests__/testUtils';
+import { parseEdits } from '@/features/edit/edits';
 
 // The delete Dialog and the list's scroll-to-end only ask Reanimated whether Reduce Motion is on.
 jest.mock('react-native-reanimated', () => ({ __esModule: true, useReducedMotion: () => false }));
@@ -75,8 +76,38 @@ describe('CommentsView', () => {
     await setup();
     expect(screen.getByRole('header', { name: 'Comments' })).toBeTruthy();
     expect(screen.getByTestId('comments-subtitle')).toHaveTextContent('Mika’s Sunday · 1');
-    expect(screen.getByTestId('comment-c1')).toHaveTextContent(/Mika Reyes · 2h/);
+    // Mika owns the jar, so her comment carries the Author tag; mine doesn't.
+    expect(screen.getByTestId('comment-c1')).toHaveTextContent(/Mika Reyes Author · 2h/);
     expect(screen.getByTestId('comment-c2')).toHaveTextContent(/Dale Santos · Checking…/);
+    expect(screen.getByTestId('comment-c2')).not.toHaveTextContent(/Author/);
+  });
+
+  it('a moment page draws the moment above its comments, and its empty thread names the author', async () => {
+    const onOpenProfile = jest.fn();
+    await setup({
+      thread: [],
+      count: 0,
+      onOpenProfile,
+      moment: {
+        uri: null,
+        edits: parseEdits(null),
+        stamp: null,
+        slot: '#whoamiwith',
+        when: '11:00 AM · Fri, Dec 4',
+        authorName: 'Mika Reyes',
+        authorUsername: 'mika',
+        caption: 'with the barkada @dale',
+        tags: [{ userId: ME, username: 'dale' }],
+      },
+    });
+    expect(screen.getByTestId('comments-moment')).toHaveTextContent(/11:00 AM · Fri, Dec 4/);
+    // Titled by the moment; the count line belongs to a jar's thread.
+    expect(screen.getByRole('header', { name: 'Mika’s Sunday' })).toBeTruthy();
+    expect(screen.queryByTestId('comments-subtitle')).toBeNull();
+    expect(screen.getByTestId('comments-moment-caption')).toHaveTextContent('with the barkada @dale');
+    fireEvent.press(screen.getByTestId('comments-moment-author'));
+    expect(onOpenProfile).toHaveBeenCalledWith('mika');
+    expect(screen.getByTestId('comments-empty')).toHaveTextContent('No comments yet. Say something about Mika’s day.');
   });
 
   it('offers Reply on top-level comments only, and Delete on my own comments only', async () => {
@@ -150,8 +181,10 @@ describe('CommentsView', () => {
   });
 
   it('shows an empty thread, and hides the input on a jar the viewer can’t see', async () => {
-    await setup({ thread: [] });
+    await setup({ thread: [], count: 0 });
     expect(screen.getByTestId('comments-empty')).toHaveTextContent('No comments yet. Say something kind.');
+    // No "· 0" in the header before the first comment.
+    expect(screen.getByTestId('comments-subtitle')).toHaveTextContent(/^Mika’s Sunday$/);
     await setup({ unavailable: true, thread: undefined });
     expect(screen.getByTestId('comments-unavailable')).toBeTruthy();
     expect(screen.queryByTestId('comments-input')).toBeNull();
