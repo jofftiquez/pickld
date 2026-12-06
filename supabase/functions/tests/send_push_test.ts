@@ -131,6 +131,15 @@ Deno.test('a tagged person hears who tagged them, and the push opens that moment
   assertEquals([p?.title, p?.body, p?.data.momentId, p?.data.jarId], ['Joff', 'tagged you in a moment.', 'm1', 'j1']);
 });
 
+Deno.test('someone mentioned in a comment hears what was said, and the push opens that comment (0196)', () => {
+  const [p, plain] = composePushes([
+    row({ id: 'cm', type: 'comment_mention', actor_name: 'Mika', moment_id: 'm1', jar_id: 'j1', comment_id: 'c1', comment_body: 'ask @joff' }),
+    row({ id: 'cp', type: 'comment_mention', actor_name: 'Aya', comment_id: 'c2', comment_body: null }),
+  ]);
+  assertEquals([p?.title, p?.body, p?.data.momentId, p?.data.commentId], ['Mika', 'mentioned you: “ask @joff”', 'm1', 'c1']);
+  assertEquals(plain?.body, 'mentioned you in a comment.');
+});
+
 Deno.test('a request to read you and its approval are pushed with the actor as the title (0176)', () => {
   const pushes = composePushes([
     row({ id: 'q', type: 'reader_request', actor_name: 'Mika Reyes', jar_id: null, jar_local_date: null }),

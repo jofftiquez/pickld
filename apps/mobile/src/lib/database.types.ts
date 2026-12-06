@@ -2706,6 +2706,10 @@ export type Database = {
         }[];
       };
       can_appeal: { Args: { item: string; uid?: string }; Returns: boolean };
+      can_mention_in_comment: {
+        Args: { p_author: string; p_jar: string; p_mentioned: string; p_moment: string };
+        Returns: boolean;
+      };
       can_see_tag: {
         Args: {
           t: Omit<

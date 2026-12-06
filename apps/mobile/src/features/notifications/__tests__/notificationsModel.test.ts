@@ -57,13 +57,15 @@ describe('buildSections', () => {
       row({ id: '3', type: 'like', actor: mika, jar_id: 'j1', created_at: at }),
       row({ id: '4', type: 'together_request', actor: mika, jar_id: 'j1', moment_id: 'mo1', created_at: at }),
       row({ id: '5', type: 'comment', actor: aya, jar_id: 'j2', created_at: at }),
+      row({ id: '6', type: 'comment_mention', actor: jun, jar_id: 'j2', comment_id: 'c6', created_at: at }),
     ];
     const ids = (filter: Parameters<typeof buildSections>[3]) =>
       buildSections(rows, NOW, TZ, filter).flatMap((s) => s.entries.map((e) => e.ids[0]));
-    expect(ids('mentions')).toEqual(['1']);
+    // A mention in a comment is a mention, not a comment on your post (0196).
+    expect(ids('mentions')).toEqual(['1', '6']);
     expect(ids('comments')).toEqual(['2', '5']);
     expect(ids('requests')).toEqual(['4']);
-    expect(ids('all')).toEqual(['1', '2', '3', '4', '5']);
+    expect(ids('all')).toEqual(['1', '2', '3', '4', '5', '6']);
     expect(availableFilters(rows)).toEqual(['all', 'requests', 'mentions', 'comments']);
     // Likes alone have no chip of their own: All plus one kind.
     expect(availableFilters([rows[2]!, rows[0]!])).toEqual([]);
@@ -170,6 +172,21 @@ describe('targetOf', () => {
     expect(
       buildSections([row({ id: '2', type: 'tag', moment_id: 'm1', jar_id: 'j1', created_at: at })], NOW, TZ),
     ).toEqual([]);
+  });
+
+  it('opens the thread you were mentioned in, from the row or the push (0196)', () => {
+    const onMoment = { pathname: '/moment/[id]', params: { id: 'm1', jar: 'j1', comments: '1' } };
+    expect(
+      targetOf(
+        entry(row({ id: '1', type: 'comment_mention', actor: mika, moment_id: 'm1', jar_id: 'j1', created_at: at })),
+      ),
+    ).toEqual(onMoment);
+    expect(pushTarget({ type: 'comment_mention', notificationIds: ['n1'], jarId: 'j1', momentId: 'm1' })).toEqual(
+      onMoment,
+    );
+    expect(
+      targetOf(entry(row({ id: '2', type: 'comment_mention', actor: mika, jar_id: 'j1', created_at: at }))),
+    ).toEqual({ pathname: '/comments/[jarId]', params: { jarId: 'j1' } });
   });
 
   it('opens the tagged moment through its jar for a Together request or approval (0177)', () => {
