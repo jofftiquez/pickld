@@ -98,8 +98,9 @@ export type TodayViewProps = {
   celebratePublish?: boolean;
   /** Previous day / Next day in the header, and swiping right or left on the page (Joff); missing turns both off. */
   step?: Omit<DayStepperProps, 'locale'> | null;
-  /** A first-time guide tip (FR-ONB-10), between the jar card and the grid. */
-  guideTip?: ReactNode;
+  /** What a first-time guide tip (FR-ONB-10) points at: a GuideAnchor laid over the Now tile (the first slot when there
+   * is none) or over the jar card, whose Publish it explains. The tip itself floats over the screen. */
+  guideAnchor?: { target: 'now' | 'publish'; node: ReactNode } | null;
   /**
    * The owner's line for the day (0175): the first cell of the grid (DayLineTile), whose tap opens `DayLine`'s
    * field above the grid. `id` names the day, so an edit closes when the page moves to another day. Null until
@@ -164,7 +165,7 @@ export function TodayView({
   poppingSlots,
   celebratePublish = false,
   step = null,
-  guideTip = null,
+  guideAnchor = null,
   dayLine = null,
   streak = null,
 }: TodayViewProps) {
@@ -186,6 +187,8 @@ export function TodayView({
   const tabBarClearance = useTabBarClearance();
   const bottomPadding = Math.max(insets.bottom, space.lg) + (day ? 0 : tabBarClearance);
   const missing = tiles.some((tile) => tile.state === 'empty');
+  // The eight slots tip points at the Now tile, or at the first slot outside the day's three time slots (night).
+  const tipTile = tiles.find((tile) => tile.state === 'now') ?? tiles[0];
   // D-156: a day page is always a past day, before Today's open jar (`useToday().todayDate`, which can be a day
   // off the phone's date in the travel window); Today never gets the past-day look.
   const pastDay = day !== null && day !== undefined;
@@ -255,6 +258,7 @@ export function TodayView({
             </View>
           ) : null}
           <View style={suspension || offlineCount !== null || zoneBanner ? styles.cardUnderBanner : styles.card}>
+            {guideAnchor?.target === 'publish' ? guideAnchor.node : null}
             {day ? (
               <PastDayJarCard
                 count={count}
@@ -296,7 +300,6 @@ export function TodayView({
               />
             </View>
           ) : null}
-          {guideTip ? <View style={styles.guideTip}>{guideTip}</View> : null}
           <View accessibilityLabel={day ? t('day.grid') : t('today.grid')} style={styles.grid}>
             {rows.map((row, r) => (
               <View key={r} style={styles.gridRow}>
@@ -315,6 +318,7 @@ export function TodayView({
                   const openable = tile.state === 'checking' || tile.state === 'removed';
                   return (
                     <View key={tile.slot} style={styles.cell}>
+                      {guideAnchor?.target === 'now' && tile === tipTile ? guideAnchor.node : null}
                       <TilePop play={poppingSlots?.has(tile.slot) ?? false} slot={tile.slot}>
                         <MomentTile
                           slot={tile.slot}
@@ -375,7 +379,6 @@ const styles = StyleSheet.create({
   banner: { marginTop: sizes.cardPadding },
   cardUnderBanner: { marginTop: sizes.bannerGap },
   grid: { marginTop: space.lg, gap: space.md },
-  guideTip: { marginTop: space.md },
   dayLine: { marginTop: space.md },
   gridRow: { flexDirection: 'row', gap: space.md },
   cell: { flex: 1 },

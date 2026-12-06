@@ -71,6 +71,27 @@ describe('First-time guide tips (FR-ONB-10)', () => {
     await again.unmount();
   });
 
+  it('when two tips apply at once, the first says 1 of 2 and Next opens the second on the same visit', async () => {
+    await turnOnGuideTips('u-1');
+    const hook = await open({ candidates: TODAY, focused: true });
+    expect(hook.result.current.tip).toBe('today');
+    expect(hook.result.current.step).toEqual({ index: 1, count: 2 });
+    await act(async () => hook.result.current.close('next'));
+    expect(hook.result.current.tip).toBe('publish');
+    expect(hook.result.current.step).toEqual({ index: 2, count: 2 });
+    await act(async () => hook.result.current.close('got_it'));
+    expect(hook.result.current.tip).toBeNull();
+    await hook.unmount();
+
+    // One tip alone has no count.
+    relaunch();
+    await turnOnGuideTips('u-1');
+    const single = await open({ candidates: [{ id: 'feed', when: true }], focused: true });
+    expect(single.result.current.tip).toBe('feed');
+    expect(single.result.current.step).toBeNull();
+    await single.unmount();
+  });
+
   it('counts as shown when it opens, so leaving the screen with it up does not bring it back', async () => {
     await turnOnGuideTips('u-1');
     const hook = await open({ candidates: [{ id: 'discover', when: true }], focused: true });

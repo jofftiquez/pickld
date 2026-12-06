@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GuideAnchor } from '@/features/guide/GuideAnchor';
 import { GuideTip } from '@/features/guide/GuideTip';
 import { useGuideTip } from '@/features/guide/useGuideTip';
 import { leftToGive } from '@/features/invite/invites';
@@ -105,17 +106,17 @@ export default function ProfileScreen() {
         }}
         onMore={() => setReporting(true)}
         onRetry={() => void refresh()}
-        guideTip={
-          guide.tip === 'profile' ? (
-            <GuideTip
-              id="profile"
-              arrow={{ side: 'top', align: 'center' }}
-              onClose={guide.close}
-              tipRef={guide.tipRef}
-            />
-          ) : null
-        }
+        guideTip={guide.tip === 'profile' ? <GuideAnchor shape="line" onMeasure={guide.onAnchor} /> : null}
       />
+      {guide.tip === 'profile' ? (
+        <GuideTip
+          id="profile"
+          arrow={{ side: 'top', align: 'center' }}
+          anchor={guide.anchor}
+          onClose={guide.close}
+          tipRef={guide.tipRef}
+        />
+      ) : null}
       <ReportSheet
         visible={reporting}
         subject={data ? { target: 'profile', targetId: data.profile.id } : null}

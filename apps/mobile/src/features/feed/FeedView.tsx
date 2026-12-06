@@ -122,7 +122,7 @@ export function FeedView({
           {t('jars.title')}
         </Text>
       </View>
-      {guideTip ? <View style={styles.cardWrap}>{guideTip}</View> : null}
+      {guideTip}
       {readsNobody && hasJars ? (
         <View style={[styles.cardWrap, styles.findPeople]}>
           <FeedEmpty onFindPeople={onFindPeople} onInvite={onInvite} aboveOwnJars />

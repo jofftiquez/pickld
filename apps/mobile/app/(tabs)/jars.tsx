@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GuideAnchor } from '@/features/guide/GuideAnchor';
 import { GuideTip } from '@/features/guide/GuideTip';
 import { useGuideTip } from '@/features/guide/useGuideTip';
 import { FeedView } from '@/features/feed/FeedView';
@@ -105,12 +106,17 @@ export default function JarsScreen() {
         onFindPeople={() => router.navigate('/discover')}
         onInvite={() => router.push('/invite')}
         caughtUpBefore={caughtUpBefore}
-        guideTip={
-          guide.tip === 'feed' ? (
-            <GuideTip id="feed" arrow={{ side: 'top', align: 'start' }} onClose={guide.close} tipRef={guide.tipRef} />
-          ) : null
-        }
+        guideTip={guide.tip === 'feed' ? <GuideAnchor shape="line" onMeasure={guide.onAnchor} /> : null}
       />
+      {guide.tip === 'feed' ? (
+        <GuideTip
+          id="feed"
+          arrow={{ side: 'top', align: 'start' }}
+          anchor={guide.anchor}
+          onClose={guide.close}
+          tipRef={guide.tipRef}
+        />
+      ) : null}
     </View>
   );
 }

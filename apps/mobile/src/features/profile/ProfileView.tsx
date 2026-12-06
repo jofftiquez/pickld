@@ -314,7 +314,7 @@ export function ProfileView({
               ) : null}
             </View>
           </View>
-          {guideTip ? <View style={styles.guideTip}>{guideTip}</View> : null}
+          {guideTip}
           {/* The name and @handle share a row with the counts (D-142). The row wraps on the name column's
               natural width: a short name keeps the counts on its right, a long name or large text pushes
               them under it. */}
@@ -549,7 +549,6 @@ export function ProfileView({
 }
 
 const styles = StyleSheet.create({
-  guideTip: { marginTop: space.sm },
   screen: { flex: 1, backgroundColor: colors.background },
   centered: { alignItems: 'center', justifyContent: 'center' },
   topBar: {

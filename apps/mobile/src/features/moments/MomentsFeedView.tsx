@@ -149,7 +149,7 @@ export function MomentsFeedView({
   const header = (
     <View>
       {isFetchingPreviousPage ? <ActivityIndicator color={colors.muted} style={styles.newer} /> : null}
-      {guideTip ? <View style={[styles.cardWrap, styles.tip]}>{guideTip}</View> : null}
+      {guideTip}
       {readsNobody && hasMoments ? (
         <View style={[styles.cardWrap, styles.findPeople]}>
           <FeedEmpty onFindPeople={onFindPeople} onInvite={onInvite} aboveOwnJars timeline="moments" />
@@ -316,7 +316,6 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', top: 0, left: 0, right: 0 },
   statusStrip: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.surface },
   cardWrap: { paddingHorizontal: space.xl },
-  tip: { paddingTop: space.md },
   separator: { height: space.lg },
   findPeople: { paddingBottom: space.md },
   loading: { marginTop: space.xxl },

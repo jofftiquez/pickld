@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { caughtUpRow } from '@/features/feed/tabUnread';
 import { useSeenBeforeVisit } from '@/features/feed/useTabUnread';
+import { GuideAnchor } from '@/features/guide/GuideAnchor';
 import { GuideTip } from '@/features/guide/GuideTip';
 import { useGuideTip } from '@/features/guide/useGuideTip';
 import { useMomentTags } from '@/features/moment/momentTags';
@@ -88,12 +89,17 @@ export default function MomentsScreen() {
         onFindPeople={() => router.navigate('/discover')}
         onInvite={() => router.push('/invite')}
         caughtUpBefore={caughtUpBefore}
-        guideTip={
-          guide.tip === 'feed' ? (
-            <GuideTip id="feed" arrow={{ side: 'top', align: 'start' }} onClose={guide.close} tipRef={guide.tipRef} />
-          ) : null
-        }
+        guideTip={guide.tip === 'feed' ? <GuideAnchor shape="line" onMeasure={guide.onAnchor} /> : null}
       />
+      {guide.tip === 'feed' ? (
+        <GuideTip
+          id="feed"
+          arrow={{ side: 'top', align: 'start' }}
+          anchor={guide.anchor}
+          onClose={guide.close}
+          tipRef={guide.tipRef}
+        />
+      ) : null}
     </View>
   );
 }

@@ -184,7 +184,7 @@ export function DiscoverView({
           {t('explore.title')}
         </Text>
       </View>
-      {guideTip ? <View style={styles.guideTip}>{guideTip}</View> : null}
+      {guideTip}
 
       <View style={styles.search}>
         <Icon name="search" size={20} color="muted" />
@@ -535,7 +535,6 @@ const styles = StyleSheet.create({
   tabs: { paddingHorizontal: space.xl, marginTop: space.xl, marginBottom: space.md },
   cardWrap: { paddingHorizontal: space.xl },
   readByPost: { paddingHorizontal: space.md },
-  guideTip: { paddingHorizontal: space.xl, marginBottom: space.md },
   sectionHead: { gap: space.xs, paddingTop: space.sm },
   sectionTitle: { color: colors.ink },
   muted: { color: colors.muted },

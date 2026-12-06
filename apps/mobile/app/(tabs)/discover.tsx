@@ -8,6 +8,7 @@ import { useMomentTags } from '@/features/moment/momentTags';
 import { searchTerm } from '@/features/explore/explore';
 import { useDiscoverJars, useDiscoverMoments, type DiscoverTab } from '@/features/explore/useDiscover';
 import { useExplore, useExploreReading, usePeopleSearch } from '@/features/explore/useExplore';
+import { GuideAnchor } from '@/features/guide/GuideAnchor';
 import { GuideTip } from '@/features/guide/GuideTip';
 import { useGuideStore } from '@/features/guide/guideTips';
 import { useGuideTip } from '@/features/guide/useGuideTip';
@@ -104,18 +105,18 @@ export default function DiscoverScreen() {
         onOpenMoment={(m) => router.push({ pathname: '/moment/[id]', params: { id: m.moment_id, jar: m.jar_id } })}
         onToggleLike={moments.toggleLike}
         onOpenJar={(id) => router.push({ pathname: '/jar/[id]', params: { id } })}
-        guideTip={
-          guide.tip === 'discover' ? (
-            <GuideTip
-              id="discover"
-              arrow={{ side: 'top', align: 'start' }}
-              minor={account.data?.minor ?? false}
-              onClose={guide.close}
-              tipRef={guide.tipRef}
-            />
-          ) : null
-        }
+        guideTip={guide.tip === 'discover' ? <GuideAnchor shape="line" onMeasure={guide.onAnchor} /> : null}
       />
+      {guide.tip === 'discover' ? (
+        <GuideTip
+          id="discover"
+          arrow={{ side: 'top', align: 'start' }}
+          anchor={guide.anchor}
+          minor={account.data?.minor ?? false}
+          onClose={guide.close}
+          tipRef={guide.tipRef}
+        />
+      ) : null}
     </View>
   );
 }

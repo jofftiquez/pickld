@@ -1856,10 +1856,11 @@
     "gotIt": "Got it",
     "turnOff": "Turn off tips",
     "turnOffHint": "Closes this tip and stops all the others",
+    "step": "{{index}} of {{count}}",
     "tips": {
       "today": {
         "title": "Eight slots, one jar",
-        "body": "Each slot holds one photo. The green Now tile fits the time of day, and the ninth tile is today’s stickers. A new jar starts at midnight."
+        "body": "Each slot holds one photo. The green Now tile fits the time of day, and the first tile is a line for your day. A new jar starts at midnight."
       },
       "editor": {
         "title": "Make it yours",

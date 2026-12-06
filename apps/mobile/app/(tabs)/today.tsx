@@ -10,6 +10,7 @@ import { ensureLineJar, useSaveJarLine } from '@/features/jar/jarLine';
 import { SuspensionBanner } from '@/features/jar/SuspensionBanner';
 import { TimeZoneBanner } from '@/features/jar/TimeZoneBanner';
 import { TodayView } from '@/features/jar/TodayView';
+import { GuideAnchor } from '@/features/guide/GuideAnchor';
 import { GuideTip } from '@/features/guide/GuideTip';
 import { useGuideTip } from '@/features/guide/useGuideTip';
 import { retryUpload } from '@/features/jar/retryUpload';
@@ -235,17 +236,25 @@ export default function TodayScreen() {
             : null
         }
         streak={streak ? <StreakButton view={streak} onPress={() => router.push('/streak')} /> : null}
-        guideTip={
-          guide.tip === 'today' || guide.tip === 'publish' ? (
-            <GuideTip
-              id={guide.tip}
-              arrow={guide.tip === 'today' ? { side: 'bottom', align: 'start' } : { side: 'top', align: 'end' }}
-              onClose={guide.close}
-              tipRef={guide.tipRef}
-            />
-          ) : null
+        guideAnchor={
+          guide.tip === 'today' || guide.tip === 'publish'
+            ? {
+                target: guide.tip === 'today' ? 'now' : 'publish',
+                node: <GuideAnchor key={guide.tip} onMeasure={guide.onAnchor} />,
+              }
+            : null
         }
       />
+      {guide.tip === 'today' || guide.tip === 'publish' ? (
+        <GuideTip
+          id={guide.tip}
+          arrow={{ side: 'top', align: guide.tip === 'today' ? 'center' : 'end' }}
+          anchor={guide.anchor}
+          step={guide.step}
+          onClose={guide.close}
+          tipRef={guide.tipRef}
+        />
+      ) : null}
       {published && openJar ? (
         <JarVisibilitySheet
           visible={visibilityOpen}
