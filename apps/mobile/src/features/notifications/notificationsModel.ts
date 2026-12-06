@@ -21,6 +21,7 @@ export const notificationType = z.enum([
   'reader_approved',
   'together_request',
   'together_added',
+  'comment_mention',
 ]);
 export type NotificationType = z.infer<typeof notificationType>;
 
@@ -67,7 +68,7 @@ export type NotificationFilter = (typeof NOTIFICATION_FILTERS)[number];
 
 const FILTER_TYPES: Record<Exclude<NotificationFilter, 'all'>, ReadonlySet<NotificationType>> = {
   requests: new Set(['reader_request', 'together_request']),
-  mentions: new Set(['tag']),
+  mentions: new Set(['tag', 'comment_mention']),
   comments: new Set(['comment', 'reply']),
 };
 
@@ -97,6 +98,7 @@ const NEEDS_ACTOR: ReadonlySet<NotificationType> = new Set([
   'reader_approved',
   'together_request',
   'together_added',
+  'comment_mention',
 ]);
 
 function toEntry(row: NotificationRow): NotificationEntry {
@@ -193,6 +195,8 @@ export function targetOf(entry: NotificationEntry): NotificationTarget | null {
     }
     case 'comment':
     case 'reply':
+    // A mention in a comment (0196) opens its thread the same way.
+    case 'comment_mention':
       // A comment or reply in a moment's own thread opens the moment viewer with that thread over it (0068, D-51).
       if (!entry.jarId) return null;
       return entry.momentId

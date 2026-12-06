@@ -55,6 +55,8 @@ type SentenceKey =
   | 'notifications.admitted'
   | 'notifications.inviteJoined'
   | 'notifications.tag'
+  | 'notifications.commentMention'
+  | 'notifications.commentMentionPlain'
   | 'notifications.readerRequest'
   | 'notifications.readerApproved'
   | 'notifications.togetherRequest'
@@ -119,6 +121,11 @@ function sentence(
       return { key: 'notifications.inviteJoined', values: { name } };
     case 'tag':
       return { key: 'notifications.tag', values: { name } };
+    case 'comment_mention':
+      // A mention in a comment (0196): what they said, as on a reply.
+      return entry.commentBody
+        ? { key: 'notifications.commentMention', values: { name, body: entry.commentBody } }
+        : { key: 'notifications.commentMentionPlain', values: { name } };
     case 'reader_request':
       return { key: 'notifications.readerRequest', values: { name } };
     case 'reader_approved':

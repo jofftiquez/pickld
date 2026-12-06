@@ -43,7 +43,9 @@ const someone = 'Someone';
 
 function weekday(localDate: string | null): string | null {
   if (!localDate) return null;
-  return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${localDate}T12:00:00Z`));
+  return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(
+    new Date(`${localDate}T12:00:00Z`),
+  );
 }
 
 function quote(text: string | null): string {
@@ -90,7 +92,12 @@ function one(n: DueNotification): Push | null {
       return { ...base, title: actor, body, data };
     }
     case 'reply':
-      return { ...base, title: actor, body: n.comment_body ? `replied: ${quote(n.comment_body)}` : 'replied to your comment.', data };
+      return {
+        ...base,
+        title: actor,
+        body: n.comment_body ? `replied: ${quote(n.comment_body)}` : 'replied to your comment.',
+        data,
+      };
     case 'removed':
       return { ...base, title: 'We removed one of your moments', body: 'Tap to see why and ask for a review.', data };
     case 'appeal_decided':
@@ -103,6 +110,14 @@ function one(n: DueNotification): Push | null {
     case 'tag':
       // Someone tagged the person in a moment (0172); never sent for an Only me moment.
       return { ...base, title: actor, body: 'tagged you in a moment.', data };
+    case 'comment_mention':
+      // Someone mentioned the person in a comment they can read (0196); what was said is for them.
+      return {
+        ...base,
+        title: actor,
+        body: n.comment_body ? `mentioned you: ${quote(n.comment_body)}` : 'mentioned you in a comment.',
+        data,
+      };
     case 'together_request':
       // Someone the author tagged asks to show the moment on their Together page (0177).
       return { ...base, title: actor, body: 'wants to add your moment to their Together page.', data };
@@ -163,7 +178,7 @@ export function toMessages(pushes: Push[]): { message: PushMessage; push: Push }
     push.tokens.map((to) => ({
       push,
       message: { to, title: push.title, body: push.body, sound: 'default' as const, data: push.data },
-    }))
+    })),
   );
 }
 
@@ -180,7 +195,9 @@ export interface DueBroadcast {
  * One Expo message per device. The type isn't one the app knows, so tapping it opens the app where it is (pushTarget
  * in the app returns null), on builds already in people's hands too.
  */
-export function broadcastMessages(rows: DueBroadcast[]): { message: PushMessage; broadcast: { broadcastId: string; userId: string } }[] {
+export function broadcastMessages(
+  rows: DueBroadcast[],
+): { message: PushMessage; broadcast: { broadcastId: string; userId: string } }[] {
   return rows.flatMap((r) =>
     r.tokens.map((to) => ({
       broadcast: { broadcastId: r.broadcast_id, userId: r.user_id },
@@ -191,6 +208,6 @@ export function broadcastMessages(rows: DueBroadcast[]): { message: PushMessage;
         sound: 'default' as const,
         data: { type: 'broadcast', notificationIds: [], broadcastId: r.broadcast_id },
       },
-    }))
+    })),
   );
 }

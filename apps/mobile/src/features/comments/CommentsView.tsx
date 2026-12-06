@@ -23,6 +23,8 @@ import { Icon } from '@/components/Icon';
 import { KeyboardAvoidingView } from '@/components/KeyboardAvoidingView';
 import { ScreenToolbar } from '@/components/ScreenToolbar';
 import { SecondaryButton } from '@/components/SecondaryButton';
+import { MentionSuggestions } from '@/features/edit/mention/MentionSuggestions';
+import { useMentionInput } from '@/features/edit/mention/useMentionInput';
 import type { MomentTag } from '@/features/moment/momentTags';
 import { MomentFeedCard } from '@/features/moments/MomentFeedCard';
 import type { FeedMoment } from '@/features/moments/momentsModel';
@@ -114,6 +116,8 @@ export function CommentsView({
 }: CommentsViewProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState('');
+  // Typing @ offers the people the writer may mention, as in a caption (0191); the comment is saved as plain text.
+  const mention = useMentionInput(draft, setDraft, COMMENT_MAX);
   const [replyTo, setReplyTo] = useState<ThreadComment | null>(null);
   const [deleting, setDeleting] = useState<ThreadComment | null>(null);
   const reduceMotion = useReducedMotion();
@@ -259,12 +263,15 @@ export function CommentsView({
                   {t('comments.sendFailed')}
                 </Text>
               ) : null}
+              {mention.people.length > 0 && mention.query !== null ? (
+                <MentionSuggestions people={mention.people} query={mention.query} onPick={mention.pick} />
+              ) : null}
               <View style={styles.inputRow}>
                 <Avatar name={myName ?? ''} uri={myAvatarUrl} size="feed" decorative />
                 <TextInput
                   ref={input}
-                  value={draft}
-                  onChangeText={setDraft}
+                  onChangeText={mention.input.onChangeText}
+                  onSelectionChange={mention.input.onSelectionChange}
                   onFocus={() => {
                     focused.current = true;
                     keepEnd();
@@ -279,7 +286,9 @@ export function CommentsView({
                   multiline
                   style={[textStyle('bodyMedium', '400'), styles.input]}
                   testID="comments-input"
-                />
+                >
+                  {mention.input.children}
+                </TextInput>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('comments.send')}

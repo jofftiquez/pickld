@@ -1478,6 +1478,8 @@
     "admitted": "<bold>You're in.</bold> Fill your first jar.",
     "inviteJoined": "<bold>{{name}}</bold> joined with your invite. Say hi?",
     "tag": "<bold>{{name}}</bold> tagged you in a moment",
+    "commentMention": "<bold>{{name}}</bold> mentioned you: “{{body}}”",
+    "commentMentionPlain": "<bold>{{name}}</bold> mentioned you in a comment",
     "readerRequest": "<bold>{{name}}</bold> wants to read your days",
     "readerApproved": "<bold>{{name}}</bold> approved you. You can read their days now",
     "togetherRequest": "<bold>{{name}}</bold> wants to add your moment to their Together page",
@@ -2021,7 +2023,7 @@
       "reply": "Replies to your comments",
       "full_jar": "Full jars from people you read",
       "friend_joined": "Friends who join Pickld",
-      "tag": "Tags in moments",
+      "tag": "Tags and mentions",
       "together": "Together moments"
     },
     "quietHours": "Quiet hours",

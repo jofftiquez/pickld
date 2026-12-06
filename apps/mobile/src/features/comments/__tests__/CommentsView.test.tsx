@@ -5,7 +5,15 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { buildThread, COMMENT_MAX, type CommentRow } from '../commentsModel';
 import { CommentsView, type CommentsViewProps } from '../CommentsView';
 import { withoutIcons } from '@/components/__tests__/testUtils';
+import type { TaggablePerson } from '@/features/edit/mention/useTaggablePeople';
 import type { FeedMoment } from '@/features/moments/momentsModel';
+
+const people: TaggablePerson[] = [
+  { id: 'u1', username: 'marco_dl', displayName: 'Marco Dela Cruz', avatarUrl: null, closeFriend: false },
+];
+jest.mock('@/features/edit/mention/useTaggablePeople', () => ({
+  useTaggablePeople: (_query: string, { enabled }: { enabled: boolean }) => ({ data: enabled ? people : undefined }),
+}));
 
 const insets = { top: 0, right: 0, bottom: 0, left: 0 };
 const NOW = new Date('2026-11-08T12:00:00Z');
@@ -141,8 +149,20 @@ describe('CommentsView', () => {
     await fireEvent.changeText(screen.getByTestId('comments-input'), '  See you there  ');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(onSend).toHaveBeenCalledWith('See you there', 'c1');
-    expect(screen.getByTestId('comments-input')).toHaveProp('value', '');
+    // The text is drawn as the input's children (green @names), not its value.
+    expect(screen.getByTestId('comments-input')).toHaveTextContent(/^$/);
     expect(screen.queryByTestId('comments-replying')).toBeNull();
+  });
+
+  it('offers the people you can mention at an @, and sends the picked @username as plain text', async () => {
+    const { onSend } = await setup();
+    const input = screen.getByTestId('comments-input');
+    await fireEvent.changeText(input, 'ask @ma');
+    await fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: 7, end: 7 } } });
+    await fireEvent.press(screen.getByTestId('editor-caption-mention-marco_dl'));
+    expect(screen.queryByTestId('editor-caption-mentions')).toBeNull();
+    await fireEvent.press(screen.getByTestId('comments-send'));
+    expect(onSend).toHaveBeenCalledWith('ask @marco_dl', null);
   });
 
   it('keeps the text when saving failed', async () => {
@@ -150,7 +170,7 @@ describe('CommentsView', () => {
     await setup({ onSend, sendFailed: true });
     await fireEvent.changeText(screen.getByTestId('comments-input'), 'Hello');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
-    expect(screen.getByTestId('comments-input')).toHaveProp('value', 'Hello');
+    expect(screen.getByTestId('comments-input')).toHaveTextContent('Hello');
     expect(screen.getByTestId('comments-send-failed')).toBeTruthy();
   });
 
