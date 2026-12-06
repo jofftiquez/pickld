@@ -45,7 +45,10 @@ function jarDate(localDate: string): string {
   return formatShortDate(new Date(`${localDate}T00:00:00Z`), 'UTC');
 }
 
-/** Publish review (design: Publish; FR-PUB-01, FR-PUB-03): the 8 slots, who can see the jar, the note. */
+/**
+ * Publish review (design: Publish; FR-PUB-01, FR-PUB-03): the 8 slots, who can see the jar, the note, and a
+ * line saying the photos carry no location.
+ */
 export function PublishReviewView({
   localDate,
   tiles,
@@ -117,6 +120,11 @@ export function PublishReviewView({
             <Text style={[textStyle('bodySmall'), styles.noteText]}>{note}</Text>
           </View>
         ) : null}
+        {/* Rule 5, said where people share: photos leave the phone without their location. */}
+        <View style={styles.note} testID="publish-location">
+          <Icon name="pin" color="inkSoft" size={16} />
+          <Text style={[textStyle('bodySmall'), styles.noteText]}>{t('publish.noteLocation')}</Text>
+        </View>
 
         <View style={styles.spacer} />
         {error ? (

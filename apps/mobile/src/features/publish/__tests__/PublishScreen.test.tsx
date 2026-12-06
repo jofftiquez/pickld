@@ -224,6 +224,11 @@ describe('/publish: Publish review (FR-PUB-01, FR-PUB-03)', () => {
     );
     expect(radio(/^Readers, 312 people who read your days$/).props.accessibilityState).toEqual({ checked: true });
     expect(screen.queryByTestId('publish-note')).toBeNull();
+    // The location line shows on every jar, note or not (rule 5).
+    expect(screen.getByTestId('publish-location')).toHaveTextContent(
+      'Location is removed from your photos. Only the time each was taken is kept.',
+      withoutIcons,
+    );
   });
 
   it('publishes the jar with the chosen visibility, then goes back', async () => {

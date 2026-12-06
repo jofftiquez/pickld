@@ -764,6 +764,7 @@
     "noteMissing_other": "You can still add the {{count}} missing ones later today.",
     "noteMissingPast_one": "You can still add the missing one from this day’s page.",
     "noteMissingPast_other": "You can still add the {{count}} missing ones from this day’s page.",
+    "noteLocation": "Location is removed from your photos. Only the time each was taken is kept.",
     "publish": "Publish jar",
     "publishHint": "Shares this jar with the people you chose",
     "notYet": "Not yet",
