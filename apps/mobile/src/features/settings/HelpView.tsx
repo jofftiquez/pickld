@@ -25,6 +25,8 @@ export type HelpViewProps = {
   /** How Pickld works and Show tips again (FR-ONB-10). */
   onGuide: () => void;
   onShowTips: () => void;
+  /** Replays the intro pages, then the tips. */
+  onReplayIntro: () => void;
 };
 
 /** Help & feedback (FR-SET-02; design: Help). */
@@ -37,6 +39,7 @@ export function HelpView({
   onGuidelines,
   onGuide,
   onShowTips,
+  onReplayIntro,
 }: HelpViewProps) {
   const { t } = useTranslation();
   const faq = t('help.faq', { returnObjects: true }) as unknown as Faq[];
@@ -124,6 +127,17 @@ export function HelpView({
           primary: false,
           onPress: onShowTips,
           testID: 'help-tips',
+        })}
+        {action({
+          icon: 'retry',
+          tint: false,
+          title: t('help.intro'),
+          body: t('help.introBody'),
+          label: t('help.introAction'),
+          a11y: t('help.introLabel'),
+          primary: false,
+          onPress: onReplayIntro,
+          testID: 'help-intro',
         })}
 
         <Text accessibilityRole="header" style={[textStyle('bodySmall', '700'), styles.section]}>

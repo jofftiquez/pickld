@@ -17,13 +17,15 @@ export type IntroViewProps = {
   step: IntroStep;
   insets: EdgeInsets;
   onBack: () => void;
-  /** Skip, and Create my account on the last page: both go to Sign up. */
+  /** Skip, and Create my account on the last page: both go to Sign up (or end the replay). */
   onSignUp: () => void;
+  /** Help's Replay the intro, signed in: the last page says Done instead of Create my account. */
+  replay?: boolean;
   onNext: () => void;
 };
 
 /** How it works (Intro1–3; FR-ONB-01): an illustration, title, body, page dots, Next, and Skip on every page. */
-export function IntroView({ step, insets, onBack, onSignUp, onNext }: IntroViewProps) {
+export function IntroView({ step, insets, onBack, onSignUp, replay = false, onNext }: IntroViewProps) {
   const { t } = useTranslation();
   const last = step === INTRO_STEPS;
   return (
@@ -74,7 +76,7 @@ export function IntroView({ step, insets, onBack, onSignUp, onNext }: IntroViewP
           ))}
         </View>
         <PrimaryButton
-          label={last ? t('intro.create') : t('intro.next')}
+          label={last ? (replay ? t('intro.done') : t('intro.create')) : t('intro.next')}
           onPress={last ? onSignUp : onNext}
           testID="intro-next"
         />

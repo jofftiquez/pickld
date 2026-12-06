@@ -49,6 +49,7 @@ export function HelpScreen() {
         if (!userId) return;
         void turnOnGuideTips(userId).then(() => showToast('tipsOn'));
       }}
+      onReplayIntro={() => router.push({ pathname: '/tour/[step]', params: { step: '1' } })}
     />
   );
 }

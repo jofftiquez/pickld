@@ -1589,7 +1589,7 @@
     "2": {
       "title": "Every moment fills your jar",
       "body": "Eight moments make a full jar. A fresh jar starts every midnight, and missed a moment? You can fill it in later. Every jar is kept in My jars.",
-      "count": "5 of 8 moments"
+      "count": "{{count}} of 8 moments"
     },
     "3": {
       "title": "You deserve to be you.",
@@ -1605,6 +1605,7 @@
     "skipA11y": "Skip the introduction",
     "next": "Next",
     "create": "Create my account",
+    "done": "Done",
     "page": "Page {{page}} of {{count}}"
   },
   "auth": {
@@ -2138,7 +2139,11 @@
     "tips": "Show tips again",
     "tipsBody": "Each screen’s tip shows once more.",
     "tipsAction": "Show",
-    "tipsLabel": "Show tips again"
+    "tipsLabel": "Show tips again",
+    "intro": "Replay the intro",
+    "introBody": "The welcome pages, then each screen’s tip once more.",
+    "introAction": "Play",
+    "introLabel": "Replay the intro and the tips"
   },
   "deleteAccount": {
     "title": "Delete account",
