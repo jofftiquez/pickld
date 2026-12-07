@@ -125,7 +125,7 @@ async function fetchAccount(userId: string): Promise<SettingsAccount> {
   };
 }
 
-async function fetchPrefs(userId: string): Promise<NotificationPrefs> {
+export async function fetchPrefs(userId: string): Promise<NotificationPrefs> {
   const { data, error } = await getSupabase()
     .from('notification_prefs')
     .select(

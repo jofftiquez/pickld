@@ -2083,6 +2083,8 @@
     "blocked": "Blocked accounts",
     "accountSection": "Account",
     "help": "Help & feedback",
+    "rate": "Rate Pickld",
+    "rateHint": "Opens the App Store to rate or review Pickld",
     "legal": "Terms & privacy policy",
     "signOut": "Sign out",
     "signOutTitle": "Sign out of Pickld?",
