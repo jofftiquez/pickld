@@ -40,7 +40,8 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: jest.fn() }) }));
+const mockInvalidate = jest.fn();
+jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: mockInvalidate }) }));
 const mockFinishStep = jest.fn(async (..._a: unknown[]) => undefined);
 jest.mock('../finishJar', () => ({ finishStep: (...a: unknown[]) => mockFinishStep(...a) }));
 const mockWrites: unknown[][] = [];
@@ -99,9 +100,11 @@ describe('Your people and Pick your jar', () => {
   it('Pick your jar starts on Pickle and saves the picked lid to the profile', async () => {
     await render(<JarLidScreen />);
     expect(mockViews.lid!.lid).toBe('pickle');
-    await act(async () => mockViews.lid!.onPick('mango'));
+    await act(async () => mockViews.lid!.onPick('guava'));
     await act(async () => mockViews.lid!.onContinue());
-    expect(mockWrites).toEqual([['profiles', 'update', { lid_color: '#f2b632' }, 'id', 'u-1']]);
+    expect(mockWrites).toEqual([['profiles', 'update', { lid_color: '#ec6f9a' }, 'id', 'u-1']]);
+    // Today's jar card wears the new lid on going back, not after a restart.
+    expect(mockInvalidate).toHaveBeenCalledWith({ queryKey: ['me'] });
     expect(mockFinishStep).toHaveBeenCalledWith('u-1', 'lid');
     expect(jest.mocked(track).mock.calls).toEqual([['signup_step_completed', { step: 'jar_lid' }]]);
   });

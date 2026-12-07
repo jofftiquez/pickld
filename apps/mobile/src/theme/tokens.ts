@@ -141,13 +141,19 @@ export const fitBorderColors = {
 export const fitBorderWidths = { thin: 6 / 480, medium: 12 / 480, thick: 24 / 480 } as const; // 18, 36, 72 px at 1440
 export const fitCornerRadii = { small: 12 / 480, medium: 30 / 480, large: 60 / 480 } as const; // 36, 90, 180 px at 1440
 
-// Jar lid choices (onboarding + Edit profile). Layers always stay brand green.
+// Jar lid choices (Pick your jar + Edit profile), in this order: two rows of five, around the colour wheel with
+// Pickle first. Layers always stay brand green. profiles.lid_color stores the hex; keep every hex ever offered
+// here, since share cards fall back to Pickle for one that isn't.
 export const lidColors = {
   pickle: '#7fad33',
-  mango: '#f2b632',
-  ube: '#8e6fc4',
-  sunset: '#e8743b',
+  lagoon: '#2a9d8f',
   sky: '#4a9ad4',
+  ube: '#8e6fc4',
+  guava: '#ec6f9a',
+  chili: '#d9434e',
+  sunset: '#e8743b',
+  mango: '#f2b632',
+  cocoa: '#8b5e3c',
   ink: '#11140d',
 } as const;
 
@@ -583,7 +589,7 @@ export const filters = [
 export const motion = {
   fast: 150,
   base: 250,
-  jarLayerSettle: 450, // skip when Reduce Motion is on
+  jarLayerPour: 700, // each new jar layer pours in and settles; a fade in place (base) with Reduce Motion
   confettiFall: 900, // each confetti piece's drop (FullJar, StickerUnlock); no confetti with Reduce Motion
   confettiBurst: 4200, // the longest Publish confetti piece's flight, launch to faded out (D-132, D-133); none with Reduce Motion
   focusMarkHold: 800, // the tap to focus square stays this long between its fade in (fast) and out (base)

@@ -23,6 +23,7 @@ import { usePublishCelebration } from '@/features/publish/publishCelebration';
 import { useIsOffline } from '@/lib/connectivity';
 import { addDays } from '@/lib/jars';
 import { captureError } from '@/lib/monitoring';
+import { useScreenFocused } from '@/lib/useScreenFocused';
 import type { Slot } from '@/theme/tokens';
 
 // /day/YYYY-MM-DD: the day page (D-55; FR-DAY-02, FR-JAR-06). Tapping a past date in My days (or Go to a
@@ -73,6 +74,7 @@ export default function DayScreen() {
       ? []
       : buildTodayGrid({ localDate: date, moments: day?.moments ?? [], queue, nowSlot: null, jarTz: jar?.tz });
   // A tile filled from here pops in with a light haptic, and Publish comes back to confetti (D-58).
+  const focused = useScreenFocused();
   const poppingSlots = useFillPops(tiles, date !== null && day !== undefined && queueLoaded ? date : null);
   const celebratePublish = usePublishCelebration(jar?.id ?? null);
 
@@ -157,6 +159,7 @@ export default function DayScreen() {
             published && jar ? () => router.push({ pathname: '/jar/[id]', params: { id: jar.id } }) : undefined,
         }}
         poppingSlots={poppingSlots}
+        inFront={focused}
         celebratePublish={celebratePublish}
         dayLine={
           jar

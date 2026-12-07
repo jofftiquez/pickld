@@ -30,7 +30,9 @@ export function JarLidScreen() {
     try {
       const { error } = await getSupabase().from('profiles').update({ lid_color: lidColors[lid] }).eq('id', userId);
       if (error) throw error;
+      // 'me' is Today's own profile read, whose jar card wears the lid.
       void queryClient.invalidateQueries({ queryKey: ['profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['me'] });
       track('signup_step_completed', { step: 'jar_lid' });
       await finishStep(userId, 'lid');
       if (router.canGoBack()) router.back();
