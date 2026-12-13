@@ -2,7 +2,7 @@ name: deploy-production
 
 # Deploys production by hand (Actions → deploy-production → Run workflow). Every credential lives on the GitHub
 # environment `production`. Until SUPABASE_PROJECT_REF is set there, only the web site ships, as "coming soon":
-# marketing pages, the waitlist closed, shared links 404. With it, the database, Edge Functions and Auth deploy
+# marketing pages, shared links 404. With it, the database, Edge Functions and Auth deploy
 # first, and the photo bucket and Worker once the R2 keys are set. docs/runbooks/production.md.
 # Run workflow → web_only ships just pickld.me and the console from main, leaving the database, Edge Functions and
 # Auth as they are (for a site change while main holds migrations not yet approved for production).
@@ -34,8 +34,6 @@ jobs:
       SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       WEB_URL: ${{ vars.WEB_URL || 'https://pickld.me' }}
-      TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
-      WAITLIST_OPEN: ${{ vars.WAITLIST_OPEN }}
       APP_STORE_URL: ${{ vars.APP_STORE_URL }}
       PLAY_STORE_URL: ${{ vars.PLAY_STORE_URL }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}

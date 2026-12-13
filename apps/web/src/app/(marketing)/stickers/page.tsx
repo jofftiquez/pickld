@@ -6,7 +6,6 @@ import { Phone } from '~/marketing/Phone';
 import * as shot from '~/marketing/shots';
 import { packs, stickerLabel } from '~/marketing/stickers';
 import { AppStoreBadge } from '~/marketing/AppStoreBadge';
-import { WaitlistForm } from '~/marketing/WaitlistForm';
 
 export const metadata: Metadata = {
   title: t('stickers.metaTitle'),
@@ -61,7 +60,6 @@ export default function Stickers() {
             <h2 id="final">{t('marketing.final.title')}</h2>
             <p className="mk-lead">{t('marketing.final.body')}</p>
             <AppStoreBadge />
-            <WaitlistForm id="final" source="final" />
           </div>
         </div>
       </section>

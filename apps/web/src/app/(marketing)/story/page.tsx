@@ -4,7 +4,6 @@ import { Logo } from '~/components/Logo';
 import { t } from '~/i18n/t';
 import video2016 from '~/marketing/video-2016.jpg';
 import { AppStoreBadge } from '~/marketing/AppStoreBadge';
-import { WaitlistForm } from '~/marketing/WaitlistForm';
 import { YouTubeVideo } from '~/marketing/YouTubeVideo';
 
 export const metadata: Metadata = {
@@ -67,7 +66,6 @@ export default function Story() {
             <h2 id="final">{t('story.finalTitle')}</h2>
             <p className="mk-lead">{t('story.finalBody')}</p>
             <AppStoreBadge />
-            <WaitlistForm id="final" source="story" />
           </div>
         </div>
       </section>

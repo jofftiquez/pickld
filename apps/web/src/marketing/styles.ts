@@ -53,19 +53,6 @@ export const css = `
 .mk-dark .mk-soon{border-color:${colors.inkSoft};color:${colors.onDarkMuted}}
 .mk .mk-store-note{font-size:15px;font-weight:700}
 .mk-dark .mk-store-note{color:${colors.onDarkMuted}}
-.mk-form{margin-top:26px;max-width:460px}
-.mk-form label{display:block;font-size:13px;font-weight:700;color:${colors.ink};margin-bottom:6px}
-.mk-form-row{display:flex;flex-wrap:wrap;gap:10px}
-.mk-input{flex:1 1 220px;min-height:48px;padding:0 16px;border:1px solid ${colors.border};border-radius:${radius.pill}px;background:${colors.surface};color:${colors.ink};font:inherit;font-size:16px}
-.mk-form .mk-btn{flex:1 0 auto;gap:10px}
-.mk-btn:disabled{cursor:progress;opacity:.75}
-.mk-spinner{width:16px;height:16px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:${radius.pill}px}
-.mk-form-note{margin-top:10px!important;font-size:13px!important;color:${colors.muted}!important}
-.mk-dark .mk-form label{color:${colors.surface}}
-.mk-dark .mk-form-note{color:${colors.onDarkMuted}!important}
-.mk-captcha:not(:empty){margin-top:10px}
-.mk-code{letter-spacing:.3em;font-variant-numeric:tabular-nums}
-.mk-form-error{margin-top:10px!important;font-size:14px!important;font-weight:700;color:${colors.danger}!important}
 .mk-art{position:relative;display:flex;justify-content:center;padding:10px 0}
 .mk-phone{position:relative;width:min(290px,76vw);border:8px solid ${colors.ink};border-radius:44px;overflow:hidden;background:${colors.ink};box-shadow:0 24px 60px -24px ${colors.scrim}}
 .mk-phone img{width:100%}
@@ -140,7 +127,7 @@ export const css = `
 .mk-faq details[open] summary::after{content:'–'}
 .mk-faq details p{padding:0 18px 18px;max-width:780px}
 .mk-final{border-radius:${radius.card}px;padding:36px 24px;display:flex;flex-direction:column;gap:12px}
-.mk-final .mk-form,.mk-final .mk-store{margin-top:12px}
+.mk-final .mk-store{margin-top:12px}
 .mk-foot{background:${colors.ink};padding:56px 0 32px;margin-top:auto}
 .mk-foot .mk-wrap{display:flex;flex-direction:column;gap:40px}
 .mk-foot-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 24px}
@@ -174,8 +161,6 @@ export const css = `
 .mk-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .mk-play{position:absolute;left:20px;bottom:20px;width:64px;height:64px;border-radius:50%;background:${colors.brand};box-shadow:0 10px 30px -8px ${colors.scrim}}
 .mk-play::after{content:'';position:absolute;left:25px;top:19px;border-style:solid;border-width:13px 0 13px 20px;border-color:transparent transparent transparent ${colors.surface}}
-.mk-status{padding:56px 0 72px;max-width:620px}
-.mk-status p{margin-top:12px}
 .mk-cl-hero{padding:40px 0 28px}
 .mk-cl-hero .mk-lead{margin-top:14px}
 .mk .mk-cl-empty{padding:8px 0 80px}
@@ -214,7 +199,6 @@ export const css = `
   .mk-timeline li{flex:1}
   .mk-timeline li::before{left:0;top:-41px}
   .mk-final{padding:56px;align-items:center;text-align:center}
-  .mk-final .mk-form{margin-left:auto;margin-right:auto;width:100%}
   .mk-final .mk-store{align-items:center}
   .mk-final .mk-store-row{justify-content:center}
   .mk-float-a{left:calc(50% - 215px)}
@@ -231,8 +215,6 @@ export const css = `
   html{scroll-behavior:smooth}
   .mk-btn{transition:transform .15s ease}
   .mk-btn:hover:not(:disabled){transform:translateY(-1px)}
-  .mk-spinner{animation:mk-spin .8s linear infinite}
-  @keyframes mk-spin{to{transform:rotate(360deg)}}
   .mk-chip{transition:transform .15s ease}
   .mk-chip:hover{transform:translateY(-2px)}
   .mk-fan-card{transition:transform .3s ease}

@@ -6,7 +6,7 @@ import { ImageResponse } from 'next/og';
 import { colors, slots } from '@/theme/tokens';
 
 import { t } from '~/i18n/t';
-import { siteUrl, waitlistOpen } from '~/lib/env';
+import { siteUrl } from '~/lib/env';
 import { LOGO_D, OG_SIZE, OG_TYPE, fonts } from '~/lib/og';
 
 // The site's link preview (pickld.me and every page without its own): a teaser jar with three of its eight moments
@@ -87,23 +87,19 @@ export default async function Image() {
       <div style={{ display: 'flex', marginTop: 16, fontSize: 26, fontWeight: 500, color: colors.onDarkMuted }}>
         {t('og.site.body')}
       </div>
-      {waitlistOpen() ? (
-        <div
-          style={{
-            display: 'flex',
-            marginTop: 22,
-            padding: '12px 26px',
-            borderRadius: 999,
-            background: colors.brand,
-            fontSize: 22,
-            fontWeight: 700,
-          }}
-        >
-          {t('og.site.cta', { host })}
-        </div>
-      ) : (
-        <div style={{ display: 'flex', marginTop: 30, fontSize: 24, fontWeight: 700 }}>{host}</div>
-      )}
+      <div
+        style={{
+          display: 'flex',
+          marginTop: 22,
+          padding: '12px 26px',
+          borderRadius: 999,
+          background: colors.brand,
+          fontSize: 22,
+          fontWeight: 700,
+        }}
+      >
+        {t('og.site.cta', { host })}
+      </div>
       {slots.map((slot, i) =>
         shown[slot] ? (
           <div key={slot} style={{ display: 'flex', position: 'absolute', left: left(i), top: 410 }}>

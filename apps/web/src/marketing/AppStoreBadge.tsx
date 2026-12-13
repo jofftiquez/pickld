@@ -8,7 +8,7 @@ import badge from './app-store-badge.svg';
 /**
  * Apple's black Download on the App Store badge (toolbox.marketingtools.apple.com, unmodified), 48 px tall with
  * a quarter of its height clear around it, and Android coming soon beside it as plain text (Google's badge is only
- * for apps on Google Play). Then the one line saying the app still needs an invite code.
+ * for apps on Google Play). Then one line inviting people to sign up in the app.
  */
 export function AppStoreBadge() {
   return (

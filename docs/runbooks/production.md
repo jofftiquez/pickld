@@ -6,10 +6,9 @@ Production uses the same scripts as staging (`scripts/deploy/`, `docs/runbooks/s
 
 | Set on `production`                       | What ships                                                                                                                                                                           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cloudflare only (today)                   | pickld.me as "coming soon": marketing and legal pages, waitlist closed, shared links 404                                                                                             |
+| Cloudflare only                           | pickld.me's marketing and legal pages; shared links 404                                                                                                                              |
 | + Supabase (`SUPABASE_PROJECT_REF` …)     | migrations, every Edge Function, function secrets, cron jobs, Auth (6-digit code, branded emails, Apple), then pickld.me with Supabase and the moderation console on `mod.pickld.me` |
 | + Resend (`RESEND_API_KEY`, `EMAIL_FROM`) | Auth sends through Resend's SMTP instead of Supabase's built-in sender                                                                                                               |
-| + Turnstile and `WAITLIST_OPEN=true`      | the pickld.me waitlist opens                                                                                                                                                         |
 | + R2 keys                                 | the `pickld-photos-production` bucket, the photo Worker on `photos.pickld.me`, sticker art, and the storage half of `fn:health`                                                      |
 
 Every step is safe to re-run. pickld.me's DNS is on Cloudflare, so the Workers serve `pickld.me`, `www.pickld.me`, `photos.pickld.me` and `mod.pickld.me` as custom domains.
@@ -35,12 +34,11 @@ Never paste a key into a chat, an issue or the repo; each one goes straight into
 
 The next run sets Supabase Auth's SMTP (smtp.resend.com:465, user `resend`) and raises Auth's email limit to 60 an hour. Resend's free plan sends 100 emails a day.
 
-### 3. Waitlist (Turnstile)
+### 3. Invite pages and stable server actions
 
-1. Cloudflare → Turnstile → Add widget `pickld.me waitlist`, hostnames `pickld.me` and `www.pickld.me`, mode Managed.
-2. GitHub `production`: variable `TURNSTILE_SITE_KEY`, secret `TURNSTILE_SECRET_KEY`.
-3. Secret `WAITLIST_SECRET`: a random value (`openssl rand -hex 32 | gh secret set WAITLIST_SECRET --env production`). It lets pickld.me's invite pages call `fn:invite`.
-4. Run deploy-production and check the smoke test. Then set variable `WAITLIST_OPEN` = `true` and run it again.
+1. Secret `WAITLIST_SECRET`: a random value (`openssl rand -hex 32 | gh secret set WAITLIST_SECRET --env production`). It lets pickld.me's invite pages call `fn:invite`.
+2. Secret `TURNSTILE_SECRET_KEY`: any random value of 32+ characters. The old waitlist form used it for Turnstile; now it only seeds the key that keeps pickld.me's server action ids (the email unsubscribe page) the same across deploys.
+3. Run deploy-production and check the smoke test.
 
 ### 4. Cloudflare (photos)
 
@@ -59,4 +57,3 @@ The next run sets Supabase Auth's SMTP (smtp.resend.com:465, user `resend`) and 
 
 - The workflow's smoke test: `fn:health` (or `fn:health/queue` before the R2 keys), the sticker and the 403 once photos are on, and the cron calls.
 - Supabase → Authentication → Emails shows the Pickld templates; SMTP Settings shows Resend once step 2 is done.
-- With the waitlist open: join on pickld.me with a real address, get the 6-digit code from `hello@mail.pickld.me`, and check `select count(*) from waitlist;` in the SQL editor.

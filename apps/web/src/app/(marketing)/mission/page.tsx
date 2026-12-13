@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { Logo } from '~/components/Logo';
 import { t } from '~/i18n/t';
 import { AppStoreBadge } from '~/marketing/AppStoreBadge';
-import { WaitlistForm } from '~/marketing/WaitlistForm';
 
 export const metadata: Metadata = {
   title: t('mission.metaTitle'),
@@ -76,7 +75,6 @@ export default function Mission() {
             <h2 id="final">{t('mission.finalTitle')}</h2>
             <p className="mk-lead">{t('mission.finalBody')}</p>
             <AppStoreBadge />
-            <WaitlistForm id="final" source="mission" />
           </div>
         </div>
       </section>

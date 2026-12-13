@@ -2,7 +2,6 @@ import Link from 'next/link';
 
 import { Logo } from '~/components/Logo';
 import { t } from '~/i18n/t';
-import { waitlistOpen } from '~/lib/env';
 
 type Column = { title: string; links: { href: string; label: string }[] };
 
@@ -17,7 +16,6 @@ export function MarketingFooter() {
         { href: '/stickers', label: t('marketing.nav.stickers') },
         { href: '/changelog', label: t('marketing.nav.changelog') },
         { href: '/#faq', label: t('marketing.nav.faq') },
-        ...(waitlistOpen() ? [{ href: '/waitlist', label: t('marketing.nav.join') }] : []),
       ],
     },
     {

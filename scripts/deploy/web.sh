@@ -2,7 +2,7 @@
 # Deploys the web apps for an environment. docs/runbooks/staging.md, "Web site".
 #   apps/web  pickld.me as a Cloudflare Worker (OpenNext). Production serves pickld.me and www.pickld.me; staging
 #             serves pickld-web-staging.<subdomain>.workers.dev. Without SUPABASE_PROJECT_REF it deploys the
-#             marketing pages only ("coming soon"): shared links 404 and the waitlist stays closed.
+#             marketing pages only: shared links 404.
 #   apps/mod  the moderation console as a Cloudflare Worker (OpenNext), once SUPABASE_PROJECT_REF is set.
 #   scripts/deploy/web.sh production
 # shellcheck source=scripts/deploy/lib.sh
@@ -22,12 +22,8 @@ deploy_site() {
   export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
   echo "== apps/web ($env, Cloudflare Worker)"
   # Static pages read these at build time and the Worker at request time, so both get the same values.
-  # The waitlist opens only when WAITLIST_OPEN=true is set on the GitHub environment and Supabase is set up.
-  local open="false"
-  if [[ "${WAITLIST_OPEN:-}" == "true" && -n "$supabase_url" ]]; then open="true"; fi
-  export WAITLIST_OPEN="$open" SITE_URL="${WEB_URL:-}" APP_STORE_URL="${APP_STORE_URL:-}" \
-    PLAY_STORE_URL="${PLAY_STORE_URL:-}" APPLE_TEAM_ID="${APPLE_TEAM_ID:-}" \
-    ANDROID_CERT_SHA256="${ANDROID_CERT_SHA256:-}" TURNSTILE_SITE_KEY="${TURNSTILE_SITE_KEY:-}"
+  export SITE_URL="${WEB_URL:-}" APP_STORE_URL="${APP_STORE_URL:-}" PLAY_STORE_URL="${PLAY_STORE_URL:-}" \
+    APPLE_TEAM_ID="${APPLE_TEAM_ID:-}" ANDROID_CERT_SHA256="${ANDROID_CERT_SHA256:-}"
   # Server action ids are hashed with this key, which Next.js otherwise makes up per build: a page opened before
   # a deploy would post an id the new Worker doesn't know and show "This page couldn't load". Derived from a
   # secret the deploy already has, so the ids stay the same across deploys. Never printed.
@@ -38,8 +34,8 @@ deploy_site() {
   fi
   (cd apps/web && pnpm cf:build)
 
-  local vars=(--var "WAITLIST_OPEN:$open")
-  for name in SITE_URL APP_STORE_URL PLAY_STORE_URL APPLE_TEAM_ID ANDROID_CERT_SHA256 TURNSTILE_SITE_KEY; do
+  local vars=()
+  for name in SITE_URL APP_STORE_URL PLAY_STORE_URL APPLE_TEAM_ID ANDROID_CERT_SHA256; do
     if [[ -n "${!name}" ]]; then vars+=(--var "$name:${!name}"); fi
   done
   if [[ -n "$supabase_url" ]]; then vars+=(--var "SUPABASE_URL:$supabase_url"); fi
@@ -49,8 +45,8 @@ deploy_site() {
   local secrets_file
   secrets_file="$(mktemp)"
   chmod 600 "$secrets_file"
-  jq -n --arg anon "$anon" --arg ts "${TURNSTILE_SECRET_KEY:-}" --arg ws "${WAITLIST_SECRET:-}" \
-    '{SUPABASE_ANON_KEY: $anon, TURNSTILE_SECRET_KEY: $ts, WAITLIST_SECRET: $ws} | with_entries(select(.value != ""))' \
+  jq -n --arg anon "$anon" --arg ws "${WAITLIST_SECRET:-}" \
+    '{SUPABASE_ANON_KEY: $anon, WAITLIST_SECRET: $ws} | with_entries(select(.value != ""))' \
     >"$secrets_file"
   if [[ "$(jq 'length' "$secrets_file")" != 0 ]]; then
     (cd apps/web && pnpm exec wrangler secret bulk "$secrets_file" --env "$env" >/dev/null)
