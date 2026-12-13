@@ -10,7 +10,6 @@ import * as shot from '~/marketing/shots';
 import { MomentFan } from '~/marketing/MomentFan';
 import { pack, stickerLabel } from '~/marketing/stickers';
 import { AppStoreBadge } from '~/marketing/AppStoreBadge';
-import { WaitlistForm, waitlistText } from '~/marketing/WaitlistForm';
 
 export const metadata: Metadata = {
   title: t('marketing.metaTitle'),
@@ -35,7 +34,7 @@ const points = ['p1', 'p2', 'p3', 'p4'] as const;
 const controls = ['private', 'location', 'mute', 'block', 'discover', 'teens'] as const;
 const faqs = ['free', 'android', 'who', 'full', 'missed', 'age'] as const;
 
-/** pickld.me: what Pickld is, in real screenshots, with the waitlist (FR-WEB-01). */
+/** pickld.me: what Pickld is, in real screenshots, with the App Store link (FR-WEB-01). */
 export default function Home() {
   const queen = olivia.find((s) => s.name === 'queen')!;
   const hearts = olivia.find((s) => s.name === 'heart-eyes')!;
@@ -51,7 +50,6 @@ export default function Home() {
           </h1>
           <p className="mk-lead">{t('marketing.hero.body')}</p>
           <AppStoreBadge />
-          <WaitlistForm id="hero" source="hero" />
         </div>
         <div className="mk-art">
           <Phone src={shot.jar} alt={t('marketing.hero.jarAlt')} sizes="(min-width: 900px) 290px, 76vw" preload />
@@ -195,7 +193,7 @@ export default function Home() {
             {faqs.map((q) => (
               <details key={q}>
                 <summary>{t(`marketing.faq.${q}Q`)}</summary>
-                <p>{q === 'android' ? waitlistText('marketing.faq.androidA') : t(`marketing.faq.${q}A`)}</p>
+                <p>{t(`marketing.faq.${q}A`)}</p>
               </details>
             ))}
           </div>
@@ -208,7 +206,6 @@ export default function Home() {
             <h2 id="final">{t('marketing.final.title')}</h2>
             <p className="mk-lead">{t('marketing.final.body')}</p>
             <AppStoreBadge />
-            <WaitlistForm id="final" source="final" />
           </div>
         </div>
       </section>

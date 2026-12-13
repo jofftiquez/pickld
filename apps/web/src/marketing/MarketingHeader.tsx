@@ -2,12 +2,12 @@ import Link from 'next/link';
 
 import { Logo } from '~/components/Logo';
 import { t } from '~/i18n/t';
-import { waitlistOpen } from '~/lib/env';
+import { storeLinks } from '~/lib/env';
 import { MarketingMenu } from '~/marketing/MarketingMenu';
 
 /**
  * The marketing pages' top bar: wordmark, then Why Pickld, Stickers, Our story and FAQ from tablet width up, or a
- * Menu with every page on phones; Join the waitlist (while it is open) on both.
+ * Menu with every page on phones; Get the app (the App Store listing) on both.
  */
 export function MarketingHeader() {
   return (
@@ -34,13 +34,11 @@ export function MarketingHeader() {
             <li className="mk-wide">
               <Link href="/#faq">{t('marketing.nav.faq')}</Link>
             </li>
-            {waitlistOpen() && (
-              <li>
-                <Link className="mk-btn" href="/#join">
-                  {t('marketing.nav.join')}
-                </Link>
-              </li>
-            )}
+            <li>
+              <a className="mk-btn" href={storeLinks().appStore}>
+                {t('marketing.nav.getApp')}
+              </a>
+            </li>
           </ul>
           <MarketingMenu
             label={t('marketing.nav.menu')}

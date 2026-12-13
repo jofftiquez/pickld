@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated 3 December 2026.
+Last updated 13 December 2026.
 
 Pickld is a photo diary made by Team O.P.S. Inc. ("we", "us"). This policy explains what we collect when you use the Pickld app and pickld.me, why, who helps us run it, and the choices you have. Questions go to support@pickld.me.
 
@@ -44,7 +44,7 @@ Pickld is a photo diary made by Team O.P.S. Inc. ("we", "us"). This policy expla
 
 ### On pickld.me
 
-- If you join the waitlist: your email address, where you joined from and a one-way code made from your IP address to stop abuse. The form uses Cloudflare Turnstile to check you are a person.
+- If you joined the waitlist before sign-up opened: your email address, where you joined from and a one-way code made from your IP address to stop abuse.
 - When you open a shared link or profile, our servers and Cloudflare process standard request data such as your IP address to deliver the page.
 
 ## How we use it
@@ -85,7 +85,7 @@ We don't sell your personal information, show you ads, or use your photos to tra
 We share data only with these service providers, only for the work below, and they may not use it for their own purposes:
 
 - Supabase: our database, sign-in and server functions, hosted in Singapore.
-- Cloudflare: hosts pickld.me (Workers), stores photos (R2), checks the waitlist form (Turnstile) and forwards email to support@pickld.me (Email Routing).
+- Cloudflare: hosts pickld.me (Workers), stores photos (R2) and forwards email to support@pickld.me (Email Routing).
 - Resend: sends our emails, such as sign-in codes.
 - OpenAI: checks photos and captions for safety, as described above.
 - Expo, Apple and Google: deliver push notifications.

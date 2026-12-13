@@ -31,8 +31,6 @@ jobs:
       SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       WEB_URL: ${{ vars.WEB_URL }}
-      TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
-      WAITLIST_OPEN: ${{ vars.WAITLIST_OPEN }}
       APP_STORE_URL: ${{ vars.APP_STORE_URL }}
       PLAY_STORE_URL: ${{ vars.PLAY_STORE_URL }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { Logo } from '~/components/Logo';
 import { t } from '~/i18n/t';
 import { AppStoreBadge } from '~/marketing/AppStoreBadge';
-import { WaitlistForm } from '~/marketing/WaitlistForm';
 
 export const metadata: Metadata = {
   title: t('why.metaTitle'),
@@ -149,7 +148,6 @@ export default function Why() {
             <h2 id="final">{t('why.finalTitle')}</h2>
             <p className="mk-lead">{t('why.finalBody')}</p>
             <AppStoreBadge />
-            <WaitlistForm id="final" source="why" />
           </div>
         </div>
       </section>

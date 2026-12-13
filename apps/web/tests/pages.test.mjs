@@ -21,40 +21,6 @@ const COVERED = '66666666-6666-4666-8666-666666666666';
 let stub, stubUrl, web, webEnv, base, browser;
 const SITE = 'https://pickld.test';
 const TEAM = 'ABCDE12345';
-const TURNSTILE_SECRET = 'stub-turnstile-secret-0123456789';
-const USER_TOKEN = 'stub-user-access-token';
-const CODE = '123456';
-/**
- * What the Supabase Auth, waitlist_join and Turnstile stubs received (INV-12). `otpStatus` is the next
- * /auth/v1/otp answer's status, `answer` what waitlist_join returns and `slow` how many ms Auth takes to answer.
- */
-const fresh = () => ({
-  captcha: [],
-  otp: [],
-  verify: [],
-  rpc: [],
-  logout: 0,
-  otpStatus: 200,
-  answer: 'joined',
-  slow: 0,
-});
-const waitlist = fresh();
-const resetWaitlist = () => Object.assign(waitlist, fresh());
-// Stands in for Cloudflare's script in the browser: the widget adds the token field the server checks, and fills
-// it (then calls back) at once, or after window.TURNSTILE_DELAY ms like the real one.
-const FAKE_TURNSTILE = `const widgets = [];
-window.turnstile = {
-  render(el, o) {
-    const i = document.createElement('input');
-    i.type = 'hidden'; i.name = 'cf-turnstile-response'; el.appendChild(i);
-    const solve = () => { i.value = 'stub-token'; o.callback?.('stub-token'); };
-    window.TURNSTILE_DELAY ? setTimeout(solve, window.TURNSTILE_DELAY) : solve();
-    return String(widgets.push({ i, solve }) - 1);
-  },
-  getResponse: (id) => widgets[id].i.value,
-  isExpired: () => false,
-  reset(id) { widgets[id].i.value = ''; widgets[id].solve(); },
-  remove() {} };`;
 const CERT = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, '0').toUpperCase()).join(':');
 const FORWARD_SECRET = 'stub-forward-secret-0123456789abcdef';
 /** The welcome email stop link's token (0193) that welcome_email_stop knows, and every token it was called with. */
@@ -248,42 +214,12 @@ before(async () => {
         res.writeHead(status, { 'content-type': 'application/json' });
         res.end(JSON.stringify(value));
       };
-      if (req.url === '/turnstile') {
-        const form = Object.fromEntries(new URLSearchParams(body));
-        waitlist.captcha.push(form);
-        return json(200, { success: form.secret === TURNSTILE_SECRET && form.response === 'stub-token' });
-      }
       if (req.url === '/store') {
         res.writeHead(200, { 'content-type': 'text/html' });
         return res.end('<title>App Store</title>');
       }
       assert.equal(req.headers.apikey, ANON);
-      if (req.url === '/rest/v1/rpc/waitlist_join' || req.url.startsWith('/auth/v1/logout')) {
-        assert.equal(req.headers.authorization, `Bearer ${USER_TOKEN}`, 'as the new account');
-        if (req.url.startsWith('/auth/v1/logout')) {
-          waitlist.logout += 1;
-          res.writeHead(204);
-          return res.end();
-        }
-        waitlist.rpc.push(JSON.parse(body));
-        return json(200, waitlist.answer);
-      }
       assert.equal(req.headers.authorization, `Bearer ${ANON}`);
-      if (req.url === '/auth/v1/otp') {
-        waitlist.otp.push(JSON.parse(body));
-        return setTimeout(() => json(waitlist.otpStatus, {}), waitlist.slow);
-      }
-      if (req.url === '/auth/v1/verify') {
-        const input = JSON.parse(body);
-        waitlist.verify.push(input);
-        return setTimeout(
-          () =>
-            input.token === CODE
-              ? json(200, { access_token: USER_TOKEN, refresh_token: 'r', user: { id: 'u' } })
-              : json(403, { code: 'otp_expired', msg: 'Token has expired or is invalid' }),
-          waitlist.slow,
-        );
-      }
       if (req.url === '/rest/v1/rpc/welcome_email_stop') {
         const { p_token } = JSON.parse(body);
         stops.push(p_token);
@@ -314,14 +250,11 @@ before(async () => {
     ...process.env,
     SUPABASE_URL: stubUrl,
     SUPABASE_ANON_KEY: ANON,
-    TURNSTILE_SECRET_KEY: TURNSTILE_SECRET,
-    TURNSTILE_VERIFY_URL: `${stubUrl}/turnstile`,
     SITE_URL: SITE,
     APP_STORE_URL: `${stubUrl}/store`,
     WAITLIST_SECRET: FORWARD_SECRET,
     APPLE_TEAM_ID: TEAM,
     ANDROID_CERT_SHA256: ` ${CERT.toLowerCase()} `,
-    WAITLIST_OPEN: 'true', // the build is open too (see the test script)
     CHANGELOG_PREVIEW: 'true', // the build lists updates still in TestFlight too (see the test script)
   };
   web = await startWeb(port, webEnv);
@@ -353,20 +286,10 @@ after(async () => {
   stub?.close();
 });
 
-// `scriptDelay` holds Cloudflare's script back, and `open` returns once the page asked for it (it has hydrated).
-async function open(route, { captchaDelay = 0, scriptDelay = 0 } = {}) {
+async function open(route) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  let requested;
-  const scriptRequested = new Promise((r) => (requested = r));
-  await page.route('https://challenges.cloudflare.com/**', async (r) => {
-    requested();
-    if (scriptDelay) await new Promise((done) => setTimeout(done, scriptDelay));
-    await r.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }).catch(() => {});
-  });
-  if (captchaDelay) await page.addInitScript((ms) => (window.TURNSTILE_DELAY = ms), captchaDelay);
-  const res = await page.goto(base + route, { waitUntil: scriptDelay ? 'commit' : 'load' });
-  if (scriptDelay) await scriptRequested;
-  else await page.waitForLoadState('networkidle');
+  const res = await page.goto(base + route, { waitUntil: 'load' });
+  await page.waitForLoadState('networkidle');
   return { page, status: res.status() };
 }
 
@@ -618,7 +541,7 @@ test('legal pages are reachable from the footer', async () => {
   await page.close();
 });
 
-// ---------------------------------------------------------------- marketing pages and the waitlist
+// ---------------------------------------------------------------- marketing pages
 
 test('the home page shows the pitch, the eight moments and loaded screenshots without side scroll', async () => {
   const { page, status } = await open('/');
@@ -657,16 +580,34 @@ test('the home page shows the pitch, the eight moments and loaded screenshots wi
   // Decorative stickers are hidden from screen readers; every other image says what it shows.
   assert.ok(await imgs.evaluateAll((els) => els.every((e) => e.hasAttribute('alt'))));
   assert.equal(await page.getByRole('link', { name: 'Google Play' }).count(), 0, 'iPhone first');
-  // Apple's badge sits by both waitlist forms, and Safari offers the app with its Smart App Banner.
+  // Sign-up is open: Apple's badge in the hero and at the end, the header's Get the app, and Safari's Smart App
+  // Banner all lead to the App Store, and nothing asks for the waitlist or an invite code any more.
   const badges = page.getByRole('link', { name: 'Download on the App Store' });
   assert.equal(await badges.count(), 2);
   assert.equal(await badges.first().getAttribute('href'), 'https://apps.apple.com/app/id690953885'); // read at build time
+  const getApp = page.getByRole('banner').getByRole('link', { name: 'Get the app' });
+  assert.equal(await getApp.getAttribute('href'), 'https://apps.apple.com/app/id690953885');
+  assert.equal(await page.locator('form, input').count(), 0);
+  const text = await page.locator('body').innerText();
+  assert.doesNotMatch(text, /waitlist|invite code|early access/i);
+  assert.equal(
+    await page.locator('.mk-store-note').first().innerText(),
+    'Free to download. Sign up in the app and fill your first jar today.',
+  );
   assert.equal(await page.locator('meta[name="apple-itunes-app"]').getAttribute('content'), 'app-id=690953885');
   // Android is only promised, never linked.
   assert.equal(await page.locator('.mk-soon').first().innerText(), 'Android · coming soon');
   assert.equal(await page.locator('a .mk-soon, a.mk-soon').count(), 0);
   assert.ok(await noSideScroll(page));
   await page.close();
+});
+
+test('old waitlist links land on the home page', async () => {
+  for (const route of ['/waitlist', '/waitlist/code']) {
+    const res = await fetch(base + route, { redirect: 'manual' });
+    assert.equal(res.status, 308, route);
+    assert.equal(new URL(res.headers.get('location'), base).pathname, '/');
+  }
 });
 
 test('New in Pickld shows two featured screenshots and a handful of features, linked from the footer', async () => {
@@ -758,184 +699,6 @@ test('the moments page gives each moment its own fanned row with the app’s que
   await page.close();
 });
 
-test('joining the waitlist checks the captcha, emails a code, then joins as the new account and signs out', async () => {
-  resetWaitlist();
-  const { page } = await open('/');
-  await page.locator('input[name="cf-turnstile-response"]').first().waitFor({ state: 'attached' });
-  await page.getByLabel('Email address').first().fill('  Mika@Example.com ');
-  await page.getByRole('button', { name: 'Join the waitlist' }).first().click();
-  await page.waitForURL(`${base}/waitlist/code`);
-  assert.equal(waitlist.captcha[0].response, 'stub-token');
-  assert.deepEqual(waitlist.otp, [{ email: 'Mika@Example.com', create_user: true }]);
-  assert.match(await page.locator('main').innerText(), /Mika@Example\.com/);
-  assert.ok(!page.url().includes('Mika'), 'the address never goes in a URL');
-
-  await page.getByLabel('6-digit code').fill('000000');
-  await page.getByRole('button', { name: 'Join the waitlist' }).click();
-  await page.waitForURL(`${base}/waitlist/code?error=badcode`);
-  assert.equal(
-    await page.locator('#waitlist-code-error').textContent(),
-    'That code didn’t work. Check the latest email and try again.',
-  );
-  assert.equal(waitlist.rpc.length, 0);
-
-  await page.getByLabel('6-digit code').fill(CODE);
-  await page.getByRole('button', { name: 'Join the waitlist' }).click();
-  await page.waitForURL(`${base}/waitlist?status=joined`);
-  assert.equal(await page.locator('h1').textContent(), 'You’re on the list');
-  assert.deepEqual(waitlist.verify.at(-1), { type: 'email', email: 'Mika@Example.com', token: CODE });
-  assert.deepEqual(waitlist.rpc, [{ p_source: 'hero' }]);
-  assert.equal(waitlist.logout, 1, 'the web session is signed out');
-  const html = await page.content();
-  assert.ok(
-    !html.includes(TURNSTILE_SECRET) && !html.includes(USER_TOKEN),
-    'secrets and the session stay on the server',
-  );
-  assert.deepEqual(await page.context().cookies(), [], 'nothing is left behind');
-  await page.close();
-});
-
-test('a double click on either waitlist button posts once, with the button busy until the answer', async () => {
-  resetWaitlist();
-  waitlist.slow = 1500;
-  const { page } = await open('/waitlist');
-  await page.locator('input[name="cf-turnstile-response"]').waitFor({ state: 'attached' });
-  await page.getByLabel('Email address').fill('mika@example.com');
-  await page.getByRole('button', { name: 'Join the waitlist' }).dblclick();
-  const sending = page.getByRole('button', { name: 'Sending your code…' });
-  assert.ok(await sending.isDisabled());
-  assert.equal(await page.getByRole('status').filter({ hasText: 'Sending your code…' }).count(), 1);
-  await page.waitForURL(`${base}/waitlist/code`);
-  assert.equal(waitlist.captcha.length, 1);
-  assert.equal(waitlist.otp.length, 1, 'one code email');
-
-  await page.getByLabel('6-digit code').fill(CODE);
-  await page.getByRole('button', { name: 'Join the waitlist' }).dblclick();
-  assert.ok(await page.getByRole('button', { name: 'Checking your code…' }).isDisabled());
-  await page.getByLabel('6-digit code').press('Enter');
-  await page.waitForURL(`${base}/waitlist?status=joined`);
-  assert.equal(waitlist.verify.length, 1, 'one code check');
-  assert.equal(waitlist.rpc.length, 1, 'joined once');
-  await page.close();
-});
-
-test('a click before the captcha has its token waits for it, then sends once with the token', async () => {
-  resetWaitlist();
-  const { page } = await open('/', { captchaDelay: 4000 });
-  await page.getByLabel('Email address').first().fill('mika@example.com');
-  await page.getByRole('button', { name: 'Join the waitlist' }).first().click();
-  assert.ok(await page.getByRole('status').filter({ hasText: 'Checking you’re a person…' }).isVisible());
-  await page.waitForURL(`${base}/waitlist/code`);
-  assert.deepEqual(
-    waitlist.captcha.map((c) => c.response),
-    ['stub-token'],
-  );
-  assert.equal(waitlist.otp.length, 1, 'one code email');
-  await page.close();
-});
-
-test('a click before the captcha script has loaded waits for it too', async () => {
-  resetWaitlist();
-  const { page } = await open('/', { scriptDelay: 3000 });
-  await page.getByLabel('Email address').first().fill('mika@example.com');
-  await page.getByRole('button', { name: 'Join the waitlist' }).first().click();
-  assert.ok(await page.getByRole('status').filter({ hasText: 'Checking you’re a person…' }).isVisible());
-  await page.waitForURL(`${base}/waitlist/code`);
-  assert.deepEqual(
-    waitlist.captcha.map((c) => c.response),
-    ['stub-token'],
-  );
-  assert.equal(waitlist.otp.length, 1, 'one code email');
-  await page.close();
-});
-
-test('with the waitlist closed, its pages 404 and its actions email no one, even when posted by hand', async () => {
-  resetWaitlist();
-  const port = 3700 + Math.floor(Math.random() * 200);
-  const closedBase = `http://127.0.0.1:${port}`;
-  const closed = await startWeb(port, { ...webEnv, WAITLIST_OPEN: '' });
-  try {
-    for (const route of ['/waitlist', '/waitlist/code']) {
-      assert.equal((await fetch(closedBase + route)).status, 404, route);
-    }
-    // The same build's action ids, posted the way a stale page or a script would.
-    const manifest = JSON.parse(
-      readFileSync(path.join(here, '../.next/server/server-reference-manifest.json'), 'utf8'),
-    );
-    const ids = Object.entries(manifest.node).filter(([, v]) => ['requestCode', 'verifyCode'].includes(v.exportedName));
-    assert.equal(ids.length, 2);
-    const post = (origin, id) => {
-      // What a browser without JavaScript posts for <form action={serverAction}>.
-      const form = new FormData();
-      form.set(`$ACTION_ID_${id}`, '');
-      form.set('email', 'mika@example.com');
-      form.set('source', 'hero');
-      form.set('cf-turnstile-response', 'stub-token');
-      form.set('code', CODE);
-      return fetch(`${origin}/`, { method: 'POST', headers: { Origin: origin }, body: form, redirect: 'manual' });
-    };
-    // Control: the open server takes this post as far as the captcha check.
-    await post(base, ids.find(([, v]) => v.exportedName === 'requestCode')[0]);
-    assert.equal(waitlist.captcha.length, 1);
-    resetWaitlist();
-    for (const [id] of ids) await post(closedBase, id);
-    assert.deepEqual([waitlist.captcha, waitlist.otp, waitlist.verify, waitlist.rpc], [[], [], [], []]);
-  } finally {
-    closed.kill();
-  }
-});
-
-test('an email that already has an account or is on the list gets its own answer', async () => {
-  for (const [answer, title] of [
-    ['member', 'You’re already on Pickld'],
-    ['already', 'You’re already on the list'],
-  ]) {
-    resetWaitlist();
-    waitlist.answer = answer;
-    const { page } = await open('/waitlist');
-    await page.locator('input[name="cf-turnstile-response"]').waitFor({ state: 'attached' });
-    await page.getByLabel('Email address').fill('dale@example.com');
-    await page.getByRole('button', { name: 'Join the waitlist' }).click();
-    await page.waitForURL(`${base}/waitlist/code`);
-    await page.getByLabel('6-digit code').fill(CODE);
-    await page.getByRole('button', { name: 'Join the waitlist' }).click();
-    await page.waitForURL(`${base}/waitlist?status=${answer}`);
-    assert.equal(await page.locator('h1').textContent(), title);
-    assert.deepEqual(waitlist.rpc, [{ p_source: 'waitlist' }]);
-    await page.close();
-  }
-});
-
-test('without the captcha no code is sent, and Auth rate limits say so', async () => {
-  resetWaitlist();
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
-  const noJs = await context.newPage();
-  await noJs.goto(`${base}/waitlist`);
-  await noJs.getByLabel('Email address').fill('dale@example.com');
-  await noJs.getByRole('button', { name: 'Join the waitlist' }).click();
-  await noJs.waitForURL(`${base}/waitlist?status=captcha`);
-  assert.equal(await noJs.locator('h1').textContent(), 'Please try that again');
-  assert.equal(waitlist.otp.length, 0, 'no email without a captcha token');
-  await context.close();
-
-  waitlist.otpStatus = 429;
-  const { page } = await open('/waitlist');
-  await page.locator('input[name="cf-turnstile-response"]').waitFor({ state: 'attached' });
-  await page.getByLabel('Email address').fill('dale@example.com');
-  await page.getByRole('button', { name: 'Join the waitlist' }).click();
-  await page.waitForURL(`${base}/waitlist?status=limited`);
-  assert.equal(await page.locator('h1').textContent(), 'Too many sign-ups from here');
-  await page.close();
-});
-
-test('the code page without a pending email asks to start again', async () => {
-  const { page, status } = await open('/waitlist/code');
-  assert.equal(status, 200);
-  assert.equal(await page.locator('h1').textContent(), 'That took a little too long');
-  assert.equal(await page.getByLabel('6-digit code').count(), 0);
-  await page.close();
-});
-
 test('/stickers lists every pack, Olivia first, with its kind', async () => {
   const { page, status } = await open('/stickers');
   assert.equal(status, 200);
@@ -951,14 +714,14 @@ test('/stickers lists every pack, Olivia first, with its kind', async () => {
   await page.close();
 });
 
-test('Our story is linked from the home page and tells the four steps, with the waitlist', async () => {
+test('Our story is linked from the home page and tells the four steps, with the App Store badge', async () => {
   const { page } = await open('/');
   await page.getByRole('contentinfo').getByRole('link', { name: 'Our story' }).click();
   await page.waitForURL(`${base}/story`);
   assert.equal((await page.locator('h1').innerText()).replace(/\s+/g, ' '), 'We said we’d come back.');
   const steps = await page.getByRole('region', { name: 'How we got here' }).locator('h2').allTextContents();
   assert.deepEqual(steps, ['The first Pickld', 'A bigger calling', 'A promise', 'Pickld, again']);
-  assert.equal(await page.getByRole('button', { name: 'Join the waitlist' }).count(), 1);
+  assert.equal(await page.getByRole('link', { name: 'Download on the App Store' }).count(), 1);
   assert.ok(await noSideScroll(page));
   // The 2016 video is a poster linking to YouTube until it's played, then the no-cookie player.
   const video = page.getByRole('link', { name: /You Deserve to Be You!/ });
@@ -995,7 +758,7 @@ test('Why Pickld and Our mission are linked from every marketing page, cite thei
   // Both pages start from the first Pickld, more than ten years ago.
   assert.match(text, /more than ten years ago/);
   assert.match(text, /We don’t claim to be “algorithm-free”/);
-  assert.equal(await page.getByRole('button', { name: 'Join the waitlist' }).count(), 1);
+  assert.equal(await page.getByRole('link', { name: 'Download on the App Store' }).count(), 1);
   assert.ok(await noSideScroll(page));
 
   await page.getByRole('link', { name: 'Read our mission →' }).click();

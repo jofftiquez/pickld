@@ -5,7 +5,6 @@ import { t } from '~/i18n/t';
 import { Phone } from '~/marketing/Phone';
 import * as shot from '~/marketing/shots';
 import { AppStoreBadge } from '~/marketing/AppStoreBadge';
-import { WaitlistForm } from '~/marketing/WaitlistForm';
 
 export const metadata: Metadata = {
   title: t('features.metaTitle'),
@@ -95,7 +94,6 @@ export default function Features() {
             <h2 id="final">{t('features.finalTitle')}</h2>
             <p className="mk-lead">{t('features.finalBody')}</p>
             <AppStoreBadge />
-            <WaitlistForm id="final" source="features" />
           </div>
         </div>
       </section>

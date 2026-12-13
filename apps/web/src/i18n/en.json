@@ -50,7 +50,7 @@
     "titleNoName": "You’re invited to Pickld",
     "byline": "{{name}} · @{{username}}",
     "body": "Eight moments. One real day. You and {{name}} will read each other’s jars.",
-    "bodyNoName": "Eight moments. One real day. This code lets you in during early access.",
+    "bodyNoName": "Eight moments. One real day. Get the app and sign up to fill your first jar.",
     "codeLabel": "Your invite code",
     "codeA11y": "Your invite code: {{code}}",
     "getApp": "Get the app",
@@ -58,7 +58,7 @@
     "already": "Already have Pickld?",
     "openApp": "Open the app",
     "unavailableTitle": "This invite can’t be used",
-    "unavailableBody": "It may have been used already or switched off. You can still get Pickld, sign up, and join the list. Everyone gets in when early access ends.",
+    "unavailableBody": "It may have been used already or switched off. You can still get Pickld and sign up.",
     "anotherCode": "Have another code?",
     "limitedTitle": "Try again in a bit",
     "limitedBody": "Too many invite checks from here. Wait a while, then open the link again.",
@@ -85,7 +85,7 @@
     "description": "{{count}} of 8 moments from {{name}}’s {{weekday}}.",
     "descriptionReaders": "A jar for {{name}}’s readers.",
     "site": {
-      "alt": "Pickld: something good is pickling. Eight moments, one real day, one jar. Now in early access on iPhone.",
+      "alt": "Pickld: something good is pickling. Eight moments, one real day, one jar. Now on iPhone.",
       "title1": "Something good",
       "title2": "is pickling.",
       "body": "Eight moments. One real day. One jar.",
@@ -103,7 +103,7 @@
       "stickers": "Stickers",
       "story": "Our story",
       "faq": "FAQ",
-      "join": "Join the waitlist",
+      "getApp": "Get the app",
       "mission": "Our mission",
       "moments": "The eight moments",
       "menu": "Menu",
@@ -111,7 +111,7 @@
       "changelog": "Changelog"
     },
     "hero": {
-      "eyebrow": "Now in early access",
+      "eyebrow": "Now on iPhone",
       "title1": "Eight moments.",
       "title2": "One real day.",
       "body": "Pickld is a photo diary for the day you actually had. Fill a jar with eight photos, from where you are to how your evening went, then let your friends read it.",
@@ -120,15 +120,7 @@
     "store": {
       "badge": "Download on the App Store",
       "android": "Android · coming soon",
-      "note": "Download and sign up now. You’ll need an invite code to get in for now."
-    },
-    "form": {
-      "label": "Email address",
-      "placeholder": "you@email.com",
-      "submit": "Join the waitlist",
-      "pending": "Sending your code…",
-      "checking": "Checking you’re a person…",
-      "note": "We’ll email you a 6-digit code to check it’s you, then only about Pickld’s launch."
+      "note": "Free to download. Sign up in the app and fill your first jar today."
     },
     "moments": {
       "eyebrow": "The heart of Pickld",
@@ -342,8 +334,7 @@
       "freeQ": "Is Pickld free?",
       "freeA": "Yes. Jars, readers and the free sticker packs cost nothing. Some extra sticker packs will cost a little, and what you buy is yours to keep.",
       "androidQ": "Is it on Android?",
-      "androidA": "Pickld starts on iPhone. Android comes later; join the waitlist and we’ll tell you when it’s ready.",
-      "androidASoon": "Pickld starts on iPhone. Android comes later.",
+      "androidA": "Pickld starts on iPhone. Android comes later.",
       "whoQ": "Who can see my jar?",
       "whoA": "Your readers, unless you choose otherwise. Make a jar Everyone to share it with a link, or Only me to keep it to yourself. You can block anyone.",
       "fullQ": "Do I have to fill all eight?",
@@ -363,40 +354,6 @@
       "product": "Pickld",
       "about": "About",
       "copyright": "© 2026 Pickld"
-    },
-    "waitlist": {
-      "metaTitle": "Join the waitlist · Pickld",
-      "title": "Join the waitlist",
-      "body": "Pickld is invite-only during early access. Join the list and we’ll email you when it’s your turn.",
-      "joinedTitle": "You’re on the list",
-      "joinedBody": "Thank you! Your email is checked. We’ll let you know when it’s your turn, then sign in to the app with this same email.",
-      "alreadyTitle": "You’re already on the list",
-      "alreadyBody": "No need to join twice. We’ll email you when it’s your turn.",
-      "memberTitle": "You’re already on Pickld",
-      "memberBody": "This email already has a Pickld account. Open the app and sign in with it.",
-      "limitedTitle": "Too many sign-ups from here",
-      "limitedBody": "Please try again in an hour.",
-      "invalidTitle": "Check your email address",
-      "invalidBody": "That doesn’t look like an email address. Try again?",
-      "captchaTitle": "Please try that again",
-      "captchaBody": "We couldn’t check that you’re a person. Make sure JavaScript is on, then try again.",
-      "expiredTitle": "That took a little too long",
-      "expiredBody": "Your code is only good for a few minutes. Enter your email again and we’ll send a new one.",
-      "errorTitle": "Something went wrong",
-      "errorBody": "We couldn’t add you just now. Please try again in a bit.",
-      "back": "Back to pickld.me"
-    },
-    "code": {
-      "metaTitle": "Check your email · Pickld",
-      "title": "Check your email",
-      "body": "We sent a 6-digit code to {{email}}. Enter it here to join the waitlist.",
-      "label": "6-digit code",
-      "submit": "Join the waitlist",
-      "pending": "Checking your code…",
-      "wrong": "That code didn’t work. Check the latest email and try again.",
-      "note": "Didn’t get it? Look in spam, or wait a minute and use a different email.",
-      "different": "Use a different email",
-      "again": "Enter your email again"
     }
   },
   "stickers": {

@@ -7,6 +7,11 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   poweredByHeader: false,
   turbopack: { root: path.join(__dirname, '../..') },
+  // Sign-up is open in the app, so old waitlist links land on the home page and its App Store badge.
+  redirects: async () => [
+    { source: '/waitlist', destination: '/', permanent: true },
+    { source: '/waitlist/code', destination: '/', permanent: true },
+  ],
 };
 
 export default config;
